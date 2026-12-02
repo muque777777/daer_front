@@ -1,0 +1,261 @@
+using System;
+using System.Collections;
+using ChangPai.Proto;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace ChangPai.Game
+{
+    /// <summary>
+    /// 单张手牌：显示长牌牌面（大字 + 左上角标），支持点击选中与拖拽。
+    /// 拖拽逻辑由 HandView 统一处理，本类只负责抛出事件与自身动画。
+    /// </summary>
+    public sealed class CardView : MonoBehaviour,
+        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        [SerializeField] private RectTransform rectTransform;
+        [SerializeField] private Image background;
+        [SerializeField] private GameObject faceRoot;
+        [SerializeField] private Image backImage;
+        [SerializeField] private Text label;
+        [SerializeField] private Text cornerLabel;
+        [SerializeField] private CanvasGroup canvasGroup;
+        [SerializeField] private Image frameImage;
+
+        private static readonly Color RedText = new Color32(0xC0, 0x20, 0x1C, 0xFF);
+        private static readonly Color BlackText = new Color32(0x1E, 0x1E, 0x1E, 0xFF);
+
+        private static readonly Color FrameNormal = new Color(1f, 1f, 1f, 0f);
+        private static readonly Color FrameSelected = new Color(1f, 0.85f, 0.3f, 1f);
+        private static readonly Color FrameAboveLine = new Color(1f, 0.35f, 0.25f, 1f);
+
+        private Vector2 _homePosition;
+        private float _homeRotation;
+        private float _scale = 1f;
+        private Coroutine _moveRoutine;
+        private bool _dragging;
+        private bool _suppressClick;
+
+        public CardInfo Data { get; private set; }
+
+        public bool Selected { get; private set; }
+
+        public RectTransform Rect =>
+            rectTransform != null ? rectTransform : (rectTransform = transform as RectTransform);
+
+        public Vector2 HomePosition => _homePosition;
+
+        public event Action<CardView> Clicked;
+        public event Action<CardView, PointerEventData> DragStarted;
+        public event Action<CardView, PointerEventData> Dragging;
+        public event Action<CardView, PointerEventData> DragEnded;
+
+        private Vector2 SelectionLift => Selected && !_dragging ? new Vector2(0f, 22f) : Vector2.zero;
+
+        private void Awake()
+        {
+            if (rectTransform == null) rectTransform = transform as RectTransform;
+            if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+            if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
+        }
+
+        private void OnDisable()
+        {
+            StopMove();
+        }
+
+        /// <summary>绑定牌数据并刷新牌面。</summary>
+        public void Bind(CardInfo card)
+        {
+            Data = card;
+            Selected = false;
+
+            if (card != null && ChangPaiCard.TryFrom(card, out var model))
+            {
+                if (label != null)
+                {
+                    label.text = model.Text;
+                    label.color = model.IsRed ? RedText : BlackText;
+                }
+
+                if (cornerLabel != null)
+                {
+                    cornerLabel.text = model.Text;
+                    cornerLabel.color = model.IsRed ? RedText : BlackText;
+                }
+            }
+            else
+            {
+                if (label != null) label.text = "?";
+                if (cornerLabel != null) cornerLabel.text = "?";
+            }
+
+            if (background != null) background.color = Color.white;
+            if (frameImage != null) frameImage.color = FrameNormal;
+            SetFaceUp(true);
+            ApplyTransform();
+        }
+
+        public void SetFaceUp(bool faceUp)
+        {
+            if (faceRoot != null) faceRoot.SetActive(faceUp);
+            if (backImage != null) backImage.gameObject.SetActive(!faceUp);
+        }
+
+        public void SetSelected(bool selected)
+        {
+            Selected = selected;
+            if (frameImage != null) frameImage.color = selected ? FrameSelected : FrameNormal;
+            if (_moveRoutine == null && !_dragging) ApplyTransform();
+        }
+
+        public void SetScale(float scale)
+        {
+            _scale = scale;
+            if (Rect != null) Rect.localScale = Vector3.one * scale;
+        }
+
+        public void SetAlpha(float alpha)
+        {
+            if (canvasGroup != null) canvasGroup.alpha = alpha;
+        }
+
+        public void SetLayout(Vector2 position, float rotation = 0f, bool instant = false)
+        {
+            _homePosition = position;
+            _homeRotation = rotation;
+
+            if (instant || !isActiveAndEnabled)
+            {
+                StopMove();
+                ApplyTransform();
+                return;
+            }
+
+            MoveTo(position, rotation, 0.22f);
+        }
+
+        public void MoveTo(Vector2 position, float rotation, float duration)
+        {
+            _homePosition = position;
+            _homeRotation = rotation;
+            StopMove();
+
+            if (!isActiveAndEnabled || duration <= 0f)
+            {
+                ApplyTransform();
+                return;
+            }
+
+            _moveRoutine = StartCoroutine(MoveRoutine(duration));
+        }
+
+        /// <summary>
+        /// 拖拽视觉：放大 + 上浮，结束后还原。
+        /// </summary>
+        public void SetDragVisual(bool dragging, float scale = 1.12f, float liftY = 32f)
+        {
+            if (dragging)
+            {
+                _scale = scale;
+                if (Rect != null) Rect.localScale = Vector3.one * _scale;
+                if (canvasGroup != null) canvasGroup.alpha = 1f;
+            }
+            else
+            {
+                _scale = 1f;
+                if (Rect != null) Rect.localScale = Vector3.one;
+                if (canvasGroup != null) canvasGroup.alpha = 1f;
+                if (frameImage != null) frameImage.color = Selected ? FrameSelected : FrameNormal;
+            }
+        }
+
+        /// <summary>
+        /// 拖拽中过了分界线时给牌加红色外框提示。
+        /// </summary>
+        public void SetAboveLine(bool above)
+        {
+            if (!_dragging) return;
+            if (frameImage != null)
+                frameImage.color = above ? FrameAboveLine : FrameNormal;
+        }
+
+        // ---- Unity 事件接口 ----
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (_suppressClick || _dragging) return;
+            Clicked?.Invoke(this);
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            _suppressClick = true;
+            _dragging = true;
+            StopMove();
+
+            if (canvasGroup != null) canvasGroup.blocksRaycasts = false;
+            transform.SetAsLastSibling();
+            DragStarted?.Invoke(this, eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            Dragging?.Invoke(this, eventData);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            _dragging = false;
+            if (canvasGroup != null) canvasGroup.blocksRaycasts = true;
+            DragEnded?.Invoke(this, eventData);
+            StartCoroutine(ResetSuppress());
+        }
+
+        private IEnumerator ResetSuppress()
+        {
+            yield return null;
+            _suppressClick = false;
+        }
+
+        private IEnumerator MoveRoutine(float duration)
+        {
+            Vector2 from = Rect.anchoredPosition;
+            float fromRotation = Rect.localEulerAngles.z;
+            if (fromRotation > 180f) fromRotation -= 360f;
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                t = t * t * (3f - 2f * t); // smoothstep
+
+                Vector2 target = _homePosition + SelectionLift;
+                Rect.anchoredPosition = Vector2.LerpUnclamped(from, target, t);
+                Rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpUnclamped(fromRotation, _homeRotation, t));
+                yield return null;
+            }
+
+            ApplyTransform();
+            _moveRoutine = null;
+        }
+
+        private void ApplyTransform()
+        {
+            if (Rect == null) return;
+
+            if (!_dragging) Rect.anchoredPosition = _homePosition + SelectionLift;
+            Rect.localRotation = Quaternion.Euler(0f, 0f, _homeRotation);
+            Rect.localScale = Vector3.one * _scale;
+        }
+
+        private void StopMove()
+        {
+            if (_moveRoutine == null) return;
+            StopCoroutine(_moveRoutine);
+            _moveRoutine = null;
+        }
+    }
+}

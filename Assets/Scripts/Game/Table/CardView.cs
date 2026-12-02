@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using ChangPai.Proto;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -22,9 +23,11 @@ namespace ChangPai.Game
         [SerializeField] private Text cornerLabel;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private Image frameImage;
+        [SerializeField] private Image faceImage;
 
         private static readonly Color RedText = new Color32(0xC0, 0x20, 0x1C, 0xFF);
         private static readonly Color BlackText = new Color32(0x1E, 0x1E, 0x1E, 0xFF);
+        private static readonly Dictionary<string, Sprite> FaceSpriteCache = new Dictionary<string, Sprite>();
 
         private static readonly Color FrameNormal = new Color(1f, 1f, 1f, 0f);
         private static readonly Color FrameSelected = new Color(1f, 0.85f, 0.3f, 1f);
@@ -73,20 +76,33 @@ namespace ChangPai.Game
 
             if (card != null && ChangPaiCard.TryFrom(card, out var model))
             {
+                var sprite = LoadFaceSprite(model);
+                bool hasArt = sprite != null;
+
+                if (faceImage != null)
+                {
+                    faceImage.sprite = sprite;
+                    faceImage.enabled = hasArt;
+                }
+
                 if (label != null)
                 {
-                    label.text = model.Text;
+                    label.text = hasArt ? string.Empty : model.Text;
                     label.color = model.IsRed ? RedText : BlackText;
                 }
 
                 if (cornerLabel != null)
                 {
-                    cornerLabel.text = model.Text;
+                    cornerLabel.text = hasArt ? string.Empty : model.Text;
                     cornerLabel.color = model.IsRed ? RedText : BlackText;
                 }
+
+                if (background != null) background.enabled = !hasArt;
             }
             else
             {
+                if (faceImage != null) faceImage.enabled = false;
+                if (background != null) background.enabled = true;
                 if (label != null) label.text = "?";
                 if (cornerLabel != null) cornerLabel.text = "?";
             }
@@ -95,6 +111,19 @@ namespace ChangPai.Game
             if (frameImage != null) frameImage.color = FrameNormal;
             SetFaceUp(true);
             ApplyTransform();
+        }
+
+        /// <summary>按点数/写法从 Resources/Cards/Faces 读取牌面图；缺失时返回 null，回退到文字牌面。</summary>
+        private static Sprite LoadFaceSprite(ChangPaiCard model)
+        {
+            string caseName = model.Case == ChangPaiCase.Large ? "Large" : "Small";
+            string path = "Cards/Faces/Pai_" + caseName + "_" + (int)model.Rank;
+
+            if (FaceSpriteCache.TryGetValue(path, out var cached)) return cached;
+
+            var sprite = Resources.Load<Sprite>(path);
+            FaceSpriteCache[path] = sprite;
+            return sprite;
         }
 
         public void SetFaceUp(bool faceUp)

@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: MiniGameConfig
   m_EditorClassIdentifier: 
   ProjectConf:
-    projectName: 
-    Appid: 
+    projectName: daer
+    Appid: wx81bd5e7a7f3623db
     CDN: 
-    assetLoadType: 0
+    assetLoadType: 1
     compressDataPackage: 0
     VideoUrl: 
-    relativeDST: 
-    DST: 
+    relativeDST: wxbuild
+    DST: E:\daer_front\wxbuild
     StreamCDN: 
     bundleHashLength: 32
     bundlePathIdentifier: StreamingAssets;

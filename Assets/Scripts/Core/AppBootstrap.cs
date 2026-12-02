@@ -1,6 +1,7 @@
 using System.Collections;
 using ChangPai.Game;
 using ChangPai.Net;
+using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -201,7 +202,7 @@ namespace ChangPai.Core
             rect.offsetMax = Vector2.zero;
 
             var text = go.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = UiFont.Default;
             text.fontSize = size;
             text.color = color;
             text.alignment = TextAnchor.MiddleCenter;

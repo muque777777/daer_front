@@ -123,7 +123,7 @@ namespace ChangPai.UI
 
         private void CreateLoadingUI()
         {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = UiFont.Default;
 
             _overlay = new GameObject("LoadingOverlay", typeof(RectTransform));
             var overlayRect = (RectTransform)_overlay.transform;

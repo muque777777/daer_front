@@ -37,15 +37,15 @@ namespace ChangPai.Game
 
         [Header("Layout Constants")]
         [Tooltip("单张牌宽度（与 Card.prefab 的 SizeDelta.x 保持一致）")]
-        [SerializeField] private float cardWidth = 128f;
+        [SerializeField] private float cardWidth = 60f;
         [Tooltip("单张牌高度")]
-        [SerializeField] private float cardHeight = 196f;
+        [SerializeField] private float cardHeight = 171f;
         [Tooltip("每张叠排的垂直间距（小于牌高才有叠排效果）")]
-        [SerializeField] private float stackOffsetY = 114f;
+        [SerializeField] private float stackOffsetY = 50f;
         [Tooltip("每竖最多几张")]
         [SerializeField] private int maxPerSlot = 4;
         [Tooltip("slot 之间的水平间距（= cardWidth 时相邻紧挨、互不遮挡）")]
-        [SerializeField] private float slotSpacing = 128f;
+        [SerializeField] private float slotSpacing = 60f;
         [Tooltip("安全线：最下面那张牌的 bottom 不能低于这个值（handRoot 本地 y）")]
         [SerializeField] private float avatarBottomY = 0f;
 

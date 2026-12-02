@@ -75,9 +75,10 @@ namespace ChangPai.Game
                 {
                     var previousIds = new HashSet<int>(previous.TableCards);
                     int count = newCount - prevCount;
-                    int seat = room.CurrentSeat;
+                    // current_seat 表示“轮到的座位”：出牌后服务器会把它推进到下一位，
+                    // 所以刚出牌的座位是旧状态里的 current_seat，而不是新状态里的。
+                    int seat = previous.CurrentSeat;
                     int appended = 0;
-                    // 假设增量在 room.TableCards 尾部，按服务器协议 CurrentSeat 即刚出牌的座位。
                     for (int i = prevCount; i < newCount; i++)
                     {
                         room.AppendPlayed(seat, room.TableCards[i]);

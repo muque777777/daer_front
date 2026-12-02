@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ChangPai.Game;
 using ChangPai.UI;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -233,35 +234,87 @@ namespace ChangPai.EditorTools
             UIKit.Place((RectTransform)balance.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -10f), new Vector2(760f, 60f));
 
-            string[] names = { "金币 x6000", "钻石 x60", "月卡礼包" };
-            string[] prices = { "6 元", "30 元", "68 元" };
+            // ---- 商品滚动区：ScrollView + RectMask2D 视口 ----
+            var scrollRectTransform = UIKit.Create("ScrollView", content);
+            UIKit.Place(scrollRectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -80f), new Vector2(800f, 930f));
 
-            for (int i = 0; i < 3; i++)
-            {
-                var card = UIKit.AddImage(content, $"Goods{i}", UIKit.PanelBgLight);
-                UIKit.Place((RectTransform)card.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(-268f + i * 268f, -100f), new Vector2(248f, 420f));
+            var scroll = scrollRectTransform.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.inertia = true;
+            scroll.decelerationRate = 0.135f;
+            scroll.scrollSensitivity = 30f;
 
-                var icon = UIKit.AddImage(card.transform, "Icon", new Color(1f, 1f, 1f, 0.14f));
-                UIKit.Place((RectTransform)icon.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -24f), new Vector2(180f, 180f));
+            var viewport = UIKit.Create("Viewport", scrollRectTransform);
+            UIKit.Stretch(viewport);
+            viewport.gameObject.AddComponent<RectMask2D>();
 
-                var nameText = UIKit.AddText(card.transform, "_txtName", names[i], 32, UIKit.White);
-                UIKit.Place((RectTransform)nameText.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -220f), new Vector2(220f, 50f));
+            var viewContent = UIKit.Create("Content", viewport);
+            viewContent.anchorMin = new Vector2(0f, 1f);
+            viewContent.anchorMax = new Vector2(1f, 1f);
+            viewContent.pivot = new Vector2(0.5f, 1f);
+            viewContent.anchoredPosition = Vector2.zero;
+            viewContent.sizeDelta = Vector2.zero;
 
-                var priceText = UIKit.AddText(card.transform, "Price", prices[i], 30, UIKit.Gold);
-                UIKit.Place((RectTransform)priceText.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -270f), new Vector2(220f, 46f));
+            scroll.viewport = viewport;
+            scroll.content = viewContent;
 
-                var buy = UIKit.AddButton(card.transform, "_btnBuy", "购买", UIKit.Red, 32);
-                UIKit.Place((RectTransform)buy.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 20f), new Vector2(190f, 84f));
-            }
+            // ---- 基础 item：预制件里只放一个模板，运行时按配置表数量生成/复用 ----
+            var item = BuildShopItem(viewContent);
 
-            root.gameObject.AddComponent<ShopPanel>();
+            var panel = root.gameObject.AddComponent<ShopPanel>();
+            UIKit.SetRef(panel, "scrollRect", scroll);
+            UIKit.SetRef(panel, "viewport", viewport);
+            UIKit.SetRef(panel, "content", viewContent);
+            UIKit.SetRef(panel, "itemTemplate", item);
 
             return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>商城基础商品条目：图标 + 名称 + 价格 + 购买按钮。</summary>
+        private static ShopItemView BuildShopItem(Transform parent)
+        {
+            var card = UIKit.AddImage(parent, "ItemTemplate", UIKit.PanelBgLight);
+            UIKit.Place((RectTransform)card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                Vector2.zero, new Vector2(248f, 420f));
+
+            var icon = UIKit.AddImage(card.transform, "Icon", new Color(1f, 1f, 1f, 0.14f));
+            icon.raycastTarget = false;
+            UIKit.Place((RectTransform)icon.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -24f), new Vector2(180f, 180f));
+
+            var nameText = UIKit.AddText(card.transform, "_txtName", "商品", 32, UIKit.White);
+            UIKit.Place(nameText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -220f), new Vector2(220f, 50f));
+
+            var priceText = UIKit.AddText(card.transform, "Price", "0 元", 30, UIKit.Gold);
+            UIKit.Place(priceText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -270f), new Vector2(220f, 46f));
+
+            var buy = UIKit.AddButton(card.transform, "_btnBuy", "购买", UIKit.Red, 32);
+            UIKit.Place((RectTransform)buy.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 20f), new Vector2(190f, 84f));
+
+            var view = card.gameObject.AddComponent<ShopItemView>();
+            UIKit.SetRef(view, "icon", icon);
+            UIKit.SetRef(view, "nameText", nameText);
+            UIKit.SetRef(view, "priceText", priceText);
+            UIKit.SetRef(view, "buyButton", buy);
+
+            card.gameObject.SetActive(false);
+            return view;
+        }
+
+        /// <summary>只重建商城弹窗（ScrollView 循环列表），不影响其他界面。</summary>
+        [MenuItem("长牌/重建商城界面", false, 20)]
+        public static void RebuildShopPanel()
+        {
+            BuildShop(ProjectBootstrapper.PanelFolder + "/Panel_Shop.prefab");
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[生成器] Panel_Shop.prefab 已重建（ScrollView 循环列表）");
         }
 
         /// <summary>二级界面：商城购买确认。</summary>

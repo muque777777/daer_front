@@ -26,9 +26,16 @@ namespace ChangPai.Net
     [DisallowMultipleComponent]
     public sealed class NetworkManager : MonoBehaviour
     {
+        // ==================== 服务器地址（后期只改这两行） ====================
+        /// <summary>PC / 编辑器使用的 WebSocket 地址。</summary>
+        public const string PcServerUrl = "ws://203.0.113.10:9000/ws";
+
+        /// <summary>微信小游戏使用的裸 TCP 地址，必须是手机能访问的公网 IP/域名 + 端口。</summary>
+        public const string MiniGameServerUrl = "tcp://203.0.113.10:9000";
+        // ======================================================================
+
         [Header("连接配置")]
-        [Tooltip("编辑器/PC：ws://host:port/path；微信小游戏：tcp://host:port（ws:// 也会按同端口 TCP 直连）")]
-        [SerializeField] private string serverUrl = "ws://127.0.0.1:9000/ws";
+        [Tooltip("开启后走本地模拟服务端，不连真实服务器；接入自己的服务器时在 GameRoot 的 NetworkManager 上取消勾选。")]
         [SerializeField] private bool useMockServer = true;
 
         [Header("心跳")]
@@ -48,7 +55,22 @@ namespace ChangPai.Net
         public ConnectionState State { get; private set; } = ConnectionState.Disconnected;
         public bool IsConnected => State == ConnectionState.Connected;
         public bool UseMockServer => useMockServer;
-        public string ServerUrl => serverUrl;
+
+        /// <summary>当前平台实际使用的服务器地址。</summary>
+        public string ServerUrl => IsMiniGameRuntime ? MiniGameServerUrl : PcServerUrl;
+
+        /// <summary>微信小游戏运行时（真机/开发者工具）走裸 TCP，编辑器与其他平台走 WebSocket。</summary>
+        private static bool IsMiniGameRuntime
+        {
+            get
+            {
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+                return true;
+#else
+                return false;
+#endif
+            }
+        }
         public long LastReceiveSeq { get; private set; }
         public int ReconnectAttempt { get; private set; }
 
@@ -159,7 +181,7 @@ namespace ChangPai.Net
             StopReconnectRoutine();
             SetState(ConnectionState.Connecting);
             _connectDeadline = Time.unscaledTime + connectTimeout;
-            _transport.Connect(serverUrl);
+            _transport.Connect(ServerUrl);
         }
 
         /// <summary>主动断开（退出登录、被踢下线）。</summary>
@@ -477,7 +499,7 @@ namespace ChangPai.Net
 
                 SetState(ConnectionState.Reconnecting);
                 _connectDeadline = Time.unscaledTime + connectTimeout;
-                _transport.Connect(serverUrl);
+                _transport.Connect(ServerUrl);
 
                 float waited = 0f;
                 while (waited < connectTimeout && State != ConnectionState.Connected && !_manualClose)

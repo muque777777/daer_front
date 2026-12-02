@@ -6,14 +6,19 @@ using UnityEngine.UI;
 namespace ChangPai.UI
 {
     /// <summary>
-    /// 场景 UI 加载器：运行时把 Resources 下指定的 UI 预制件加载到本节点下并铺满，
-    /// 加载期间显示进度提示（背景 + 进度条 + 百分比），完成后自动销毁加载层。
+    /// 单场景界面加载器：运行时把 Resources 下指定的 UI 预制件加载到本节点下并铺满。
+    /// 切换界面时销毁旧界面并显示加载层，加载完成后自动移除加载层。
     /// </summary>
     public class UISceneBootstrap : MonoBehaviour
     {
         [SerializeField] private string uiPrefabPath;
         [SerializeField] private string loadingTip = "加载中...";
 
+        /// <summary>当前场景唯一的界面加载器。</summary>
+        public static UISceneBootstrap Instance { get; private set; }
+
+        private GameObject _instance;
+        private Coroutine _switchRoutine;
         private GameObject _overlay;
         private Image _progressFill;
         private Text _progressText;
@@ -21,6 +26,9 @@ namespace ChangPai.UI
 
         /// <summary>Resources 下的 UI 预制件路径，例如 UI/Panel_Lobby。</summary>
         public string UIPrefabPath => uiPrefabPath;
+
+        /// <summary>当前已显示的界面预制件路径。</summary>
+        public string CurrentPath { get; private set; }
 
         /// <summary>当前加载进度（0~1）。</summary>
         public float Progress { get; private set; }
@@ -33,20 +41,50 @@ namespace ChangPai.UI
 
         protected virtual void Awake()
         {
-            CreateLoadingUI();
-            IsLoading = true;
-            StartCoroutine(LoadRoutine());
+            Instance = this;
+
+            if (!string.IsNullOrEmpty(uiPrefabPath))
+                Show(uiPrefabPath);
         }
 
-        private IEnumerator LoadRoutine()
+        protected virtual void OnDestroy()
         {
-            if (string.IsNullOrEmpty(uiPrefabPath))
+            if (Instance == this) Instance = null;
+        }
+
+        /// <summary>切换到指定界面预制件（Resources 路径，例如 UI/Panel_Lobby）。</summary>
+        public void Show(string prefabPath)
+        {
+            if (string.IsNullOrEmpty(prefabPath))
             {
-                Fail("UISceneBootstrap 未配置 uiPrefabPath");
-                yield break;
+                Fail("UISceneBootstrap 未配置界面路径");
+                return;
             }
 
-            var request = Resources.LoadAsync<GameObject>(uiPrefabPath);
+            if (_switchRoutine != null)
+                StopCoroutine(_switchRoutine);
+
+            _switchRoutine = StartCoroutine(SwitchRoutine(prefabPath));
+        }
+
+        private IEnumerator SwitchRoutine(string prefabPath)
+        {
+            IsLoading = true;
+            DestroyOverlay();
+            CreateLoadingUI();
+            UpdateProgress(0f);
+
+            if (_instance != null)
+            {
+                Destroy(_instance);
+                _instance = null;
+                CurrentPath = null;
+
+                // 等一帧，确保旧界面的 OnDestroy（注销网络监听）先于新界面 Start 执行
+                yield return null;
+            }
+
+            var request = Resources.LoadAsync<GameObject>(prefabPath);
             while (!request.isDone)
             {
                 // 预留 10% 给实例化阶段，避免进度条卡在 100% 等实例化
@@ -57,17 +95,17 @@ namespace ChangPai.UI
             var prefab = request.asset as GameObject;
             if (prefab == null)
             {
-                Fail($"未找到 UI 预制件：Resources/{uiPrefabPath}");
+                Fail($"未找到 UI 预制件：Resources/{prefabPath}");
                 yield break;
             }
 
             UpdateProgress(0.9f);
 
-            var instance = Instantiate(prefab, transform, false);
-            instance.name = prefab.name;
-            instance.transform.localScale = Vector3.one;
+            _instance = Instantiate(prefab, transform, false);
+            _instance.name = prefab.name;
+            _instance.transform.localScale = Vector3.one;
 
-            var rect = instance.transform as RectTransform;
+            var rect = _instance.transform as RectTransform;
             if (rect != null)
             {
                 rect.anchorMin = Vector2.zero;
@@ -77,12 +115,16 @@ namespace ChangPai.UI
                 rect.pivot = new Vector2(0.5f, 0.5f);
             }
 
+            CurrentPath = prefabPath;
+            SceneFlow.NotifyShown(prefabPath);
+
             UpdateProgress(1f);
             IsLoading = false;
 
             // 等一帧让进度条刷新到 100%，再移除加载层
             yield return null;
             DestroyOverlay();
+            _switchRoutine = null;
         }
 
         private void UpdateProgress(float value)

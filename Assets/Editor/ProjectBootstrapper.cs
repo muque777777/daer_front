@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChangPai.EditorTools
 {
     /// <summary>
-    /// 一键生成项目框架内容：UI 弹窗预制件、牌/座位预制件、三个场景，并写入 Build Settings。
+    /// 一键生成项目框架内容：UI 弹窗预制件、牌/座位预制件、单场景 Main，并写入 Build Settings。
     /// 菜单：长牌 / 生成全部场景与预制件
     /// 命令行：Tuanjie.exe -batchmode -quit -projectPath &lt;项目&gt; -executeMethod ChangPai.EditorTools.ProjectBootstrapper.GenerateAll
     /// </summary>
@@ -31,8 +31,12 @@ namespace ChangPai.EditorTools
             var card = PrefabFactory.BuildCard(TablePrefabFolder + "/Card.prefab");
             var seat = PrefabFactory.BuildSeat(TablePrefabFolder + "/Seat.prefab");
 
-            Debug.Log("[生成器] 生成 Login / Lobby / GameWindows 场景...");
-            SceneFactory.BuildAll(SceneFolder, panels, card, seat);
+            Debug.Log("[生成器] 生成大厅 / 牌桌界面预制件（Resources）...");
+            SceneFactory.BuildLobbyUIPrefab(panels);
+            SceneFactory.BuildTableUIPrefab(panels, card, seat);
+
+            Debug.Log("[生成器] 生成单场景 Main...");
+            SceneFactory.BuildMain(SceneFolder);
 
             ConfigurePlayerSettings();
             ConfigureBuildSettings();
@@ -57,24 +61,23 @@ namespace ChangPai.EditorTools
 
         private static void ConfigureBuildSettings()
         {
-            var scenePaths = new[]
-            {
-                SceneFolder + "/Login.unity",
-                SceneFolder + "/Lobby.unity",
-                SceneFolder + "/GameWindows.unity",
-            };
-
+            var mainScene = SceneFolder + "/Main.unity";
             var list = new List<EditorBuildSettingsScene>();
-            foreach (var path in scenePaths)
+
+            if (System.IO.File.Exists(mainScene))
+                list.Add(new EditorBuildSettingsScene(mainScene, true));
+            else
+                Debug.LogWarning($"[生成器] 场景不存在: {mainScene}");
+
+            // 保留 Build Profile 等非场景条目
+            foreach (var entry in EditorBuildSettings.scenes)
             {
-                if (System.IO.File.Exists(path))
-                    list.Add(new EditorBuildSettingsScene(path, true));
-                else
-                    Debug.LogWarning($"[生成器] 场景不存在: {path}");
+                if (!entry.path.EndsWith(".unity"))
+                    list.Add(entry);
             }
 
             EditorBuildSettings.scenes = list.ToArray();
-            Debug.Log($"[生成器] Build Settings 已写入 {list.Count} 个场景。");
+            Debug.Log($"[生成器] Build Settings 已写入 {list.Count} 个条目。");
         }
     }
 }

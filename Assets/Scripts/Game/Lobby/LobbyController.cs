@@ -3,7 +3,6 @@ using ChangPai.Net;
 using ChangPai.Proto;
 using ChangPai.UI;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ChangPai.Game
@@ -126,13 +125,13 @@ namespace ChangPai.Game
 
         private void OnRoomUpdated(RoomState room)
         {
-            if (SceneManager.GetActiveScene().name != SceneFlow.LobbyScene) return;
+            if (!SceneFlow.IsLobby) return;
             if (room.State >= 1) SceneFlow.LoadTable();
         }
 
         private void OnGameStarted(RoomState room)
         {
-            if (SceneManager.GetActiveScene().name != SceneFlow.LobbyScene) return;
+            if (!SceneFlow.IsLobby) return;
             SceneFlow.LoadTable();
         }
 

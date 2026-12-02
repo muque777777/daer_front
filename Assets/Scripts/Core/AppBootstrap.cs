@@ -4,7 +4,6 @@ using ChangPai.Net;
 using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ChangPai.Core
@@ -106,10 +105,9 @@ namespace ChangPai.Core
             PlayerData.Apply(resp.Player);
             if (resp.Room != null) PlayerData.PendingRoom = resp.Room;
 
-            // 已经停留在目标场景时不重新加载，直接刷新该场景的牌局数据
+            // 已经停留在目标界面时不重建，直接刷新该界面的牌局数据
             var key = (resp.Scene ?? string.Empty).ToLowerInvariant();
-            var active = SceneManager.GetActiveScene().name;
-            if (key == "table" && active == SceneFlow.TableScene)
+            if (key == SceneFlow.TableKey && SceneFlow.IsTable)
             {
                 var table = Object.FindObjectOfType<TableController>();
                 if (table != null)
@@ -119,7 +117,7 @@ namespace ChangPai.Core
                 }
             }
 
-            if (key != "table" && key != "login" && active == SceneFlow.LobbyScene)
+            if (key != SceneFlow.TableKey && key != SceneFlow.LoginKey && SceneFlow.IsLobby)
                 return;
 
             SceneFlow.LoadByKey(resp.Scene);

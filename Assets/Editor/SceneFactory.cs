@@ -13,23 +13,69 @@ using UnityEngine.UI;
 namespace ChangPai.EditorTools
 {
     /// <summary>
-    /// 生成 Login / Lobby / GameWindows 三个场景。
-    /// 大厅与牌桌的 UI 全部拆成独立预制件（Resources/UI/Panel_Lobby、Panel_Table），
-    /// 场景里只保留 Canvas、UIRoot 与 UISceneBootstrap，运行时再加载对应 UI。
+    /// 生成单场景 Main：场景里只有摄像机、EventSystem、Canvas、UIRoot（界面加载器）和 GameRoot。
+    /// 登录 / 大厅 / 牌桌的 UI 全部是 Resources 预制件，运行时由 SceneFlow 在同一个场景内切换。
     /// </summary>
     public static class SceneFactory
     {
         private const string UIResourceFolder = "Assets/Resources/UI";
-        private const string LobbyUIPath = "UI/Panel_Lobby";
-        private const string TableUIPath = "UI/Panel_Table";
+        private const string LoginUIPath = "UI/Panel_Login";
+        public const string MainScenePath = "Assets/Scenes/Main.unity";
 
-        public static void BuildAll(string sceneFolder, Dictionary<Type, GameObject> panels,
-            GameObject cardPrefab, GameObject seatPrefab)
+        /// <summary>生成单场景 Main（场景内不含具体界面，运行时加载 UI/Panel_Login）。</summary>
+        public static void BuildMain(string sceneFolder)
         {
             UIKit.EnsureFolder(sceneFolder + "/dummy");
-            BuildLogin(sceneFolder + "/Login.unity");
-            BuildLobby(sceneFolder + "/Lobby.unity", panels);
-            BuildTable(sceneFolder + "/GameWindows.unity", panels, cardPrefab, seatPrefab);
+            BuildMainScene(sceneFolder + "/Main.unity");
+        }
+
+        /// <summary>把旧的 Login/Lobby/GameWindows 三个场景合并为一个 Main 场景，并更新 Build Settings。</summary>
+        [MenuItem("长牌/工具/合并为单场景 Main", false, 49)]
+        public static void MergeToSingleScene()
+        {
+            EditorSceneManager.SaveOpenScenes();
+            BuildMainScene(MainScenePath);
+
+            foreach (var old in new[]
+                     {
+                         "Assets/Scenes/Login.unity",
+                         "Assets/Scenes/Lobby.unity",
+                         "Assets/Scenes/GameWindows.unity",
+                     })
+            {
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(old) != null)
+                    AssetDatabase.DeleteAsset(old);
+            }
+
+            // 只保留 Main 场景，其他非场景条目（如 Build Profile）原样保留
+            var list = new List<EditorBuildSettingsScene>
+            {
+                new EditorBuildSettingsScene(MainScenePath, true),
+            };
+            foreach (var entry in EditorBuildSettings.scenes)
+            {
+                if (!entry.path.EndsWith(".unity"))
+                    list.Add(entry);
+            }
+            EditorBuildSettings.scenes = list.ToArray();
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[生成器] 已合并为单场景：" + MainScenePath);
+        }
+
+        private static void BuildMainScene(string path)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            CreateCamera(UIKit.BgDark);
+            CreateEventSystem();
+
+            var canvas = CreateCanvas();
+            // 场景只保留界面加载器；登录界面运行时加载，之后由 SceneFlow 切换大厅/牌桌
+            CreateUIRoot(canvas, LoginUIPath);
+
+            CreateGameRoot();
+            EditorSceneManager.SaveScene(scene, path);
         }
 
         // ============================== 公共 ==============================
@@ -77,44 +123,10 @@ namespace ChangPai.EditorTools
             UIKit.SetString(bootstrap, "uiPrefabPath", uiPrefabPath);
         }
 
-        // ============================== 登录 ==============================
-
-        private static void BuildLogin(string path)
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateCamera(UIKit.BgDark);
-            CreateEventSystem();
-
-            var canvas = CreateCanvas();
-
-            // 登录界面是独立预制件（Resources/UI/Panel_Login），
-            // 场景中只保留 UIRoot + 启动器，运行时再实例化，避免登录 UI 直接摆在 UICanvas 下。
-            var uiRoot = UIKit.Create("UIRoot", canvas.transform);
-            UIKit.Stretch(uiRoot);
-            uiRoot.gameObject.AddComponent<LoginSceneBootstrap>();
-
-            CreateGameRoot();
-            EditorSceneManager.SaveScene(scene, path);
-        }
-
-        // ============================== 大厅 ==============================
-
-        private static void BuildLobby(string path, Dictionary<Type, GameObject> panels)
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateCamera(UIKit.BgDark);
-            CreateEventSystem();
-
-            var canvas = CreateCanvas();
-            BuildLobbyUIPrefab(panels);
-            CreateUIRoot(canvas, LobbyUIPath);
-
-            CreateGameRoot();
-            EditorSceneManager.SaveScene(scene, path);
-        }
+        // ============================== 大厅 UI 预制件 ==============================
 
         /// <summary>把大厅 UI 全部搭在临时根节点下，保存为 Resources 预制件。</summary>
-        private static void BuildLobbyUIPrefab(Dictionary<Type, GameObject> panels)
+        public static void BuildLobbyUIPrefab(Dictionary<Type, GameObject> panels)
         {
             var root = UIKit.Create("Panel_Lobby", null);
             UIKit.Stretch(root);
@@ -289,25 +301,10 @@ namespace ChangPai.EditorTools
             UIKit.SavePrefab(root.gameObject, UIResourceFolder + "/Panel_Lobby.prefab");
         }
 
-        // ============================== 牌桌 ==============================
-
-        private static void BuildTable(string path, Dictionary<Type, GameObject> panels,
-            GameObject cardPrefab, GameObject seatPrefab)
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateCamera(UIKit.BgDark);
-            CreateEventSystem();
-
-            var canvas = CreateCanvas();
-            BuildTableUIPrefab(panels, cardPrefab, seatPrefab);
-            CreateUIRoot(canvas, TableUIPath);
-
-            CreateGameRoot();
-            EditorSceneManager.SaveScene(scene, path);
-        }
+        // ============================== 牌桌 UI 预制件 ==============================
 
         /// <summary>把牌桌 UI 全部搭在临时根节点下，保存为 Resources 预制件。</summary>
-        private static void BuildTableUIPrefab(Dictionary<Type, GameObject> panels,
+        public static void BuildTableUIPrefab(Dictionary<Type, GameObject> panels,
             GameObject cardPrefab, GameObject seatPrefab)
         {
             var root = UIKit.Create("Panel_Table", null);

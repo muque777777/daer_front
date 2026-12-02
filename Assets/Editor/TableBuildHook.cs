@@ -7,14 +7,14 @@ namespace ChangPai.EditorTools
 {
     /// <summary>
     /// F5（或启动时存在 Temp/rebuild.flag）：重建 Panel_Table.prefab（含 4 个牌河容器）
-    /// → 打开 GameWindows 场景 → 进入 Play。
+    /// → 打开 Main 场景 → 进入 Play。
     /// </summary>
     [InitializeOnLoad]
     public static class TableBuildHook
     {
         private const string CardPath = "Assets/Prefabs/Table/Card.prefab";
         private const string SeatPath = "Assets/Prefabs/Table/Seat.prefab";
-        private const string ScenePath = "Assets/Scenes/GameWindows.unity";
+        private const string ScenePath = "Assets/Scenes/Main.unity";
         private const string FlagPath = "Temp/rebuild.flag";
 
         static TableBuildHook()
@@ -43,7 +43,7 @@ namespace ChangPai.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Hook] 预制件已保存");
 
-            Debug.Log("[Hook] 打开 GameWindows 场景 ...");
+            Debug.Log("[Hook] 打开 Main 场景 ...");
             EditorSceneManager.OpenScene(ScenePath);
 
             Debug.Log("[Hook] 进入 Play 模式 ...");

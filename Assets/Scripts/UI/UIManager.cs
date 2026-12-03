@@ -186,24 +186,44 @@ namespace ChangPai.UI
 
             if (prefab == null)
             {
-                Debug.LogError($"[UI] 未在 UIManager 中配置面板预制件: {panelType.Name}");
-                return null;
+                // 代码构建的面板（如创建房间）没有预制件：运行时创建空节点，由面板自行搭建界面
+                var runtimePanel = CreateRuntimePanel(panelType);
+                if (runtimePanel == null) return null;
+
+                ApplyFullScreen(runtimePanel.transform as RectTransform);
+                _cache[panelType] = runtimePanel;
+                return runtimePanel;
             }
 
             var instance = Instantiate(prefab, panelRoot);
             instance.name = prefab.name;
-            var rect = instance.transform as RectTransform;
-            if (rect != null)
-            {
-                rect.anchorMin = Vector2.zero;
-                rect.anchorMax = Vector2.one;
-                rect.offsetMin = Vector2.zero;
-                rect.offsetMax = Vector2.zero;
-                rect.localScale = Vector3.one;
-            }
+            ApplyFullScreen(instance.transform as RectTransform);
 
             _cache[panelType] = instance;
             return instance;
+        }
+
+        private UIPanel CreateRuntimePanel(Type panelType)
+        {
+            var go = new GameObject(panelType.Name, typeof(RectTransform));
+            go.transform.SetParent(panelRoot, false);
+            var panel = go.AddComponent(panelType) as UIPanel;
+            if (panel != null) return panel;
+
+            Debug.LogError($"[UI] 面板类型必须继承 UIPanel: {panelType.Name}");
+            DestroyPanel(go);
+            return null;
+        }
+
+        private static void ApplyFullScreen(RectTransform rect)
+        {
+            if (rect == null) return;
+
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.localScale = Vector3.one;
         }
     }
 }

@@ -124,7 +124,7 @@ namespace ChangPai.Net
             return target;
         }
 
-        /// <summary>把 Daer.Api.JoinRoomResponse 更新到视图模型（含每个玩家的经纬度）。</summary>
+        /// <summary>把 Daer.Api.JoinRoomResponse 更新到视图模型。</summary>
         public static RoomState ToDomainRoom(Daer.Api.JoinRoomResponse src, RoomState target)
         {
             target ??= new RoomState();
@@ -137,7 +137,6 @@ namespace ChangPai.Net
             if (target.CountdownMs <= 0) target.CountdownMs = 20000;
             if (target.Pot <= 0) target.Pot = (long)target.BaseScore * 5;
 
-            ApplyPlayers(src.Players, target);
             return target;
         }
 
@@ -174,8 +173,6 @@ namespace ChangPai.Net
                     Ready = player.Ready,
                     Online = true,
                     Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
-                    Latitude = player.Latitude,
-                    Longitude = player.Longitude,
                 };
                 if (previous.TryGetValue(player.Seat, out var old))
                 {

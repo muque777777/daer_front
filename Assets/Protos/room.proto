@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package daer.api;
 
+import "game.proto";
+
 option go_package = "github.com/muque777777/daer_code/api;api";
 
 // ============================================================================
@@ -67,33 +69,36 @@ message GameRuleConfig {
   bool self_draw_double = 5;     // 特殊玩法 1：自摸翻倍。
   bool discard_pay_all = 6;      // 特殊玩法 2：放炮包赔（点炮者承担全部赔付）。
   repeated SpecialPlay special_plays = 7; // 特殊玩法 3～13，按枚举值传递，不能重复。
+  int32 max_players = 8; // 房间人数，属于开局配置；首期仅支持 3，传 0 也按 3 处理。
 }
 
 // CreateRoomRequest 创建房间请求。
 // 对应 RPC：room_create。调用者自动成为房主，并占用一个座位。
 message CreateRoomRequest {
-  int32 max_players = 1;    // 房间最大人数。首期仅支持 3；传 0 也按 3 处理。
+  reserved 1;               // 原 max_players，已移入 GameRuleConfig.max_players。
   string game_mode = 2;     // 玩法标识，默认 "classic"；当前仅用于展示与记录。
   int32 base_score = 3;     // 兼容旧字段；仅在 rules.base_score 为 0 时作为兜底。
   int32 rounds = 4;         // 本场局数（发牌到胡牌/黄庄为一局）；<=0 时按 1 处理。
   GameRuleConfig rules = 5; // 计分与特殊玩法规则；为空时使用服务端默认规则。
   string competition_id = 6; // 可选，归属的比赛 ID；创建者必须是该比赛的有效成员。
-  double latitude = 7;       // 房主定位纬度（gcj02），用于距离展示/防作弊；0 表示未授权定位。
-  double longitude = 8;      // 房主定位经度（gcj02）。
 }
 
 // CreateRoomResponse 创建房间响应。
+// 字段与 JoinRoomResponse 完全一致，客户端可复用同一套进房逻辑。
 message CreateRoomResponse {
-  string room_id = 1;  // 6 位数字房间号，其他玩家凭此调用 room_join 加入。
-  string match_id = 2; // Nakama match ID；所有玩家用它 joinMatch 进入 WebSocket 对局。
+  string room_id = 1;     // 6 位数字房间号，其他玩家凭此调用 room_join 加入。
+  string match_id = 2;    // Nakama match ID；所有玩家用它 joinMatch 进入 WebSocket 对局。
+  string game_mode = 3;   // 玩法标识，通常为 "classic"。
+  int32 max_players = 4;  // 房间最大人数，来自 rules.max_players。
+  string status = 5;      // waiting / playing / between_rounds / dissolved，见 RoomState.status。
+  GameRuleConfig rules = 6; // 本房间实际生效的规则。
+  string competition_id = 7; // 所属比赛 ID；空字符串表示不归属比赛。
 }
 
 // JoinRoomRequest 通过房间号加入房间。
 // 对应 RPC：room_join。房间归属比赛时，调用者必须是该比赛的有效成员。
 message JoinRoomRequest {
-  string room_id = 1;  // 必填，6 位数字房间号。
-  double latitude = 2;  // 加入者定位纬度（gcj02）；0 表示未授权定位。
-  double longitude = 3; // 加入者定位经度（gcj02）。
+  string room_id = 1; // 必填，6 位数字房间号。
 }
 
 // JoinRoomResponse 加入房间响应。
@@ -105,7 +110,6 @@ message JoinRoomResponse {
   string status = 5;      // waiting / playing / between_rounds / dissolved，见 RoomState.status。
   GameRuleConfig rules = 6; // 本房间实际生效的规则。
   string competition_id = 7; // 所属比赛 ID；空字符串表示不归属比赛。
-  repeated RoomPlayer players = 8; // 房间内已有玩家（含各自经纬度），用于客户端展示玩家间距离。
 }
 
 // DissolveRoomRequest 房主主动解散房间。
@@ -124,21 +128,52 @@ message DissolveRoomResponse {
 // 发送方式：socket.sendMatchState(match_id, op_code, base64(protobuf))。
 enum RoomOpCode {
   ROOM_OP_UNSPECIFIED = 0;
-  ROOM_OP_READY = 1; // payload 为 ReadyRequest。
+  ROOM_OP_READY = 1;      // payload 为 ReadyRequest。
+  ROOM_OP_IP_CONFIRM = 2; // payload 为 IpConfirmRequest；确认与同网络玩家继续本局。
 }
 
 // RoomEventCode 服务端 -> 客户端 WebSocket 消息类型。
 // 客户端收到 match_data 后按 op_code 分派，data 为 Base64 protobuf。
 enum RoomEventCode {
   ROOM_EVENT_UNSPECIFIED = 0;
-  ROOM_EVENT_STATE = 100;      // payload 为 RoomState：房间全量状态。
-  ROOM_EVENT_GAME_START = 101; // payload 为 GameStartEvent：新一局开始。
+  ROOM_EVENT_STATE = 100;       // payload 为 RoomState：房间全量状态。
+  ROOM_EVENT_GAME_START = 101;  // payload 为 GameStartEvent：新一局开始。
+  ROOM_EVENT_IP_CONFLICT = 102; // payload 为 IpConflictEvent：全房提示网络地址相近（仅昵称）。
+  ROOM_EVENT_SNAPSHOT = 103;    // payload 为 RoomSnapshot：进房/重连时一次性恢复房间与牌局。
 }
 
 // ReadyRequest 修改自己的准备状态。
 // 发送 op_code=ROOM_OP_READY，data=Base64(ReadyRequest)。
 message ReadyRequest {
   bool ready = 1; // true=准备；false=取消准备。
+}
+
+// IpConfirmRequest 确认“网络地址相近”提示后继续本局。
+// 发送 op_code=ROOM_OP_IP_CONFIRM，payload 可为空消息。
+message IpConfirmRequest {}
+
+// IpConflict 一对网络地址相近的玩家。
+// 服务端只下发 user_id，客户端据此渲染昵称，不下发任何 IP。
+message IpConflict {
+  string user_id_a = 1; // 玩家 A 的 user_id。
+  string user_id_b = 2; // 玩家 B 的 user_id。
+}
+
+// IpConflictEvent 新进房玩家与已有玩家网络地址相近时的全房提示。
+// 广播 op_code=102；只包含昵称，不包含 IP。
+message IpConflictEvent {
+  repeated string nicknames = 1; // 相关玩家昵称（按座位排序、去重）。
+}
+
+// RoomSnapshot 进房/重连时的全量快照。
+// 服务端私发 op_code=103，只发给本次进入的玩家；其他玩家仍收到 RoomState。
+// 一个消息内含房间、牌局与最近结算，避免多条消息到达顺序影响前端渲染。
+message RoomSnapshot {
+  RoomState room = 1;   // 房间全量状态（与 ROOM_EVENT_STATE 一致）。
+  GameState game = 2;   // 牌局快照；has_game=false 时无意义。
+  GameResult result = 3; // 最近一次结算；has_result=false 时无意义。
+  bool has_game = 4;    // 是否存在进行中的牌局快照。
+  bool has_result = 5;  // 是否包含最近一次结算。
 }
 
 // RoomPlayer 房间内的玩家。
@@ -148,8 +183,7 @@ message RoomPlayer {
   string nickname = 3; // 展示昵称，可能为空；前端展示时应有兜底文案。
   bool ready = 4;      // 是否已准备；开局/下一局需要所有在线玩家准备。
   int32 seat = 5;      // 座位号，从 0 开始；total_deltas 等数组均按该下标取值。
-  double latitude = 6;  // 最近上报的定位纬度（gcj02）；0 表示未授权定位。
-  double longitude = 7; // 最近上报的定位经度（gcj02）。
+  bool ip_confirmed = 6; // 是否已完成本房间的网络地址相近确认；新房间才重新开始。
 }
 
 // RoomState 房间完整状态。
@@ -173,6 +207,8 @@ message RoomState {
   repeated int32 total_deltas = 11; // 本场截至当前各局累计净得分，下标为座位号。
   int64 action_deadline_at = 12;   // 房间无有效行动自动解散的时间（Unix 秒）；0 表示暂无。
   string competition_id = 13;      // 所属比赛 ID；空字符串表示不归属比赛。
+  repeated IpConflict ip_conflicts = 14; // 当前在线玩家之间的网络地址相近关系。
+  int32 ip_confirm_pending = 15;   // 仍需确认的在线玩家数；>0 时所有人确认后才允许开局。
 }
 
 // GameStartEvent 所有玩家准备后，自动开始本场第一局或下一局。

@@ -158,16 +158,26 @@ namespace ChangPai.Net
             try { req = Api.CreateRoomRequest.Parser.ParseFrom(request.Body); }
             catch { req = new Api.CreateRoomRequest(); }
 
-            int baseScore = req.BaseScore;
-            if (req.Rules != null && req.Rules.BaseScore > 0) baseScore = req.Rules.BaseScore;
-            if (baseScore <= 0) baseScore = 1200;
-            int rounds = req.Rounds > 0 ? req.Rounds : 8;
+            var rules = req.Rules ?? new Api.GameRuleConfig();
+            if (rules.BaseScore <= 0) rules.BaseScore = req.BaseScore > 0 ? req.BaseScore : 1200;
+            if (rules.MaxPlayers <= 0) rules.MaxPlayers = 3;
+            if (rules.BaseMode == Api.BaseMode.Unspecified) rules.BaseMode = Api.BaseMode.Add;
+            if (rules.ScoreCap <= 0) rules.ScoreCap = 96;
+            if (rules.QiaLuanMode == Api.QiaLuanMode.QiaLuanUnspecified) rules.QiaLuanMode = Api.QiaLuanMode.QiaLuanDefault;
 
-            StartRoom("10086", baseScore, rounds, "mock-match-10086", req.Latitude, req.Longitude);
+            int rounds = req.Rounds > 0 ? req.Rounds : 3;
+            string competitionId = req.CompetitionId ?? string.Empty;
+
+            StartRoom("10086", rules, rounds, competitionId);
             Reply(MessageIds.CreateRoomResp, request.Seq, new Api.CreateRoomResponse
             {
                 RoomId = _room.RoomId,
                 MatchId = "mock-match-10086",
+                GameMode = _room.GameMode,
+                MaxPlayers = _room.MaxPlayers,
+                Status = _room.Status,
+                Rules = _room.Rules,
+                CompetitionId = competitionId,
             }, 0.1f);
             PushRoomState(0.4f);
             PushGameStart(0.6f);
@@ -181,16 +191,26 @@ namespace ChangPai.Net
             catch { req = new Api.JoinRoomRequest(); }
 
             string roomId = string.IsNullOrEmpty(req.RoomId) ? "10086" : req.RoomId;
-            StartRoom(roomId, 1200, 8, "mock-match-" + roomId, req.Latitude, req.Longitude);
+            var rules = new Api.GameRuleConfig
+            {
+                BaseMode = Api.BaseMode.Add,
+                BaseScore = 1200,
+                ScoreCap = 96,
+                QiaLuanMode = Api.QiaLuanMode.QiaLuanDefault,
+                SelfDrawDouble = true,
+                DiscardPayAll = true,
+                MaxPlayers = 3,
+            };
+            StartRoom(roomId, rules, 8, string.Empty);
             Reply(MessageIds.JoinRoomResp, request.Seq, new Api.JoinRoomResponse
             {
                 RoomId = roomId,
                 MatchId = "mock-match-" + roomId,
-                GameMode = "classic",
-                MaxPlayers = 3,
-                Status = "playing",
+                GameMode = _room.GameMode,
+                MaxPlayers = _room.MaxPlayers,
+                Status = _room.Status,
                 Rules = _room.Rules,
-                Players = { _room.Players },
+                CompetitionId = _room.CompetitionId,
             }, 0.1f);
             PushRoomState(0.4f);
             PushGameStart(0.6f);
@@ -225,39 +245,20 @@ namespace ChangPai.Net
             PushRoomState(0.1f);
         }
 
-        private void StartRoom(string roomId, int baseScore, int rounds, string matchId, double latitude = 0d, double longitude = 0d)
+        private void StartRoom(string roomId, Api.GameRuleConfig rules, int rounds, string competitionId)
         {
-            // 玩家未上报定位（0,0）时回落到演示坐标，保证距离弹窗有数据可展示。
-            bool hasLocation = Math.Abs(latitude) > 0.000001d && Math.Abs(longitude) > 0.000001d;
-            double selfLat = hasLocation ? latitude : LocationService.DemoLatitude;
-            double selfLng = hasLocation ? longitude : LocationService.DemoLongitude;
-
-            // 演示数据对齐示意图：牌友甲在北向约 50 公里处，牌友乙紧挨牌友甲（相距约 10 米）。
-            double bot1Lat = selfLat + 0.45d;
-            double bot1Lng = selfLng;
-            double bot2Lat = bot1Lat;
-            double bot2Lng = bot1Lng + 0.0001d;
-
             _room = new Api.RoomState
             {
                 RoomId = roomId,
                 OwnerId = MockUserId,
                 GameMode = "classic",
-                MaxPlayers = 3,
-                BaseScore = baseScore,
+                MaxPlayers = rules.MaxPlayers > 0 ? rules.MaxPlayers : 3,
+                BaseScore = rules.BaseScore,
                 Rounds = rounds,
                 Status = "playing",
                 CurrentRound = 1,
-                CompetitionId = string.Empty,
-                Rules = new Api.GameRuleConfig
-                {
-                    BaseMode = Api.BaseMode.Add,
-                    BaseScore = baseScore,
-                    ScoreCap = 96,
-                    QiaLuanMode = Api.QiaLuanMode.QiaLuanDefault,
-                    SelfDrawDouble = true,
-                    DiscardPayAll = true,
-                },
+                CompetitionId = competitionId ?? string.Empty,
+                Rules = rules,
             };
 
             _room.Players.Add(new Api.RoomPlayer
@@ -267,8 +268,6 @@ namespace ChangPai.Net
                 Nickname = _nickname,
                 Ready = true,
                 Seat = SelfSeat,
-                Latitude = selfLat,
-                Longitude = selfLng,
             });
 
             string[] botNames = { "牌友甲", "牌友乙" };
@@ -281,8 +280,6 @@ namespace ChangPai.Net
                     Nickname = botNames[i],
                     Ready = true,
                     Seat = i + 1,
-                    Latitude = i == 0 ? bot1Lat : bot2Lat,
-                    Longitude = i == 0 ? bot1Lng : bot2Lng,
                 });
             }
 

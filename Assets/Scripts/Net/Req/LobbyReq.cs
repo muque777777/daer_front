@@ -1,5 +1,4 @@
 using System;
-using ChangPai.Core;
 using Api = Daer.Api;
 
 namespace ChangPai.Net
@@ -10,7 +9,7 @@ namespace ChangPai.Net
     /// </summary>
     public static class LobbyReq
     {
-        /// <summary>最近一次创建房间请求的底分，回包处理时复用（回包不带配置）。</summary>
+        /// <summary>最近一次创建房间请求的底分，回包处理时复用（回包不带完整配置）。</summary>
         public static int PendingBaseScore { get; private set; }
 
         /// <summary>最近一次创建房间请求的局数，回包处理时复用。</summary>
@@ -28,21 +27,43 @@ namespace ChangPai.Net
             GameNet.Req(MessageIds.LobbyInfoReq, new Api.GetProfileRequest());
         }
 
-        /// <summary>创建房间（附带房主当前定位，用于玩家间距离展示）。</summary>
+        /// <summary>快捷创建房间（使用默认规则，仅覆盖底分与局数）。</summary>
         public static void CreateRoom(int baseScore, int rounds = 8, Action<string> onError = null)
         {
+            CreateRoom(new RoomRuleSettings { BaseScore = baseScore, Rounds = rounds }, onError);
+        }
+
+        /// <summary>按界面选择的规则创建房间。</summary>
+        public static void CreateRoom(RoomRuleSettings settings, Action<string> onError = null)
+        {
+            if (settings == null)
+            {
+                onError?.Invoke("房间规则为空");
+                return;
+            }
+
             if (!GameNet.IsConnected)
             {
                 onError?.Invoke("未连接服务器");
                 return;
             }
 
-            LocationService.Get(
-                (latitude, longitude) => SendCreateRoom(baseScore, rounds, latitude, longitude),
-                _ => SendCreateRoom(baseScore, rounds, 0d, 0d));
+            PendingBaseScore = settings.BaseScore;
+            PendingRounds = settings.Rounds;
+
+            var request = new Api.CreateRoomRequest
+            {
+                GameMode = "classic",
+                BaseScore = settings.BaseScore,
+                Rounds = settings.Rounds,
+                CompetitionId = settings.CompetitionId ?? string.Empty,
+                Rules = settings.ToApiRuleConfig(),
+            };
+
+            GameNet.Req(MessageIds.CreateRoomReq, request);
         }
 
-        /// <summary>加入房间（附带加入者当前定位）。</summary>
+        /// <summary>加入房间。</summary>
         public static void JoinRoom(string roomId, Action<string> onError = null)
         {
             if (!GameNet.IsConnected)
@@ -51,45 +72,9 @@ namespace ChangPai.Net
                 return;
             }
 
-            LocationService.Get(
-                (latitude, longitude) => SendJoinRoom(roomId, latitude, longitude),
-                _ => SendJoinRoom(roomId, 0d, 0d));
-        }
-
-        private static void SendCreateRoom(int baseScore, int rounds, double latitude, double longitude)
-        {
-            PendingBaseScore = baseScore;
-            PendingRounds = rounds;
-
-            var request = new Api.CreateRoomRequest
-            {
-                MaxPlayers = 3,
-                GameMode = "classic",
-                BaseScore = baseScore,
-                Rounds = rounds,
-                Latitude = latitude,
-                Longitude = longitude,
-                Rules = new Api.GameRuleConfig
-                {
-                    BaseMode = Api.BaseMode.Add,
-                    BaseScore = baseScore,
-                    ScoreCap = 96,
-                    QiaLuanMode = Api.QiaLuanMode.QiaLuanDefault,
-                    SelfDrawDouble = true,
-                    DiscardPayAll = true,
-                },
-            };
-
-            GameNet.Req(MessageIds.CreateRoomReq, request);
-        }
-
-        private static void SendJoinRoom(string roomId, double latitude, double longitude)
-        {
             GameNet.Req(MessageIds.JoinRoomReq, new Api.JoinRoomRequest
             {
                 RoomId = roomId ?? string.Empty,
-                Latitude = latitude,
-                Longitude = longitude,
             });
         }
     }

@@ -116,7 +116,7 @@ namespace ChangPai.Game
             _thirteenButton.onClick.AddListener(() => OpenRoomSelect(1));
             _matchButton.onClick.AddListener(() => AppBootstrap.ShowToast("比赛场开发中"));
             _challengeButton.onClick.AddListener(() => AppBootstrap.ShowToast("闯关夺宝开发中"));
-            _localButton.onClick.AddListener(() => LobbyReq.CreateRoom(1200, onError: OnRequestFailed));
+            _localButton.onClick.AddListener(OpenCreateRoom);
 
             _firstRechargeButton.onClick.AddListener(() => AppBootstrap.ShowToast("首购好礼开发中"));
             _activityButton.onClick.AddListener(() => AppBootstrap.ShowToast("活动中心开发中"));
@@ -206,6 +206,11 @@ namespace ChangPai.Game
         private void OnRequestFailed(string message)
         {
             AppBootstrap.ShowToast(message);
+        }
+
+        private void OpenCreateRoom()
+        {
+            uiManager.Show<CreateRoomPanel>();
         }
 
         private void OpenRoomSelect(int modeIndex)

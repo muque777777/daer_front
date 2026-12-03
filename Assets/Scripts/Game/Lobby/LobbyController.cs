@@ -10,64 +10,127 @@ namespace ChangPai.Game
     /// <summary>
     /// 大厅界面：只负责玩家信息、跑马灯、玩法入口、底部导航的显示与交互。
     /// 请求通过 LobbyManager 发送，回包与推送由 LobbyManager 处理后以事件通知本界面。
+    /// 控件字段与获取代码由 PanelScriptGenerator 按 _btn / _txt / _img 前缀生成，
+    /// 放在「自动生成」区域中，可直接用 Inspector 的「刷新组件获取」重新生成。
     /// </summary>
-    public class LobbyController : MonoBehaviour
+    public class LobbyController : UIPanel
     {
-        [Header("UIManager")]
+        [Header("UI 管理")]
         [SerializeField] private UIManager uiManager;
 
-        [Header("玩家信息")]
-        [SerializeField] private Text nicknameText;
-        [SerializeField] private Text playerIdText;
-        [SerializeField] private Text levelText;
-        [SerializeField] private Text goldText;
-        [SerializeField] private Text diamondText;
-        [SerializeField] private Text bannerText;
         [SerializeField] private MarqueeText marquee;
 
-        [Header("玩法入口")]
-        [SerializeField] private Button quickStartButton;
-        [SerializeField] private Button paoHuZiButton;
-        [SerializeField] private Button thirteenButton;
-        [SerializeField] private Button matchButton;
-        [SerializeField] private Button challengeButton;
-        [SerializeField] private Button localButton;
+        #region 自动生成：控件引用（刷新会整体替换）
+        /// <summary>控件：_imgBackground（Image），用途：待补充。</summary>
+        private Image _backgroundImage;
+        /// <summary>控件：_imgTopBar（Image），用途：待补充。</summary>
+        private Image _topBarImage;
+        /// <summary>控件：_imgTopBar/_imgAvatar（Image），用途：待补充。</summary>
+        private Image _avatarImage;
+        /// <summary>控件：_imgTopBar/_txtNickname（Text），用途：待补充。</summary>
+        private Text _nicknameText;
+        /// <summary>控件：_imgTopBar/_txtPlayerId（Text），用途：待补充。</summary>
+        private Text _playerIdText;
+        /// <summary>控件：_imgTopBar/_txtLevel（Text），用途：待补充。</summary>
+        private Text _levelText;
+        /// <summary>控件：_imgTopBar/_txtDiamond（Text），用途：待补充。</summary>
+        private Text _diamondText;
+        /// <summary>控件：_imgTopBar/_txtGold（Text），用途：待补充。</summary>
+        private Text _goldText;
+        /// <summary>控件：_imgTopBar/_btnFirstRecharge（Button），用途：待补充。</summary>
+        private Button _firstRechargeButton;
+        /// <summary>控件：_imgTopBar/_btnActivity（Button），用途：待补充。</summary>
+        private Button _activityButton;
+        /// <summary>控件：_imgTopBar/_btnDailyTask（Button），用途：待补充。</summary>
+        private Button _dailyTaskButton;
+        /// <summary>控件：_imgTopBar/_btnNotice（Button），用途：待补充。</summary>
+        private Button _noticeButton;
+        /// <summary>控件：_imgBanner（Image），用途：待补充。</summary>
+        private Image _bannerImage;
+        /// <summary>控件：_imgBanner/_txtBanner（Text），用途：待补充。</summary>
+        private Text _bannerText;
+        /// <summary>控件：_imgMarquee（Image），用途：待补充。</summary>
+        private Image _marqueeImage;
+        /// <summary>控件：_imgMarquee/_txtMarqueeContent（Text），用途：待补充。</summary>
+        private Text _marqueeContentText;
+        /// <summary>控件：_btnChallenge（Button），用途：待补充。</summary>
+        private Button _challengeButton;
+        /// <summary>控件：_btnMatch（Button），用途：待补充。</summary>
+        private Button _matchButton;
+        /// <summary>控件：_btnLocal（Button），用途：待补充。</summary>
+        private Button _localButton;
+        /// <summary>控件：_btnPaoHuZi（Button），用途：待补充。</summary>
+        private Button _paoHuZiButton;
+        /// <summary>控件：_btnThirteen（Button），用途：待补充。</summary>
+        private Button _thirteenButton;
+        /// <summary>控件：_btnQuickStart（Button），用途：待补充。</summary>
+        private Button _quickStartButton;
+        /// <summary>控件：_btnNavBag（Button），用途：待补充。</summary>
+        private Button _navBagButton;
+        /// <summary>控件：_btnNavShop（Button），用途：待补充。</summary>
+        private Button _navShopButton;
+        /// <summary>控件：_btnNavMail（Button），用途：待补充。</summary>
+        private Button _navMailButton;
+        /// <summary>控件：_btnNavRank（Button），用途：待补充。</summary>
+        private Button _navRankButton;
+        /// <summary>控件：_btnNavSettings（Button），用途：待补充。</summary>
+        private Button _navSettingsButton;
+        #endregion
 
-        [Header("顶部功能")]
-        [SerializeField] private Button firstRechargeButton;
-        [SerializeField] private Button activityButton;
-        [SerializeField] private Button dailyTaskButton;
-        [SerializeField] private Button noticeButton;
-
-        [Header("底部导航")]
-        [SerializeField] private Button bagButton;
-        [SerializeField] private Button shopButton;
-        [SerializeField] private Button mailButton;
-        [SerializeField] private Button rankButton;
-        [SerializeField] private Button settingsButton;
-
-        protected virtual void Awake()
+        protected override void Awake()
         {
-            quickStartButton.onClick.AddListener(() => LobbyManager.CreateRoom(1200));
-            paoHuZiButton.onClick.AddListener(() => OpenRoomSelect(0));
-            thirteenButton.onClick.AddListener(() => OpenRoomSelect(1));
-            matchButton.onClick.AddListener(() => AppBootstrap.ShowToast("比赛场开发中"));
-            challengeButton.onClick.AddListener(() => AppBootstrap.ShowToast("闯关夺宝开发中"));
-            localButton.onClick.AddListener(() => AppBootstrap.ShowToast("同城竞技开发中"));
+            base.Awake();
 
-            firstRechargeButton.onClick.AddListener(() => AppBootstrap.ShowToast("首购好礼开发中"));
-            activityButton.onClick.AddListener(() => AppBootstrap.ShowToast("活动中心开发中"));
-            dailyTaskButton.onClick.AddListener(() => AppBootstrap.ShowToast("每日任务开发中"));
-            noticeButton.onClick.AddListener(OpenNotice);
+            #region 自动生成：控件获取（刷新会整体替换）
+            _backgroundImage = this.FindComponent<Image>("_imgBackground");
+            _topBarImage = this.FindComponent<Image>("_imgTopBar");
+            _avatarImage = this.FindComponent<Image>("_imgTopBar/_imgAvatar");
+            _nicknameText = this.FindComponent<Text>("_imgTopBar/_txtNickname");
+            _playerIdText = this.FindComponent<Text>("_imgTopBar/_txtPlayerId");
+            _levelText = this.FindComponent<Text>("_imgTopBar/_txtLevel");
+            _diamondText = this.FindComponent<Text>("_imgTopBar/_txtDiamond");
+            _goldText = this.FindComponent<Text>("_imgTopBar/_txtGold");
+            _firstRechargeButton = this.FindComponent<Button>("_imgTopBar/_btnFirstRecharge");
+            _activityButton = this.FindComponent<Button>("_imgTopBar/_btnActivity");
+            _dailyTaskButton = this.FindComponent<Button>("_imgTopBar/_btnDailyTask");
+            _noticeButton = this.FindComponent<Button>("_imgTopBar/_btnNotice");
+            _bannerImage = this.FindComponent<Image>("_imgBanner");
+            _bannerText = this.FindComponent<Text>("_imgBanner/_txtBanner");
+            _marqueeImage = this.FindComponent<Image>("_imgMarquee");
+            _marqueeContentText = this.FindComponent<Text>("_imgMarquee/_txtMarqueeContent");
+            _challengeButton = this.FindComponent<Button>("_btnChallenge");
+            _matchButton = this.FindComponent<Button>("_btnMatch");
+            _localButton = this.FindComponent<Button>("_btnLocal");
+            _paoHuZiButton = this.FindComponent<Button>("_btnPaoHuZi");
+            _thirteenButton = this.FindComponent<Button>("_btnThirteen");
+            _quickStartButton = this.FindComponent<Button>("_btnQuickStart");
+            _navBagButton = this.FindComponent<Button>("_btnNavBag");
+            _navShopButton = this.FindComponent<Button>("_btnNavShop");
+            _navMailButton = this.FindComponent<Button>("_btnNavMail");
+            _navRankButton = this.FindComponent<Button>("_btnNavRank");
+            _navSettingsButton = this.FindComponent<Button>("_btnNavSettings");
+            #endregion
 
-            bagButton.onClick.AddListener(() => uiManager.Show<BagPanel>());
-            shopButton.onClick.AddListener(OpenShop);
-            mailButton.onClick.AddListener(() => uiManager.Show<MailPanel>());
-            rankButton.onClick.AddListener(() => uiManager.Show<RankPanel>());
-            settingsButton.onClick.AddListener(OpenSettings);
+            _quickStartButton.onClick.AddListener(() => LobbyManager.CreateRoom(1200));
+            _paoHuZiButton.onClick.AddListener(() => OpenRoomSelect(0));
+            _thirteenButton.onClick.AddListener(() => OpenRoomSelect(1));
+            _matchButton.onClick.AddListener(() => AppBootstrap.ShowToast("比赛场开发中"));
+            _challengeButton.onClick.AddListener(() => AppBootstrap.ShowToast("闯关夺宝开发中"));
+            _localButton.onClick.AddListener(() => AppBootstrap.ShowToast("同城竞技开发中"));
+
+            _firstRechargeButton.onClick.AddListener(() => AppBootstrap.ShowToast("首购好礼开发中"));
+            _activityButton.onClick.AddListener(() => AppBootstrap.ShowToast("活动中心开发中"));
+            _dailyTaskButton.onClick.AddListener(() => AppBootstrap.ShowToast("每日任务开发中"));
+            _noticeButton.onClick.AddListener(OpenNotice);
+
+            _navBagButton.onClick.AddListener(() => uiManager.Show<BagPanel>());
+            _navShopButton.onClick.AddListener(OpenShop);
+            _navMailButton.onClick.AddListener(() => uiManager.Show<MailPanel>());
+            _navRankButton.onClick.AddListener(() => uiManager.Show<RankPanel>());
+            _navSettingsButton.onClick.AddListener(OpenSettings);
         }
 
-        protected virtual void Start()
+        protected override void Start()
         {
             PlayerData.Changed += RefreshProfile;
             RefreshProfile();
@@ -85,7 +148,7 @@ namespace ChangPai.Game
             LobbyManager.RequestLobbyInfo();
         }
 
-        protected virtual void OnDestroy()
+        protected override void OnDestroy()
         {
             PlayerData.Changed -= RefreshProfile;
 
@@ -110,16 +173,16 @@ namespace ChangPai.Game
             var info = PlayerData.Info;
             if (info == null) return;
 
-            if (nicknameText != null) nicknameText.text = info.Nickname;
-            if (playerIdText != null) playerIdText.text = $"ID:{info.PlayerId}";
-            if (levelText != null) levelText.text = $"Lv.{info.Level}";
-            if (goldText != null) goldText.text = NumberFormat.Compact(info.Gold);
-            if (diamondText != null) diamondText.text = NumberFormat.Compact(info.Diamond);
+            if (_nicknameText != null) _nicknameText.text = info.Nickname;
+            if (_playerIdText != null) _playerIdText.text = $"ID:{info.PlayerId}";
+            if (_levelText != null) _levelText.text = $"Lv.{info.Level}";
+            if (_goldText != null) _goldText.text = NumberFormat.Compact(info.Gold);
+            if (_diamondText != null) _diamondText.text = NumberFormat.Compact(info.Diamond);
         }
 
         private void OnLobbyInfoUpdated(LobbyInfoResp info)
         {
-            if (bannerText != null) bannerText.text = info.Notice;
+            if (_bannerText != null) _bannerText.text = info.Notice;
             if (marquee != null) marquee.SetText(info.Marquee);
         }
 
@@ -158,7 +221,7 @@ namespace ChangPai.Game
         private void OpenNotice()
         {
             var panel = uiManager.Show<NoticePanel>();
-            panel?.SetContent(bannerText != null ? bannerText.text : "欢迎来到长牌！");
+            panel?.SetContent(_bannerText != null ? _bannerText.text : "欢迎来到长牌！");
         }
 
         private void OpenSettings()

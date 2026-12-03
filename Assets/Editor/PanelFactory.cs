@@ -97,9 +97,39 @@ namespace ChangPai.EditorTools
             UIKit.Place(version.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 50f), new Vector2(600f, 50f));
 
+            ApplyCjkFont(root.gameObject);
+
+            // 控件引用由 PanelScriptGenerator 生成到 LoginController 的「自动生成」区域，
+            // 这里只负责挂组件，节点名保持 _inputAccount / _btnLogin 等前缀供生成器识别。
             root.gameObject.AddComponent<LoginController>();
 
             return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        private const string CjkFontPath = "Assets/Resources/Fonts/SimHei.ttf";
+
+        /// <summary>生成后统一套用中文字体，避免内置字体在 WebGL/小游戏下中文不显示。</summary>
+        private static void ApplyCjkFont(GameObject root)
+        {
+            var font = AssetDatabase.LoadAssetAtPath<Font>(CjkFontPath);
+            if (font == null)
+            {
+                Debug.LogWarning("[生成器] 未找到中文字体：" + CjkFontPath);
+                return;
+            }
+
+            foreach (var text in root.GetComponentsInChildren<Text>(true))
+                text.font = font;
+        }
+
+        /// <summary>只重建登录界面预制件。</summary>
+        [MenuItem("长牌/重建登录界面", false, 21)]
+        public static void RebuildLoginPanel()
+        {
+            BuildLogin(ProjectBootstrapper.LoginPrefabFolder + "/Panel_Login.prefab");
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[生成器] Panel_Login.prefab 已重建（控件引用由面板脚本生成器维护）");
         }
 
         // ============================== 弹窗 ==============================

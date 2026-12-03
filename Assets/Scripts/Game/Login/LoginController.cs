@@ -10,57 +10,72 @@ namespace ChangPai.Game
 {
     /// <summary>
     /// 登录界面（预制件 UI/Panel_Login）：账号/游客/微信（占位）登录，成功后进入大厅。
-    /// 所有子控件在运行时按层级查找，不依赖 Inspector 引用。
+    /// 控件字段与获取代码由 PanelScriptGenerator 按 _btn / _txt / _input 前缀生成，
+    /// 放在「自动生成」区域中，可直接用 Inspector 的「刷新组件获取」重新生成。
     /// </summary>
-    public class LoginController : MonoBehaviour
+    public class LoginController : UIPanel
     {
+        #region 自动生成：控件引用（刷新会整体替换）
+        /// <summary>控件：LoginCard/_inputAccount（InputField），用途：待补充。</summary>
         private InputField _accountInput;
+        /// <summary>控件：LoginCard/_inputPassword（InputField），用途：待补充。</summary>
         private InputField _passwordInput;
+        /// <summary>控件：LoginCard/_btnLogin（Button），用途：待补充。</summary>
         private Button _loginButton;
+        /// <summary>控件：LoginCard/_btnGuest（Button），用途：待补充。</summary>
         private Button _guestButton;
+        /// <summary>控件：LoginCard/_btnWechat（Button），用途：待补充。</summary>
         private Button _wechatButton;
+        /// <summary>控件：LoginCard/_txtStatus（Text），用途：待补充。</summary>
         private Text _statusText;
+        /// <summary>控件：_txtVersion（Text），用途：待补充。</summary>
+        private Text _versionText;
+        #endregion
 
         private bool _busy;
 
-        protected virtual void Awake()
+        protected override void Awake()
         {
+            base.Awake();
+
+            #region 自动生成：控件获取（刷新会整体替换）
             _accountInput = this.FindComponent<InputField>("LoginCard/_inputAccount");
             _passwordInput = this.FindComponent<InputField>("LoginCard/_inputPassword");
             _loginButton = this.FindComponent<Button>("LoginCard/_btnLogin");
             _guestButton = this.FindComponent<Button>("LoginCard/_btnGuest");
             _wechatButton = this.FindComponent<Button>("LoginCard/_btnWechat");
             _statusText = this.FindComponent<Text>("LoginCard/_txtStatus");
-            var versionText = this.FindComponent<Text>("_txtVersion");
+            _versionText = this.FindComponent<Text>("_txtVersion");
+            #endregion
 
             if (_loginButton != null) _loginButton.onClick.AddListener(() => Submit(LoginType.Account));
             if (_guestButton != null) _guestButton.onClick.AddListener(() => Submit(LoginType.Guest));
             if (_wechatButton != null) _wechatButton.onClick.AddListener(OnWechatClicked);
 
-            if (versionText != null) versionText.text = "v1.0.0  Demo";
+            if (_versionText != null) _versionText.text = "v1.0.0  Demo";
             SetStatus("输入账号或直接游客登录");
 
             LoginManager.LoginSucceeded += OnLoginSucceeded;
             LoginManager.LoginFailed += OnLoginFailed;
         }
 
-        protected virtual void OnEnable()
+        protected override void OnEnable()
         {
         }
 
-        protected virtual void Start()
+        protected override void Start()
         {
         }
 
-        protected virtual void Update()
+        protected override void Update()
         {
         }
 
-        protected virtual void OnDisable()
+        protected override void OnDisable()
         {
         }
 
-        protected virtual void OnDestroy()
+        protected override void OnDestroy()
         {
             LoginManager.LoginSucceeded -= OnLoginSucceeded;
             LoginManager.LoginFailed -= OnLoginFailed;

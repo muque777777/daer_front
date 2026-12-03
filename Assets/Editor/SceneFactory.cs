@@ -273,30 +273,11 @@ namespace ChangPai.EditorTools
             });
 
             // ---- 大厅控制器（挂在预制件根节点） ----
+            // 控件引用由 PanelScriptGenerator 生成到 LobbyController 的「自动生成」区域，
+            // 这里只保留非生成字段（UIManager、跑马灯）的序列化接线。
             var controller = root.gameObject.AddComponent<LobbyController>();
             UIKit.SetRef(controller, "uiManager", uiManager);
-            UIKit.SetRef(controller, "nicknameText", nickname);
-            UIKit.SetRef(controller, "playerIdText", playerId);
-            UIKit.SetRef(controller, "levelText", level);
-            UIKit.SetRef(controller, "goldText", gold);
-            UIKit.SetRef(controller, "diamondText", diamond);
-            UIKit.SetRef(controller, "bannerText", bannerText);
             UIKit.SetRef(controller, "marquee", marquee);
-            UIKit.SetRef(controller, "quickStartButton", quickStart);
-            UIKit.SetRef(controller, "paoHuZiButton", paoHuZi);
-            UIKit.SetRef(controller, "thirteenButton", thirteen);
-            UIKit.SetRef(controller, "matchButton", match);
-            UIKit.SetRef(controller, "challengeButton", challenge);
-            UIKit.SetRef(controller, "localButton", local);
-            UIKit.SetRef(controller, "firstRechargeButton", firstRecharge);
-            UIKit.SetRef(controller, "activityButton", activity);
-            UIKit.SetRef(controller, "dailyTaskButton", dailyTask);
-            UIKit.SetRef(controller, "noticeButton", noticeButton);
-            UIKit.SetRef(controller, "bagButton", bag);
-            UIKit.SetRef(controller, "shopButton", shop);
-            UIKit.SetRef(controller, "mailButton", mail);
-            UIKit.SetRef(controller, "rankButton", rank);
-            UIKit.SetRef(controller, "settingsButton", settings);
 
             UIKit.SavePrefab(root.gameObject, UIResourceFolder + "/Panel_Lobby.prefab");
         }

@@ -22,6 +22,7 @@ namespace ChangPai.Core
         private CanvasGroup _netStatusGroup;
         private Text _toastText;
         private CanvasGroup _toastGroup;
+        private RectTransform _toastRect;
         private Coroutine _toastRoutine;
         private Coroutine _statusHideRoutine;
         private ConnectionState _lastState = ConnectionState.Disconnected;
@@ -37,7 +38,10 @@ namespace ChangPai.Core
             s_instance = this;
             DontDestroyOnLoad(gameObject);
 
-            if (!NetworkManager.Exists)
+            // 同一个 GameRoot 上可能已经挂了 NetworkManager，只是它的 Awake 还没执行到
+            // （Unity 不保证同一物体上组件的 Awake 顺序）。此时不能再新建一个，
+            // 否则先 Awake 的那个会被后来者判定为重复实例，连带把整个 GameRoot 销毁。
+            if (!NetworkManager.Exists && GetComponent<NetworkManager>() == null)
                 new GameObject("NetworkManager").AddComponent<NetworkManager>();
 
             EnsureEventSystem();
@@ -163,9 +167,10 @@ namespace ChangPai.Core
             _netStatusText = CreateText(statusBg, "Text", "网络连接中...", 34, Color.white);
             _netStatusGroup.alpha = 0f;
 
-            // 底部提示
-            var toastBg = CreateRect("Toast", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f), new Vector2(0f, 240f), new Vector2(760f, 96f));
+            // 屏幕中央提示，出现后向上漂移淡出
+            var toastBg = CreateRect("Toast", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 96f));
+            _toastRect = toastBg;
             var toastImage = toastBg.gameObject.AddComponent<Image>();
             toastImage.color = new Color(0f, 0f, 0f, 0.75f);
             toastImage.raycastTarget = false;
@@ -239,7 +244,16 @@ namespace ChangPai.Core
 
         public static void ShowToast(string message)
         {
-            Instance?.PlayToast(message);
+            // 注意：不能写成 Instance?.PlayToast(...)。
+            // 编辑器在 Play 模式下热重载脚本时静态引用可能指向已销毁对象，
+            // ?. 只判断引用是否为 null，不会走 Unity 的“已销毁”判空，容易抛 MissingReference。
+            if (Instance == null)
+            {
+                Debug.LogWarning("[Toast] AppBootstrap 尚未初始化，提示未显示：" + message);
+                return;
+            }
+
+            Instance.PlayToast(message);
         }
 
         private void PlayToast(string message)
@@ -247,31 +261,31 @@ namespace ChangPai.Core
             if (_toastText == null || _toastGroup == null) return;
             _toastText.text = message;
             if (_toastRoutine != null) StopCoroutine(_toastRoutine);
+            // 连续提示时回到屏幕中央重新开始
+            if (_toastRect != null) _toastRect.anchoredPosition = Vector2.zero;
             _toastRoutine = StartCoroutine(ToastRoutine());
         }
 
         private IEnumerator ToastRoutine()
         {
-            float time = 0f;
-            const float fade = 0.15f;
-            while (time < fade)
-            {
-                time += Time.unscaledDeltaTime;
-                _toastGroup.alpha = Mathf.Lerp(_toastGroup.alpha, 1f, time / fade);
-                yield return null;
-            }
+            // 出现即向上漂移，同时逐渐消失
+            const float duration = 0.9f;
+            const float distance = 140f;
+            Vector2 start = _toastRect != null ? _toastRect.anchoredPosition : Vector2.zero;
             _toastGroup.alpha = 1f;
 
-            yield return new WaitForSecondsRealtime(1.6f);
-
-            time = 0f;
-            while (time < 0.25f)
+            float time = 0f;
+            while (time < duration)
             {
                 time += Time.unscaledDeltaTime;
-                _toastGroup.alpha = Mathf.Lerp(1f, 0f, time / 0.25f);
+                float t = Mathf.Clamp01(time / duration);
+                _toastGroup.alpha = 1f - t;
+                if (_toastRect != null)
+                    _toastRect.anchoredPosition = start + new Vector2(0f, distance * t);
                 yield return null;
             }
             _toastGroup.alpha = 0f;
+            if (_toastRect != null) _toastRect.anchoredPosition = start;
         }
     }
 }

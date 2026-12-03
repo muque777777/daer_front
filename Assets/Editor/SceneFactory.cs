@@ -213,7 +213,7 @@ namespace ChangPai.EditorTools
             UIKit.Place((RectTransform)match.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(-240f, -860f), new Vector2(440f, 220f));
 
-            var local = UIKit.AddButton(root, "_btnLocal", "同城竞技", UIKit.PanelBgLight, 42);
+            var local = UIKit.AddButton(root, "_btnLocal", "创建房间", UIKit.PanelBgLight, 42);
             UIKit.Place((RectTransform)local.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(-240f, -1100f), new Vector2(440f, 180f));
 

@@ -9,7 +9,7 @@ namespace ChangPai.Game
 {
     /// <summary>
     /// 大厅界面：只负责玩家信息、跑马灯、玩法入口、底部导航的显示与交互。
-    /// 请求通过 LobbyManager 发送，回包与推送由 LobbyManager 处理后以事件通知本界面。
+    /// 请求通过 LobbyReq 发送，回包与推送由 LobbyManager 处理后以事件通知本界面。
     /// 控件字段与获取代码由 PanelScriptGenerator 按 _btn / _txt / _img 前缀生成，
     /// 放在「自动生成」区域中，可直接用 Inspector 的「刷新组件获取」重新生成。
     /// </summary>
@@ -111,12 +111,12 @@ namespace ChangPai.Game
             _navSettingsButton = this.FindComponent<Button>("_btnNavSettings");
             #endregion
 
-            _quickStartButton.onClick.AddListener(() => LobbyManager.CreateRoom(1200));
+            _quickStartButton.onClick.AddListener(() => LobbyReq.CreateRoom(1200, onError: OnRequestFailed));
             _paoHuZiButton.onClick.AddListener(() => OpenRoomSelect(0));
             _thirteenButton.onClick.AddListener(() => OpenRoomSelect(1));
             _matchButton.onClick.AddListener(() => AppBootstrap.ShowToast("比赛场开发中"));
             _challengeButton.onClick.AddListener(() => AppBootstrap.ShowToast("闯关夺宝开发中"));
-            _localButton.onClick.AddListener(() => AppBootstrap.ShowToast("同城竞技开发中"));
+            _localButton.onClick.AddListener(() => LobbyReq.CreateRoom(1200, onError: OnRequestFailed));
 
             _firstRechargeButton.onClick.AddListener(() => AppBootstrap.ShowToast("首购好礼开发中"));
             _activityButton.onClick.AddListener(() => AppBootstrap.ShowToast("活动中心开发中"));
@@ -145,7 +145,7 @@ namespace ChangPai.Game
             if (NetworkManager.Exists)
                 NetworkManager.Instance.ReconnectFinished += OnReconnectRefresh;
 
-            LobbyManager.RequestLobbyInfo();
+            LobbyReq.RequestLobbyInfo(OnRequestFailed);
         }
 
         protected override void OnDestroy()
@@ -165,7 +165,7 @@ namespace ChangPai.Game
 
         private void OnReconnectRefresh(ReconnectResp _)
         {
-            LobbyManager.RequestLobbyInfo();
+            LobbyReq.RequestLobbyInfo(OnRequestFailed);
         }
 
         private void RefreshProfile()

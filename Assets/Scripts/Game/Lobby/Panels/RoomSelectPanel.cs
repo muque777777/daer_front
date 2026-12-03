@@ -1,3 +1,5 @@
+using ChangPai.Core;
+using ChangPai.Net;
 using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,7 +8,7 @@ namespace ChangPai.Game
 {
     /// <summary>
     /// 选场界面：左侧玩法选择，右侧场次选择，底部快速开始。
-    /// 控件运行时按层级查找；场景数据集中在 Rooms 中，选中后由 LobbyManager 发起创建房间请求。
+    /// 控件运行时按层级查找；场景数据集中在 Rooms 中，选中后由 LobbyReq 发起创建房间请求。
     /// </summary>
     public sealed class RoomSelectPanel : UIPanel
     {
@@ -167,7 +169,7 @@ namespace ChangPai.Game
 
         private void OnStartClicked()
         {
-            LobbyManager.CreateRoom(SelectedScore);
+            LobbyReq.CreateRoom(SelectedScore, onError: AppBootstrap.ShowToast);
             Close();
         }
     }

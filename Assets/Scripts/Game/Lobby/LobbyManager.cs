@@ -1,13 +1,14 @@
 using System;
 using ChangPai.Net;
 using ChangPai.Proto;
+using Api = Daer.Api;
 using UnityEngine;
 
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 大厅业务管理器：统一发送大厅请求、接收并处理回包与房间推送，
-    /// 处理完成后通过事件把结果抛给界面，界面只负责显示与交互。
+    /// 大厅回包管理器：注册大厅资料/创建房间/房间推送的 Resp 处理器，
+    /// 转换为界面视图模型后通过事件抛给大厅界面。发送请调用 <see cref="LobbyReq"/>。
     /// </summary>
     public static class LobbyManager
     {
@@ -40,8 +41,10 @@ namespace ChangPai.Game
             if (_initialized) return;
             _initialized = true;
 
-            GameNet.Resp<RoomStatePush>(MessageIds.RoomStatePush, OnRoomStatePush);
-            GameNet.Resp<GameStartPush>(MessageIds.GameStartPush, OnGameStartPush);
+            GameNet.Resp<Api.GetProfileResponse>(MessageIds.LobbyInfoResp, OnLobbyProfile, Fail);
+            GameNet.Resp<Api.CreateRoomResponse>(MessageIds.CreateRoomResp, OnCreateRoomResponse, Fail);
+            GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, OnRoomStatePush);
+            GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, OnGameStartPush);
         }
 
         /// <summary>注销接收消息并清空缓存，由大厅界面在销毁时调用。</summary>
@@ -50,6 +53,8 @@ namespace ChangPai.Game
             if (!_initialized) return;
             _initialized = false;
 
+            GameNet.Unregister(MessageIds.LobbyInfoResp);
+            GameNet.Unregister(MessageIds.CreateRoomResp);
             GameNet.Unregister(MessageIds.RoomStatePush);
             GameNet.Unregister(MessageIds.GameStartPush);
 
@@ -62,59 +67,70 @@ namespace ChangPai.Game
             RequestFailed = null;
         }
 
-        /// <summary>拉取大厅信息。</summary>
-        public static void RequestLobbyInfo()
+        private static void OnCreateRoomResponse(Api.CreateRoomResponse resp)
         {
-            GameNet.Req<LobbyInfoResp>(MessageIds.LobbyInfoReq, new LobbyInfoReq(), OnLobbyInfo, Fail);
-        }
+            int baseScore = LobbyReq.PendingBaseScore;
+            int rounds = LobbyReq.PendingRounds;
 
-        /// <summary>创建房间，成功后抛 <see cref="RoomCreated"/>。</summary>
-        public static void CreateRoom(int baseScore, int rounds = 8)
-        {
-            if (!GameNet.IsConnected)
+            var room = new RoomState
             {
-                Fail("未连接服务器");
-                return;
-            }
+                RoomId = ProtoMapper.ParseRoomId(resp.RoomId),
+                BaseScore = baseScore,
+                RoundIndex = 1,
+                TotalRounds = rounds,
+                State = 2,
+                CurrentSeat = 0,
+                CountdownMs = 20000,
+                Pot = (long)baseScore * 5,
+            };
 
-            var request = new CreateRoomReq { BaseScore = baseScore, Rounds = rounds };
-            GameNet.Req<CreateRoomResp>(MessageIds.CreateRoomReq, request, resp =>
+            var me = PlayerData.Info;
+            room.Seats.Add(new SeatInfo
             {
-                if (resp.Result != 0)
-                {
-                    Fail(string.IsNullOrEmpty(resp.Message) ? "创建房间失败" : resp.Message);
-                    return;
-                }
+                Seat = 0,
+                PlayerId = me != null ? me.PlayerId : 0,
+                Nickname = me != null ? me.Nickname : "游客",
+                Gold = me != null ? me.Gold : 11100,
+                Ready = true,
+                Online = true,
+            });
 
-                Room = resp.Room;
-                PlayerData.PendingRoom = resp.Room;
-                RoomCreated?.Invoke(resp.Room);
-            }, Fail);
+            Room = room;
+            PlayerData.PendingRoom = room;
+            RoomCreated?.Invoke(room);
         }
 
-        private static void OnLobbyInfo(LobbyInfoResp resp)
+        private static void OnLobbyProfile(Api.GetProfileResponse resp)
         {
-            Info = resp;
-            if (resp.Player != null) PlayerData.Apply(resp.Player);
-            InfoUpdated?.Invoke(resp);
+            var info = new LobbyInfoResp
+            {
+                Player = ProtoMapper.ToPlayer(resp, PlayerData.Info),
+                Notice = "长牌小游戏 Demo：本客户端使用本地模拟服务端，接入真实后端请关闭 Use Mock Server。",
+                Marquee = "恭喜 玩家*** 在常德跑胡子中级场胡牌 +6000 豆",
+                Version = "1.0.0",
+            };
+
+            info.HotRooms.Add(new RoomInfo { RoomId = 10001, Title = "初级场", BaseScore = 200, PlayerCount = 2, MaxPlayer = 4, Status = 0 });
+            info.HotRooms.Add(new RoomInfo { RoomId = 10002, Title = "中级场", BaseScore = 1200, PlayerCount = 3, MaxPlayer = 4, Status = 0 });
+            info.HotRooms.Add(new RoomInfo { RoomId = 10003, Title = "高级场", BaseScore = 5000, PlayerCount = 1, MaxPlayer = 4, Status = 0 });
+
+            Info = info;
+            if (info.Player != null) PlayerData.Apply(info.Player);
+            InfoUpdated?.Invoke(info);
         }
 
-        private static void OnRoomStatePush(RoomStatePush push)
+        private static void OnRoomStatePush(Api.RoomState push)
         {
-            if (push.Room == null) return;
-
-            Room = push.Room;
-            PlayerData.PendingRoom = push.Room;
-            RoomUpdated?.Invoke(push.Room);
+            Room = ProtoMapper.ToDomainRoom(push, Room);
+            PlayerData.PendingRoom = Room;
+            RoomUpdated?.Invoke(Room);
         }
 
-        private static void OnGameStartPush(GameStartPush push)
+        private static void OnGameStartPush(Api.GameStartEvent push)
         {
-            if (push.Room == null) return;
-
-            Room = push.Room;
-            PlayerData.PendingRoom = push.Room;
-            GameStarted?.Invoke(push.Room);
+            Room = ProtoMapper.ToDomainRoom(push, Room);
+            PlayerData.PendingRoom = Room;
+            GameStarted?.Invoke(Room);
         }
 
         private static void Fail(string message)

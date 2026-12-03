@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using Api = Daer.Api;
+using ChangPai.Proto;
+
+namespace ChangPai.Net
+{
+    /// <summary>
+    /// 牌桌请求发送端：只负责构建并发送 Req。
+    /// 回包由 <see cref="ChangPai.Game.TableManager"/> 注册 Resp 处理并抛事件。
+    /// </summary>
+    public static class TableReq
+    {
+        /// <summary>出牌。</summary>
+        public static void PlayCards(RoomState room, IList<int> cardIds, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            if (cardIds == null || cardIds.Count == 0)
+            {
+                onError?.Invoke("请先选择要出的牌");
+                return;
+            }
+
+            var card = new Api.Card();
+            var selected = room != null ? room.MyCards.Find(c => c.Id == cardIds[0]) : null;
+            if (selected != null)
+            {
+                card.Rank = selected.Rank;
+                card.Suit = ProtoMapper.SuitToProto(selected.Suit);
+            }
+            else
+            {
+                card.Rank = cardIds[0];
+                card.Suit = Api.Suit.Lower;
+            }
+
+            GameNet.Req(MessageIds.PlayCardsReq, new Api.DiscardRequest { Card = card });
+        }
+
+        /// <summary>过牌。</summary>
+        public static void Pass(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.PassReq, new Api.PassRequest());
+        }
+
+        /// <summary>退出房间；返回 false 表示当前未连接（调用方可直接本地返回大厅）。</summary>
+        public static bool LeaveRoom(string roomId)
+        {
+            if (!GameNet.IsConnected) return false;
+
+            GameNet.Req(MessageIds.LeaveRoomReq,
+                new Api.DissolveRoomRequest { RoomId = roomId ?? string.Empty });
+            return true;
+        }
+    }
+}

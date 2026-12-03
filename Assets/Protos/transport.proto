@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package daer.api;
+
+option go_package = "github.com/muque777777/daer_code/api;api";
+
+// ============================================================================
+// 传输层协议（客户端自定义信封）
+//
+// 传输帧：[uint32 大端长度][Envelope]
+// 业务消息体统一放在 Envelope.body，由 cmd 决定具体类型（见 MessageRegistry）。
+// ============================================================================
+
+// Envelope 统一消息信封。
+message Envelope {
+  uint32 cmd = 1;  // 命令号（MessageIds）
+  uint32 seq = 2;  // 请求序号，响应回填相同 seq
+  int32 code = 3;  // 0=成功，非 0=业务错误码
+  string msg = 4;  // 错误描述
+  bytes body = 5;  // 业务消息体的 protobuf 序列化字节
+}
+
+// HeartbeatReq 心跳请求（9001）。
+message HeartbeatReq {
+  int64 client_time_ms = 1; // 客户端时间戳（毫秒）
+  int64 last_recv_seq = 2;  // 最近收到的服务端序号
+}
+
+// HeartbeatResp 心跳响应（9002）。
+message HeartbeatResp {
+  int64 server_time = 1; // 服务端时间戳（毫秒）
+}
+
+// ReconnectReq 断线重连请求（9003）。
+message ReconnectReq {
+  string token = 1;        // 登录时下发的会话 token
+  int64 player_id = 2;     // 玩家 ID
+  int64 last_recv_seq = 3; // 断线前最后收到的序号
+}
+
+// ReconnectResp 断线重连响应（9004）。
+message ReconnectResp {
+  string scene = 1;      // 重连后应进入的界面："login" / "lobby" / "table"
+  string user_id = 2;    // 玩家 ID（字符串）
+  string nickname = 3;   // 昵称
+  string avatar_url = 4; // 头像地址
+  int64 gold = 5;        // 金币
+  int64 diamond = 6;     // 钻石
+  string room_id = 7;    // 所在房间号，不在房间时为空
+  string match_id = 8;   // 对应对局 match ID
+}

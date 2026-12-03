@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using ChangPai.Proto;
 using Google.Protobuf;
 using UnityEngine;
+using Api = Daer.Api;
 
 namespace ChangPai.Net
 {
@@ -79,9 +80,11 @@ namespace ChangPai.Net
         public long PlayerId;
 
         public event Action<ConnectionState> StateChanged;
+
+        /// <summary>重连完成（视图模型，供界面直接使用）。</summary>
         public event Action<ReconnectResp> ReconnectFinished;
         public event Action<string> FatalError;
-        public event Action<Envelope> MessageReceived;
+        public event Action<Api.Envelope> MessageReceived;
 
         private enum SignalType { Connected, Closed }
 
@@ -93,7 +96,7 @@ namespace ChangPai.Net
 
         private sealed class PendingRequest
         {
-            public Action<Envelope> Callback;
+            public Action<Api.Envelope> Callback;
             public float Deadline;
             public Action<string> OnTimeout;
         }
@@ -102,7 +105,7 @@ namespace ChangPai.Net
         private readonly FrameCodec.FrameBuffer _frameBuffer = new FrameCodec.FrameBuffer();
         private readonly ConcurrentQueue<byte[]> _inbox = new ConcurrentQueue<byte[]>();
         private readonly ConcurrentQueue<Signal> _signals = new ConcurrentQueue<Signal>();
-        private readonly Dictionary<uint, Action<Envelope>> _handlers = new Dictionary<uint, Action<Envelope>>();
+        private readonly Dictionary<uint, Action<Api.Envelope>> _handlers = new Dictionary<uint, Action<Api.Envelope>>();
         private readonly Dictionary<uint, PendingRequest> _pending = new Dictionary<uint, PendingRequest>();
 
         private uint _seq;
@@ -128,7 +131,6 @@ namespace ChangPai.Net
             _transport.OnData += OnTransportData;
 
             _handlers[MessageIds.ReconnectResp] = HandleReconnectResp;
-            _handlers[MessageIds.KickOutPush] = HandleKickOut;
         }
 
         private void OnDestroy()
@@ -221,14 +223,22 @@ namespace ChangPai.Net
             }
 
             var payload = ProtocolCodec.Encode(cmd, seq, body);
+            LogOutgoing(cmd, seq, body, payload.Length);
             _transport.Send(FrameCodec.Pack(payload));
+        }
+
+        /// <summary>打印发出消息的模板（心跳除外），便于对照 proto 字段。</summary>
+        private static void LogOutgoing(uint cmd, uint seq, IMessage body, int byteCount)
+        {
+            if (cmd == MessageIds.HeartbeatReq) return;
+            Debug.Log($"[Net][SEND] cmd={cmd} seq={seq} bytes={byteCount}\n{ProtocolCodec.ToJson(body)}");
         }
 
         /// <summary>
         /// 发送请求，收到相同 seq 的回包后回调（回调在主线程）。
         /// 返回请求序号，0 表示发送失败。
         /// </summary>
-        public uint Request(uint cmd, IMessage body, Action<Envelope> onResponse, float timeout = 8f, Action<string> onTimeout = null)
+        public uint Request(uint cmd, IMessage body, Action<Api.Envelope> onResponse, float timeout = 8f, Action<string> onTimeout = null)
         {
             if (!IsConnected)
             {
@@ -257,7 +267,7 @@ namespace ChangPai.Net
             };
         }
 
-        public void RegisterRaw(uint cmd, Action<Envelope> handler)
+        public void RegisterRaw(uint cmd, Action<Api.Envelope> handler)
         {
             _handlers[cmd] = handler;
         }
@@ -326,7 +336,7 @@ namespace ChangPai.Net
 
                 foreach (var frame in frames)
                 {
-                    Envelope envelope;
+                    Api.Envelope envelope;
                     try { envelope = ProtocolCodec.Decode(frame); }
                     catch (Exception e)
                     {
@@ -338,7 +348,7 @@ namespace ChangPai.Net
             }
         }
 
-        private void Dispatch(Envelope envelope)
+        private void Dispatch(Api.Envelope envelope)
         {
             LastReceiveTick = Time.unscaledTime;
             if (envelope.Seq > LastReceiveSeq) LastReceiveSeq = envelope.Seq;
@@ -394,21 +404,12 @@ namespace ChangPai.Net
             if (now < _nextHeartbeatTime) return;
 
             _nextHeartbeatTime = now + heartbeatInterval;
-            Send(MessageIds.HeartbeatReq, new HeartbeatReq
-            {
-                ClientTimeMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                LastRecvSeq = LastReceiveSeq,
-            });
+            Send(MessageIds.HeartbeatReq, new Api.HeartbeatReq());
         }
 
         private void SendReconnectRequest()
         {
-            var request = new ReconnectReq
-            {
-                Token = SessionToken,
-                PlayerId = PlayerId,
-                LastRecvSeq = LastReceiveSeq,
-            };
+            var request = new Api.ReconnectReq();
 
             Request(MessageIds.ReconnectReq, request, envelope =>
             {
@@ -418,22 +419,17 @@ namespace ChangPai.Net
                     return;
                 }
 
-                ReconnectResp resp;
-                try { resp = ProtocolCodec.ParseBody<ReconnectResp>(envelope); }
+                Api.ReconnectResp response;
+                try { response = ProtocolCodec.ParseBody<Api.ReconnectResp>(envelope); }
                 catch (Exception e)
                 {
                     Debug.LogError($"[Net] 重连回包解析失败: {e}");
                     return;
                 }
 
-                if (resp.Result != 0)
-                {
-                    FatalError?.Invoke(string.IsNullOrEmpty(resp.Message) ? "登录状态已失效" : resp.Message);
-                    return;
-                }
-
-                if (resp.Player != null) PlayerData.Apply(resp.Player);
-                ReconnectFinished?.Invoke(resp);
+                var result = ProtoMapper.ToDomainReconnect(response);
+                if (result.Player != null) PlayerData.Apply(result.Player);
+                ReconnectFinished?.Invoke(result);
                 Debug.Log("[Net] 重连成功");
             }, reconnectRequestTimeout, _ =>
             {
@@ -443,26 +439,11 @@ namespace ChangPai.Net
             });
         }
 
-        private void HandleReconnectResp(Envelope envelope)
+        private void HandleReconnectResp(Api.Envelope envelope)
         {
             // 重连回包由 Request 回调处理，这里只做兜底日志
             if (envelope.Code != 0)
                 Debug.LogWarning($"[Net] ReconnectResp code={envelope.Code} msg={envelope.Msg}");
-        }
-
-        private void HandleKickOut(Envelope envelope)
-        {
-            KickOutPush push;
-            try { push = ProtocolCodec.ParseBody<KickOutPush>(envelope); }
-            catch (Exception e)
-            {
-                Debug.LogError($"[Net] KickOut 解析失败: {e}");
-                return;
-            }
-
-            Disconnect();
-            ClearSession();
-            FatalError?.Invoke(string.IsNullOrEmpty(push.Message) ? "您已被踢下线" : push.Message);
         }
 
         private void HandleTransportLost(string reason)

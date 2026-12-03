@@ -1,3 +1,4 @@
+using ChangPai.Net;
 using ChangPai.UI;
 using UnityEngine.UI;
 
@@ -16,7 +17,8 @@ namespace ChangPai.Game
                 confirmButton.onClick.AddListener(() =>
                 {
                     Close();
-                    TableManager.RequestLeaveRoom();
+                    string roomId = TableManager.Room != null ? TableManager.Room.RoomId.ToString() : string.Empty;
+                    if (!TableReq.LeaveRoom(roomId)) TableManager.LeaveRoomLocally();
                 });
             }
 

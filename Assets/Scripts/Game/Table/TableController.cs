@@ -302,7 +302,7 @@ namespace ChangPai.Game
 
             if (GameNet.IsConnected && TableManager.Room != null)
             {
-                TableManager.RequestPlayCards(ids);
+                TableReq.PlayCards(TableManager.Room, ids, OnActionFailed);
                 return;
             }
 
@@ -352,7 +352,7 @@ namespace ChangPai.Game
                 return;
             }
 
-            TableManager.RequestPass();
+            TableReq.Pass(OnActionFailed);
             AppBootstrap.ShowToast("已过牌");
         }
 

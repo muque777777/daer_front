@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+
+namespace ChangPai.Proto
+{
+    // 说明：
+    // 网络层已经全部改用 Assets/Protos 下最新的 proto（命名空间 Daer.Api）。
+    // 这里保留的是一层“界面视图模型”（普通 C# 类），字段名与旧界面代码保持一致，
+    // 由 ProtoMapper 在 Daer.Api 协议对象与本层之间做转换，界面代码无需改动。
+
+    public enum LoginType
+    {
+        Unknown = 0,
+        Account = 1,
+        Guest = 2,
+        Wechat = 3,
+    }
+
+    /// <summary>玩家资料视图模型。</summary>
+    public sealed class PlayerInfo
+    {
+        public long PlayerId;
+        public string Nickname = string.Empty;
+        public int Level = 1;
+        public int Star = 1;
+        public long Gold;
+        public long Diamond;
+        public int WinCount;
+        public int LoseCount;
+    }
+
+    /// <summary>牌面视图模型：Id 为界面内部唯一编号，Rank=1~10，Suit=0 小写 / 1 大写。</summary>
+    public sealed class CardInfo
+    {
+        public int Id;
+        public int Rank;
+        public int Suit;
+        public bool Wild;
+    }
+
+    /// <summary>座位视图模型。</summary>
+    public sealed class SeatInfo
+    {
+        public int Seat;
+        public long PlayerId;
+        public string Nickname = string.Empty;
+        public long Gold;
+        public int Score;
+        public bool Ready;
+        public bool Online = true;
+        public int CardCount;
+    }
+
+    /// <summary>牌桌/房间视图模型。</summary>
+    public sealed class RoomState
+    {
+        public long RoomId;
+        public int BaseScore;
+        public int RoundIndex = 1;
+        public int TotalRounds;
+        public int State;
+        public int CurrentSeat;
+        public int CountdownMs;
+        public long Pot;
+
+        public readonly List<SeatInfo> Seats = new List<SeatInfo>();
+        public readonly List<CardInfo> MyCards = new List<CardInfo>();
+        public readonly List<int> TableCards = new List<int>();
+    }
+
+    /// <summary>大厅推荐房间。</summary>
+    public sealed class RoomInfo
+    {
+        public long RoomId;
+        public string Title = string.Empty;
+        public int BaseScore;
+        public int PlayerCount;
+        public int MaxPlayer;
+        public int Status;
+    }
+
+    /// <summary>大厅信息视图模型。</summary>
+    public sealed class LobbyInfoResp
+    {
+        public PlayerInfo Player;
+        public string Notice = string.Empty;
+        public string Marquee = string.Empty;
+        public string Version = string.Empty;
+        public readonly List<RoomInfo> HotRooms = new List<RoomInfo>();
+    }
+
+    /// <summary>登录成功后的视图模型。</summary>
+    public sealed class LoginResp
+    {
+        public string Token = string.Empty;
+        public long PlayerId;
+        public PlayerInfo Player;
+    }
+
+    /// <summary>断线重连结果视图模型。</summary>
+    public sealed class ReconnectResp
+    {
+        public int Result;
+        public string Message = string.Empty;
+        public string Scene = string.Empty;
+        public PlayerInfo Player;
+        public RoomState Room;
+    }
+}

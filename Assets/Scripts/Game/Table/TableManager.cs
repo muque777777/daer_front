@@ -1,14 +1,14 @@
 using System;
-using System.Collections.Generic;
 using ChangPai.Net;
 using ChangPai.Proto;
+using Api = Daer.Api;
 using UnityEngine;
 
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 牌桌业务管理器：统一发送出牌/过牌/退出请求，接收并处理牌局推送与回包，
-    /// 处理完成后通过事件把结果抛给界面，界面只负责显示与交互。
+    /// 牌桌回包管理器：注册房间/牌局推送与退房回包的 Resp 处理器，
+    /// 转换为界面视图模型后通过事件通知界面。发送请调用 <see cref="TableReq"/>。
     /// </summary>
     public static class TableManager
     {
@@ -32,8 +32,35 @@ namespace ChangPai.Game
             if (_initialized) return;
             _initialized = true;
 
-            GameNet.Resp<RoomStatePush>(MessageIds.RoomStatePush, push => SetRoom(push.Room));
-            GameNet.Resp<GameStartPush>(MessageIds.GameStartPush, push => SetRoom(push.Room));
+            GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, push =>
+            {
+                PrepareRoom(push.RoomId);
+                Room = ProtoMapper.ToDomainRoom(push, Room);
+                SetRoom(Room);
+            });
+
+            GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, push =>
+            {
+                PrepareRoom(push.RoomId);
+                Room = ProtoMapper.ToDomainRoom(push, Room);
+                if (Room != null)
+                {
+                    Room.MyCards.Clear();
+                    Room.TableCards.Clear();
+                    Room.ClearPlayed();
+                }
+                SetRoom(Room);
+            });
+
+            GameNet.Resp<Api.GameState>(MessageIds.GameStatePush, push =>
+            {
+                PrepareRoom(push.RoomId);
+                Room = ProtoMapper.ApplyGameState(push, Room);
+                SetRoom(Room);
+            });
+
+            GameNet.Resp<Api.DissolveRoomResponse>(MessageIds.LeaveRoomResp,
+                _ => LeftRoom?.Invoke(), _ => LeftRoom?.Invoke());
         }
 
         /// <summary>注销接收消息并清空缓存，由牌桌界面在销毁时调用。</summary>
@@ -44,6 +71,8 @@ namespace ChangPai.Game
 
             GameNet.Unregister(MessageIds.RoomStatePush);
             GameNet.Unregister(MessageIds.GameStartPush);
+            GameNet.Unregister(MessageIds.GameStatePush);
+            GameNet.Unregister(MessageIds.LeaveRoomResp);
 
             Room = null;
             RoomUpdated = null;
@@ -55,91 +84,22 @@ namespace ChangPai.Game
         public static void SetRoom(RoomState room)
         {
             if (room == null) return;
-
-            // 维护每张牌的归属座位（非序列化运行时映射）。
-            var previous = Room;
-            if (previous == null || previous.RoundIndex != room.RoundIndex)
-            {
-                room.ClearPlayed();
-            }
-            else
-            {
-                int prevCount = previous.TableCards.Count;
-                int newCount = room.TableCards.Count;
-                if (newCount < prevCount)
-                {
-                    // 服务器清空了桌面牌（换局/结算），直接重置。
-                    room.ClearPlayed();
-                }
-                else if (newCount > prevCount)
-                {
-                    var previousIds = new HashSet<int>(previous.TableCards);
-                    int count = newCount - prevCount;
-                    // current_seat 表示“轮到的座位”：出牌后服务器会把它推进到下一位，
-                    // 所以刚出牌的座位是旧状态里的 current_seat，而不是新状态里的。
-                    int seat = previous.CurrentSeat;
-                    int appended = 0;
-                    for (int i = prevCount; i < newCount; i++)
-                    {
-                        room.AppendPlayed(seat, room.TableCards[i]);
-                        appended++;
-                        if (appended >= count) break;
-                    }
-                }
-            }
-
             Room = room;
             PlayerData.PendingRoom = room;
             RoomUpdated?.Invoke(room);
         }
 
-        /// <summary>出牌。</summary>
-        public static void RequestPlayCards(IList<int> cardIds)
+        private static void PrepareRoom(string roomId)
         {
-            if (!GameNet.IsConnected)
-            {
-                Fail("未连接服务器");
-                return;
-            }
-
-            var request = new PlayCardsReq();
-            request.CardIds.AddRange(cardIds);
-
-            GameNet.Req<PlayCardsResp>(MessageIds.PlayCardsReq, request, resp =>
-            {
-                if (resp.Result != 0)
-                {
-                    Fail(string.IsNullOrEmpty(resp.Message) ? "出牌失败" : resp.Message);
-                    return;
-                }
-
-                SetRoom(resp.Room);
-            }, Fail);
+            int id = ProtoMapper.ParseRoomId(roomId);
+            if (Room == null || Room.RoomId != id)
+                Room = new RoomState { RoomId = id, TotalRounds = 1, RoundIndex = 1 };
         }
 
-        /// <summary>过牌。</summary>
-        public static void RequestPass()
+        /// <summary>未连接时本地直接退出房间（与已连接的退房回包表现一致）。</summary>
+        public static void LeaveRoomLocally()
         {
-            if (!GameNet.IsConnected)
-            {
-                Fail("未连接服务器");
-                return;
-            }
-
-            GameNet.Req(MessageIds.PassReq, new PassReq());
-        }
-
-        /// <summary>退出房间，回包后抛 <see cref="LeftRoom"/>。</summary>
-        public static void RequestLeaveRoom()
-        {
-            if (!GameNet.IsConnected)
-            {
-                LeftRoom?.Invoke();
-                return;
-            }
-
-            GameNet.Req<LeaveRoomResp>(MessageIds.LeaveRoomReq, new LeaveRoomReq(),
-                _ => LeftRoom?.Invoke(), _ => LeftRoom?.Invoke());
+            LeftRoom?.Invoke();
         }
 
         private static void Fail(string message)

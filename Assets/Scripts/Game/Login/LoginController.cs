@@ -55,6 +55,7 @@ namespace ChangPai.Game
             if (_versionText != null) _versionText.text = "v1.0.0  Demo";
             SetStatus("输入账号或直接游客登录");
 
+            LoginManager.Init();
             LoginManager.LoginSucceeded += OnLoginSucceeded;
             LoginManager.LoginFailed += OnLoginFailed;
         }
@@ -140,7 +141,7 @@ namespace ChangPai.Game
             }
 
             SetStatus("登录中...");
-            LoginManager.Login(type, account, password);
+            LoginReq.Login(type, account, password);
         }
 
         private void OnLoginSucceeded(LoginResp resp)

@@ -62,6 +62,36 @@ namespace ChangPai.Net
             NetworkManager.Instance?.Register(cmd, handler);
         }
 
+        /// <summary>
+        /// 注册回包处理器（带业务错误回调）：code 非 0 或解析失败时触发 onError。
+        /// 配合单向 <see cref="Req(uint, IMessage)"/> 使用，实现「发送用 Req、接收用 Resp」。
+        /// </summary>
+        public static void Resp<T>(uint cmd, Action<T> onSuccess, Action<string> onError)
+            where T : class, IMessage<T>, new()
+        {
+            NetworkManager.Instance?.RegisterRaw(cmd, envelope =>
+            {
+                if (envelope.Code != 0)
+                {
+                    onError?.Invoke(string.IsNullOrEmpty(envelope.Msg)
+                        ? $"服务器错误({envelope.Code})"
+                        : envelope.Msg);
+                    return;
+                }
+
+                T response;
+                try { response = ProtocolCodec.ParseBody<T>(envelope); }
+                catch (Exception e)
+                {
+                    UnityEngine.Debug.LogError($"[Net] 回包解析失败 cmd={cmd}: {e}");
+                    onError?.Invoke("消息解析失败");
+                    return;
+                }
+
+                onSuccess?.Invoke(response);
+            });
+        }
+
         /// <summary>注销接收处理器。</summary>
         public static void Unregister(uint cmd)
         {

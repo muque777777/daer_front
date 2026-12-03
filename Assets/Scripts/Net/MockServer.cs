@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using ChangPai.Game;
-using ChangPai.Proto;
 using Google.Protobuf;
 using UnityEngine;
+using Api = Daer.Api;
 
 namespace ChangPai.Net
 {
     /// <summary>
     /// 本地模拟服务端：没有真实后端时也能跑通登录、大厅、房间、发牌、心跳、重连。
+    /// 所有收发消息体都使用 Assets/Protos 下的最新 proto（命名空间 Daer.Api）。
     /// 真实后端就绪后把 NetworkManager 的 Use Mock Server 关掉即可。
     /// </summary>
     public sealed class MockServer
@@ -19,10 +20,25 @@ namespace ChangPai.Net
             public byte[] Frame;
         }
 
+        private sealed class DiscardedCard
+        {
+            public int Seat;
+            public Api.Card Card;
+        }
+
+        private const int SelfSeat = 0;
+        private const string MockUserId = "23868232";
+
         private readonly List<PendingFrame> _outbox = new List<PendingFrame>();
-        private readonly System.Random _random = new System.Random(20261127);
-        private PlayerInfo _player;
-        private RoomState _room;
+        private readonly System.Random _random = new System.Random(20261203);
+        private readonly List<Api.Card> _hand = new List<Api.Card>();
+        private readonly List<DiscardedCard> _discards = new List<DiscardedCard>();
+
+        private string _nickname = "游客23868232";
+        private int _gold = 11100;
+        private int _diamond = 18;
+        private Api.RoomState _room;
+        private int _currentSeat;
         private float _now;
 
         public void Receive(byte[] frame, float now)
@@ -36,8 +52,8 @@ namespace ChangPai.Net
             var payload = new byte[length];
             Buffer.BlockCopy(frame, FrameCodec.HeaderSize, payload, 0, length);
 
-            Envelope request;
-            try { request = Envelope.Parser.ParseFrom(payload); }
+            Api.Envelope request;
+            try { request = Api.Envelope.Parser.ParseFrom(payload); }
             catch (Exception e) { Debug.LogWarning($"[MockServer] 解析失败: {e.Message}"); return; }
 
             Handle(request);
@@ -55,7 +71,7 @@ namespace ChangPai.Net
             }
         }
 
-        private void Handle(Envelope request)
+        private void Handle(Api.Envelope request)
         {
             switch (request.Cmd)
             {
@@ -72,35 +88,22 @@ namespace ChangPai.Net
                     HandleJoinRoom(request);
                     break;
                 case MessageIds.LeaveRoomReq:
-                    _room = null;
-                    Reply(request.Cmd + 1, request.Seq, new LeaveRoomResp { Result = 0, Message = "已退出房间" });
+                    HandleLeaveRoom(request);
                     break;
                 case MessageIds.ReadyReq:
-                    if (_room != null)
-                    {
-                        foreach (var seat in _room.Seats)
-                            if (seat.Seat == 0) seat.Ready = request.Body.Length > 0 && ReadyReq.Parser.ParseFrom(request.Body).Ready;
-                        PushRoomState(0.1f);
-                    }
+                    HandleReady(request);
                     break;
                 case MessageIds.PlayCardsReq:
-                    HandlePlayCards(request);
+                    HandleDiscard(request);
                     break;
                 case MessageIds.PassReq:
-                    if (_room != null)
-                    {
-                        _room.CurrentSeat = (_room.CurrentSeat + 1) % 4;
-                        PushRoomState(0.2f);
-                    }
-                    break;
-                case MessageIds.ChatReq:
-                    if (_room != null)
-                        Push(MessageIds.ChatPush, new ChatPush { PlayerId = _player?.PlayerId ?? 0, Nickname = _player?.Nickname ?? "我", Content = ChatReq.Parser.ParseFrom(request.Body).Content }, 0.1f);
+                    AdvanceSeat();
+                    PushGameState(0.1f);
                     break;
                 case MessageIds.HeartbeatReq:
-                    Reply(MessageIds.HeartbeatResp, request.Seq, new HeartbeatResp
+                    Reply(MessageIds.HeartbeatResp, request.Seq, new Api.HeartbeatResp
                     {
-                        ServerTimeMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                        ServerTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
                     });
                     break;
                 case MessageIds.ReconnectReq:
@@ -112,153 +115,324 @@ namespace ChangPai.Net
             }
         }
 
-        private void HandleLogin(Envelope request)
+        // ============================== 登录 / 大厅 ==============================
+
+        private void HandleLogin(Api.Envelope request)
         {
-            var req = LoginReq.Parser.ParseFrom(request.Body);
-            _player = new PlayerInfo
+            Api.WechatLoginRequest req;
+            try { req = Api.WechatLoginRequest.Parser.ParseFrom(request.Body); }
+            catch { req = new Api.WechatLoginRequest(); }
+
+            if (!string.IsNullOrEmpty(req.Nickname)) _nickname = req.Nickname;
+
+            Reply(MessageIds.LoginResp, request.Seq, new Api.WechatLoginResponse
             {
-                PlayerId = 23868232,
-                Nickname = string.IsNullOrEmpty(req.Account) ? "游客23868232" : req.Account,
-                Level = 1,
-                Star = 1,
-                Gold = 11100,
-                Diamond = 18,
-                WinCount = 0,
-                LoseCount = 0,
-            };
-            Reply(MessageIds.LoginResp, request.Seq, new LoginResp
-            {
+                UserId = MockUserId,
+                Username = _nickname,
                 Token = "mock-token-23868232",
-                PlayerId = _player.PlayerId,
-                Player = _player,
+                RefreshToken = "mock-refresh-23868232",
+                Created = false,
+                NeedProfile = false,
             }, 0.3f);
         }
 
-        private void HandleLobbyInfo(Envelope request)
+        private void HandleLobbyInfo(Api.Envelope request)
         {
-            var resp = new LobbyInfoResp
+            Reply(MessageIds.LobbyInfoResp, request.Seq, new Api.GetProfileResponse
             {
-                Player = _player ?? new PlayerInfo { PlayerId = 23868232, Nickname = "游客23868232", Level = 1, Star = 1, Gold = 11100, Diamond = 18 },
-                Notice = "长牌小游戏 Demo：本客户端使用本地模拟服务端，接入真实后端请关闭 Use Mock Server。",
-                Marquee = "恭喜 玩家*** 在常德跑胡子中级场胡牌 +6000 豆",
-                Version = "1.0.0",
-            };
-            resp.HotRooms.Add(new RoomInfo { RoomId = 10001, Title = "初级场", BaseScore = 200, PlayerCount = 2, MaxPlayer = 4, Status = 0 });
-            resp.HotRooms.Add(new RoomInfo { RoomId = 10002, Title = "中级场", BaseScore = 1200, PlayerCount = 3, MaxPlayer = 4, Status = 0 });
-            resp.HotRooms.Add(new RoomInfo { RoomId = 10003, Title = "高级场", BaseScore = 5000, PlayerCount = 1, MaxPlayer = 4, Status = 0 });
-            Reply(MessageIds.LobbyInfoResp, request.Seq, resp, 0.2f);
+                UserId = MockUserId,
+                Username = _nickname,
+                Nickname = _nickname,
+                AvatarUrl = string.Empty,
+                NeedProfile = false,
+            }, 0.2f);
         }
 
-        private void HandleCreateRoom(Envelope request)
+        // ============================== 房间 ==============================
+
+        private void HandleCreateRoom(Api.Envelope request)
         {
-            var req = CreateRoomReq.Parser.ParseFrom(request.Body);
-            _room = BuildRoom(10086, Mathf.Max(200, req.BaseScore), Mathf.Max(1, req.Rounds));
-            Reply(MessageIds.CreateRoomResp, request.Seq, new CreateRoomResp { Result = 0, Message = "创建成功", Room = _room }, 0.2f);
-            Push(MessageIds.GameStartPush, new GameStartPush { Room = _room }, 1.2f);
+            Api.CreateRoomRequest req;
+            try { req = Api.CreateRoomRequest.Parser.ParseFrom(request.Body); }
+            catch { req = new Api.CreateRoomRequest(); }
+
+            int baseScore = req.BaseScore;
+            if (req.Rules != null && req.Rules.BaseScore > 0) baseScore = req.Rules.BaseScore;
+            if (baseScore <= 0) baseScore = 1200;
+            int rounds = req.Rounds > 0 ? req.Rounds : 8;
+
+            StartRoom("10086", baseScore, rounds, "mock-match-10086");
+            Reply(MessageIds.CreateRoomResp, request.Seq, new Api.CreateRoomResponse
+            {
+                RoomId = _room.RoomId,
+                MatchId = "mock-match-10086",
+            }, 0.1f);
+            PushRoomState(0.4f);
+            PushGameStart(0.6f);
+            PushGameState(0.8f);
         }
 
-        private void HandleJoinRoom(Envelope request)
+        private void HandleJoinRoom(Api.Envelope request)
         {
-            var req = JoinRoomReq.Parser.ParseFrom(request.Body);
-            _room = BuildRoom(req.RoomId == 0 ? 10086 : req.RoomId, 1200, 8);
-            Reply(MessageIds.JoinRoomResp, request.Seq, new JoinRoomResp { Result = 0, Message = "加入成功", Room = _room }, 0.2f);
-            Push(MessageIds.GameStartPush, new GameStartPush { Room = _room }, 1.2f);
+            Api.JoinRoomRequest req;
+            try { req = Api.JoinRoomRequest.Parser.ParseFrom(request.Body); }
+            catch { req = new Api.JoinRoomRequest(); }
+
+            string roomId = string.IsNullOrEmpty(req.RoomId) ? "10086" : req.RoomId;
+            StartRoom(roomId, 1200, 8, "mock-match-" + roomId);
+            Reply(MessageIds.JoinRoomResp, request.Seq, new Api.JoinRoomResponse
+            {
+                RoomId = roomId,
+                MatchId = "mock-match-" + roomId,
+                GameMode = "classic",
+                MaxPlayers = 3,
+                Status = "playing",
+                Rules = _room.Rules,
+            }, 0.1f);
+            PushRoomState(0.4f);
+            PushGameStart(0.6f);
+            PushGameState(0.8f);
         }
 
-        private void HandlePlayCards(Envelope request)
+        private void HandleLeaveRoom(Api.Envelope request)
         {
-            var req = PlayCardsReq.Parser.ParseFrom(request.Body);
-            if (req.CardIds.Count == 0)
+            string roomId = _room?.RoomId ?? string.Empty;
+            _room = null;
+            _hand.Clear();
+            _discards.Clear();
+            Reply(MessageIds.LeaveRoomResp, request.Seq, new Api.DissolveRoomResponse
             {
-                Reply(MessageIds.PlayCardsResp, request.Seq,
-                    new PlayCardsResp { Result = 1, Message = "请先选择要出的牌", Room = _room }, 0.1f);
-                return;
-            }
-
-            if (_room != null)
-            {
-                var played = new HashSet<int>(req.CardIds);
-                for (int i = _room.MyCards.Count - 1; i >= 0; i--)
-                {
-                    if (!played.Contains(_room.MyCards[i].Id)) continue;
-                    _room.TableCards.Add(_room.MyCards[i].Id);
-                    _room.MyCards.RemoveAt(i);
-                }
-                _room.CurrentSeat = 1;
-            }
-
-            Reply(MessageIds.PlayCardsResp, request.Seq,
-                new PlayCardsResp { Result = 0, Message = "出牌成功", Room = _room }, 0.15f);
-            PushRoomState(1.5f);
-        }
-
-        private void HandleReconnect(Envelope request)
-        {
-            bool inRoom = _room != null;
-            Reply(MessageIds.ReconnectResp, request.Seq, new ReconnectResp
-            {
-                Result = 0,
-                Message = "重连成功",
-                Scene = inRoom ? "table" : "lobby",
-                Player = _player,
-                Room = _room,
+                Dissolved = true,
+                RoomId = roomId,
             }, 0.1f);
         }
 
-        private RoomState BuildRoom(long roomId, int baseScore, int rounds)
+        private void HandleReady(Api.Envelope request)
         {
-            var room = new RoomState
+            if (_room == null) return;
+
+            Api.ReadyRequest req;
+            try { req = Api.ReadyRequest.Parser.ParseFrom(request.Body); }
+            catch { req = new Api.ReadyRequest(); }
+
+            foreach (var player in _room.Players)
+            {
+                if (player.Seat == SelfSeat) player.Ready = req.Ready;
+            }
+            PushRoomState(0.1f);
+        }
+
+        private void StartRoom(string roomId, int baseScore, int rounds, string matchId)
+        {
+            _room = new Api.RoomState
             {
                 RoomId = roomId,
+                OwnerId = MockUserId,
+                GameMode = "classic",
+                MaxPlayers = 3,
                 BaseScore = baseScore,
-                RoundIndex = 1,
-                TotalRounds = rounds,
-                State = 2,
-                CurrentSeat = 0,
-                CountdownMs = 20000,
-                Pot = baseScore * 5,
-            };
-
-            var me = new SeatInfo
-            {
-                Seat = 0,
-                PlayerId = _player?.PlayerId ?? 23868232,
-                Nickname = _player?.Nickname ?? "游客23868232",
-                Gold = _player?.Gold ?? 11100,
-                Score = 0,
-                Ready = true,
-                Online = true,
-                CardCount = 13,
-            };
-            room.Seats.Add(me);
-
-            string[] botNames = { "牌友甲", "牌友乙", "牌友丙" };
-            for (int i = 0; i < 3; i++)
-            {
-                room.Seats.Add(new SeatInfo
+                Rounds = rounds,
+                Status = "playing",
+                CurrentRound = 1,
+                CompetitionId = string.Empty,
+                Rules = new Api.GameRuleConfig
                 {
-                    Seat = i + 1,
-                    PlayerId = 900000 + i,
+                    BaseMode = Api.BaseMode.Add,
+                    BaseScore = baseScore,
+                    ScoreCap = 96,
+                    QiaLuanMode = Api.QiaLuanMode.QiaLuanDefault,
+                    SelfDrawDouble = true,
+                    DiscardPayAll = true,
+                },
+            };
+
+            _room.Players.Add(new Api.RoomPlayer
+            {
+                UserId = MockUserId,
+                Username = _nickname,
+                Nickname = _nickname,
+                Ready = true,
+                Seat = SelfSeat,
+            });
+
+            string[] botNames = { "牌友甲", "牌友乙" };
+            for (int i = 0; i < 2; i++)
+            {
+                _room.Players.Add(new Api.RoomPlayer
+                {
+                    UserId = (900000 + i).ToString(),
+                    Username = botNames[i],
                     Nickname = botNames[i],
-                    Gold = 19800 + i * 30000,
-                    Score = 0,
                     Ready = true,
-                    Online = true,
-                    CardCount = 13,
+                    Seat = i + 1,
                 });
             }
 
-            var deck = ChangPaiCard.CreateDeck();
-            ChangPaiCard.Shuffle(deck, _random);
-            for (int i = 0; i < 13 && i < deck.Count; i++)
-                room.MyCards.Add(deck[i]);
-            return room;
+            _currentSeat = SelfSeat;
+            _hand.Clear();
+            _discards.Clear();
+            DealHand();
         }
+
+        private void DealHand()
+        {
+            var deck = new List<Api.Card>(80);
+            for (int rank = 1; rank <= 10; rank++)
+            {
+                for (int suit = 0; suit < 2; suit++)
+                {
+                    for (int copy = 0; copy < 4; copy++)
+                    {
+                        deck.Add(new Api.Card
+                        {
+                            Rank = rank,
+                            Suit = suit == 1 ? Api.Suit.Upper : Api.Suit.Lower,
+                        });
+                    }
+                }
+            }
+
+            for (int i = deck.Count - 1; i > 0; i--)
+            {
+                int j = _random.Next(i + 1);
+                var temp = deck[i];
+                deck[i] = deck[j];
+                deck[j] = temp;
+            }
+
+            for (int i = 0; i < 13 && i < deck.Count; i++)
+                _hand.Add(deck[i]);
+        }
+
+        // ============================== 出牌 / 过牌 ==============================
+
+        private void HandleDiscard(Api.Envelope request)
+        {
+            Api.DiscardRequest req;
+            try { req = Api.DiscardRequest.Parser.ParseFrom(request.Body); }
+            catch { req = new Api.DiscardRequest(); }
+
+            if (req.Card != null && RemoveFromHand(req.Card))
+            {
+                _discards.Add(new DiscardedCard { Seat = SelfSeat, Card = req.Card });
+            }
+
+            AdvanceSeat();
+            PushGameState(0.15f);
+        }
+
+        private bool RemoveFromHand(Api.Card card)
+        {
+            for (int i = 0; i < _hand.Count; i++)
+            {
+                if (_hand[i].Rank == card.Rank && _hand[i].Suit == card.Suit)
+                {
+                    _hand.RemoveAt(i);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void AdvanceSeat()
+        {
+            int count = _room?.Players.Count ?? 0;
+            if (count <= 0)
+            {
+                _currentSeat = SelfSeat;
+                return;
+            }
+            _currentSeat = (_currentSeat + 1) % count;
+        }
+
+        // ============================== 推送 ==============================
 
         private void PushRoomState(float delay)
         {
-            if (_room != null)
-                Push(MessageIds.RoomStatePush, new RoomStatePush { Room = _room }, delay);
+            if (_room != null) Push(MessageIds.RoomStatePush, _room, delay);
+        }
+
+        private void PushGameStart(float delay)
+        {
+            if (_room == null) return;
+
+            var start = new Api.GameStartEvent
+            {
+                RoomId = _room.RoomId,
+                GameMode = _room.GameMode,
+                BaseScore = _room.BaseScore,
+                Rounds = _room.Rounds,
+                StartedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                Rules = _room.Rules,
+                CurrentRound = _room.CurrentRound,
+                RoundId = "mock-round-1",
+            };
+            start.Players.AddRange(_room.Players);
+            for (int i = 0; i < start.Players.Count; i++) start.TotalDeltas.Add(0);
+            Push(MessageIds.GameStartPush, start, delay);
+        }
+
+        private void PushGameState(float delay)
+        {
+            if (_room == null) return;
+
+            var state = new Api.GameState
+            {
+                RoomId = _room.RoomId,
+                Phase = "playing",
+                CurrentSeat = _currentSeat,
+                DealerSeat = SelfSeat,
+                SelfSeat = SelfSeat,
+                WallRemain = Math.Max(0, 80 - _hand.Count - _discards.Count),
+                ClaimDeadlineMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 20000,
+                ActionDeadlineAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 600,
+            };
+
+            foreach (var player in _room.Players)
+            {
+                var playerState = new Api.GamePlayerState
+                {
+                    Seat = player.Seat,
+                    UserId = player.UserId,
+                    HandCount = 13,
+                    IsDealer = player.Seat == SelfSeat,
+                };
+
+                foreach (var discard in _discards)
+                {
+                    if (discard.Seat != player.Seat) continue;
+                    playerState.Discards.Add(discard.Card);
+                    playerState.HandCount = Math.Max(0, playerState.HandCount - 1);
+                }
+
+                state.Players.Add(playerState);
+            }
+
+            foreach (var card in _hand) state.SelfHand.Add(card);
+            Push(MessageIds.GameStatePush, state, delay);
+        }
+
+        private void HandleReconnect(Api.Envelope request)
+        {
+            bool inRoom = _room != null;
+            Reply(MessageIds.ReconnectResp, request.Seq, new Api.ReconnectResp
+            {
+                Scene = inRoom ? "table" : "lobby",
+                UserId = MockUserId,
+                Nickname = _nickname,
+                AvatarUrl = string.Empty,
+                Gold = _gold,
+                Diamond = _diamond,
+                RoomId = _room?.RoomId ?? string.Empty,
+                MatchId = inRoom ? "mock-match-" + _room.RoomId : string.Empty,
+            }, 0.1f);
+
+            if (inRoom)
+            {
+                PushRoomState(0.4f);
+                PushGameStart(0.6f);
+                PushGameState(0.8f);
+            }
         }
 
         private void Push(uint cmd, IMessage body, float delay)
@@ -273,7 +447,7 @@ namespace ChangPai.Net
 
         private void Enqueue(uint cmd, uint seq, IMessage body, float delay, int code, string msg)
         {
-            var envelope = new Envelope { Cmd = cmd, Seq = seq, Code = code, Msg = msg ?? string.Empty };
+            var envelope = new Api.Envelope { Cmd = cmd, Seq = seq, Code = code, Msg = msg ?? string.Empty };
             if (body != null) envelope.Body = body.ToByteString();
             _outbox.Add(new PendingFrame
             {

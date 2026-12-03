@@ -1,12 +1,14 @@
 using System;
 using ChangPai.Net;
 using ChangPai.Proto;
+using Api = Daer.Api;
 
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 登录业务管理器：统一发送登录请求并处理回包，
-    /// 成功后写入会话与玩家数据，再通过事件通知登录界面。
+    /// 登录回包管理器：注册 auth.proto 登录回包的 Resp 处理器，
+    /// 收到后写入会话与玩家数据，再通过事件抛给登录界面。
+    /// 发送请调用 <see cref="LoginReq"/>。
     /// </summary>
     public static class LoginManager
     {
@@ -16,36 +18,50 @@ namespace ChangPai.Game
         /// <summary>登录失败，参数为可直接展示的错误文案。</summary>
         public static event Action<string> LoginFailed;
 
-        /// <summary>发起登录请求。</summary>
-        public static void Login(LoginType type, string account, string password)
+        private static bool _initialized;
+
+        /// <summary>注册登录回包处理器，由登录界面在显示时调用。</summary>
+        public static void Init()
         {
-            var request = new LoginReq
-            {
-                LoginType = type,
-                Account = account,
-                Password = password,
-                DeviceId = UnityEngine.SystemInfo.deviceUniqueIdentifier,
-            };
+            if (_initialized) return;
+            _initialized = true;
 
-            GameNet.Req<LoginResp>(MessageIds.LoginReq, request, resp =>
-            {
-                PlayerData.SetSession(resp.Token, resp.PlayerId);
-                PlayerData.Apply(resp.Player);
-
-                var net = NetworkManager.Instance;
-                if (net != null)
-                {
-                    net.SessionToken = resp.Token;
-                    net.PlayerId = resp.PlayerId;
-                }
-
-                LoginSucceeded?.Invoke(resp);
-            }, error => LoginFailed?.Invoke(error));
+            GameNet.Resp<Api.WechatLoginResponse>(MessageIds.LoginResp, OnLoginResponse,
+                error => LoginFailed?.Invoke(error));
         }
 
-        /// <summary>清空事件订阅，由登录界面在销毁时调用。</summary>
+        private static void OnLoginResponse(Api.WechatLoginResponse resp)
+        {
+            long playerId = ProtoMapper.ParseUserId(resp.UserId);
+            var info = ProtoMapper.ToPlayer(resp, LoginReq.PendingNickname, PlayerData.Info);
+
+            PlayerData.SetSession(resp.Token, playerId);
+            PlayerData.Apply(info);
+
+            var net = NetworkManager.Instance;
+            if (net != null)
+            {
+                net.SessionToken = resp.Token;
+                net.PlayerId = playerId;
+            }
+
+            LoginSucceeded?.Invoke(new LoginResp
+            {
+                Token = resp.Token,
+                PlayerId = playerId,
+                Player = info,
+            });
+        }
+
+        /// <summary>注销回包处理器并清空事件订阅，由登录界面在销毁时调用。</summary>
         public static void Dispose()
         {
+            if (_initialized)
+            {
+                _initialized = false;
+                GameNet.Unregister(MessageIds.LoginResp);
+            }
+
             LoginSucceeded = null;
             LoginFailed = null;
         }

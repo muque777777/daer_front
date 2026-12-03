@@ -1,11 +1,10 @@
 using System;
-using ChangPai.Proto;
+using Daer.Api;
 using Google.Protobuf;
-using Google.Protobuf.Reflection;
 
 namespace ChangPai.Net
 {
-    /// <summary>Envelope 与业务消息之间的编解码。</summary>
+    /// <summary>Envelope 与业务消息之间的编解码（消息体全部来自最新 proto）。</summary>
     public static class ProtocolCodec
     {
         /// <summary>打包一条带业务消息的信封（不包含 4 字节长度头）。</summary>
@@ -41,6 +40,12 @@ namespace ChangPai.Net
         public static string Describe(Envelope envelope)
         {
             return $"cmd={envelope.Cmd} seq={envelope.Seq} code={envelope.Code} msg={envelope.Msg}";
+        }
+
+        /// <summary>把消息体转成 JSON，便于在 Console 查看发送/接收模板。</summary>
+        public static string ToJson(IMessage message)
+        {
+            return message == null ? "{}" : JsonFormatter.ToDiagnosticString(message);
         }
     }
 }

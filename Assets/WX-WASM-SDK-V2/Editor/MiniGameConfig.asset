@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ProjectConf:
     projectName: daer
-    Appid: wx81bd5e7a7f3623db
+    Appid: wx0648cfb6e15211bd
     CDN: 
     assetLoadType: 1
     compressDataPackage: 0

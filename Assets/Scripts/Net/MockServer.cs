@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using ChangPai.Core;
 using ChangPai.Game;
 using Google.Protobuf;
 using UnityEngine;
 using Api = Daer.Api;
+using LocationService = ChangPai.Core.LocationService;
 
 namespace ChangPai.Net
 {
@@ -161,7 +163,7 @@ namespace ChangPai.Net
             if (baseScore <= 0) baseScore = 1200;
             int rounds = req.Rounds > 0 ? req.Rounds : 8;
 
-            StartRoom("10086", baseScore, rounds, "mock-match-10086");
+            StartRoom("10086", baseScore, rounds, "mock-match-10086", req.Latitude, req.Longitude);
             Reply(MessageIds.CreateRoomResp, request.Seq, new Api.CreateRoomResponse
             {
                 RoomId = _room.RoomId,
@@ -179,7 +181,7 @@ namespace ChangPai.Net
             catch { req = new Api.JoinRoomRequest(); }
 
             string roomId = string.IsNullOrEmpty(req.RoomId) ? "10086" : req.RoomId;
-            StartRoom(roomId, 1200, 8, "mock-match-" + roomId);
+            StartRoom(roomId, 1200, 8, "mock-match-" + roomId, req.Latitude, req.Longitude);
             Reply(MessageIds.JoinRoomResp, request.Seq, new Api.JoinRoomResponse
             {
                 RoomId = roomId,
@@ -188,6 +190,7 @@ namespace ChangPai.Net
                 MaxPlayers = 3,
                 Status = "playing",
                 Rules = _room.Rules,
+                Players = { _room.Players },
             }, 0.1f);
             PushRoomState(0.4f);
             PushGameStart(0.6f);
@@ -222,8 +225,19 @@ namespace ChangPai.Net
             PushRoomState(0.1f);
         }
 
-        private void StartRoom(string roomId, int baseScore, int rounds, string matchId)
+        private void StartRoom(string roomId, int baseScore, int rounds, string matchId, double latitude = 0d, double longitude = 0d)
         {
+            // 玩家未上报定位（0,0）时回落到演示坐标，保证距离弹窗有数据可展示。
+            bool hasLocation = Math.Abs(latitude) > 0.000001d && Math.Abs(longitude) > 0.000001d;
+            double selfLat = hasLocation ? latitude : LocationService.DemoLatitude;
+            double selfLng = hasLocation ? longitude : LocationService.DemoLongitude;
+
+            // 演示数据对齐示意图：牌友甲在北向约 50 公里处，牌友乙紧挨牌友甲（相距约 10 米）。
+            double bot1Lat = selfLat + 0.45d;
+            double bot1Lng = selfLng;
+            double bot2Lat = bot1Lat;
+            double bot2Lng = bot1Lng + 0.0001d;
+
             _room = new Api.RoomState
             {
                 RoomId = roomId,
@@ -253,6 +267,8 @@ namespace ChangPai.Net
                 Nickname = _nickname,
                 Ready = true,
                 Seat = SelfSeat,
+                Latitude = selfLat,
+                Longitude = selfLng,
             });
 
             string[] botNames = { "牌友甲", "牌友乙" };
@@ -265,6 +281,8 @@ namespace ChangPai.Net
                     Nickname = botNames[i],
                     Ready = true,
                     Seat = i + 1,
+                    Latitude = i == 0 ? bot1Lat : bot2Lat,
+                    Longitude = i == 0 ? bot1Lng : bot2Lng,
                 });
             }
 

@@ -120,29 +120,24 @@ namespace ChangPai.Net
             if (target.CountdownMs <= 0) target.CountdownMs = 20000;
             if (target.Pot <= 0) target.Pot = (long)src.BaseScore * 5;
 
-            var previous = new Dictionary<int, SeatInfo>();
-            foreach (var seat in target.Seats) previous[seat.Seat] = seat;
+            ApplyPlayers(src.Players, target);
+            return target;
+        }
 
-            target.Seats.Clear();
-            foreach (var player in src.Players)
-            {
-                var seat = new SeatInfo
-                {
-                    Seat = player.Seat,
-                    PlayerId = ParseUserId(player.UserId),
-                    Nickname = ResolveNickname(player.Nickname, player.Username),
-                    Ready = player.Ready,
-                    Online = true,
-                    Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
-                };
-                if (previous.TryGetValue(player.Seat, out var old))
-                {
-                    seat.CardCount = old.CardCount;
-                    seat.Score = old.Score;
-                }
-                target.Seats.Add(seat);
-            }
+        /// <summary>把 Daer.Api.JoinRoomResponse 更新到视图模型（含每个玩家的经纬度）。</summary>
+        public static RoomState ToDomainRoom(Daer.Api.JoinRoomResponse src, RoomState target)
+        {
+            target ??= new RoomState();
 
+            target.RoomId = ParseRoomId(src.RoomId);
+            if (src.Rules != null && src.Rules.BaseScore > 0) target.BaseScore = src.Rules.BaseScore;
+            target.RoundIndex = Math.Max(1, target.RoundIndex);
+            target.TotalRounds = Math.Max(1, target.TotalRounds);
+            target.State = StatusToState(src.Status);
+            if (target.CountdownMs <= 0) target.CountdownMs = 20000;
+            if (target.Pot <= 0) target.Pot = (long)target.BaseScore * 5;
+
+            ApplyPlayers(src.Players, target);
             return target;
         }
 
@@ -159,11 +154,17 @@ namespace ChangPai.Net
             if (target.CountdownMs <= 0) target.CountdownMs = 20000;
             if (target.Pot <= 0) target.Pot = (long)src.BaseScore * 5;
 
+            ApplyPlayers(src.Players, target);
+            return target;
+        }
+
+        private static void ApplyPlayers(IEnumerable<Daer.Api.RoomPlayer> players, RoomState target)
+        {
             var previous = new Dictionary<int, SeatInfo>();
             foreach (var seat in target.Seats) previous[seat.Seat] = seat;
 
             target.Seats.Clear();
-            foreach (var player in src.Players)
+            foreach (var player in players)
             {
                 var seat = new SeatInfo
                 {
@@ -173,6 +174,8 @@ namespace ChangPai.Net
                     Ready = player.Ready,
                     Online = true,
                     Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
+                    Latitude = player.Latitude,
+                    Longitude = player.Longitude,
                 };
                 if (previous.TryGetValue(player.Seat, out var old))
                 {
@@ -181,8 +184,6 @@ namespace ChangPai.Net
                 }
                 target.Seats.Add(seat);
             }
-
-            return target;
         }
 
         /// <summary>把 Daer.Api.GameState 更新到视图模型：手牌、桌面牌、当前座位、剩余张数。</summary>

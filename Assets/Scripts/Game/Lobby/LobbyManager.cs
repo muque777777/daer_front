@@ -30,6 +30,9 @@ namespace ChangPai.Game
         /// <summary>创建房间成功。</summary>
         public static event Action<RoomState> RoomCreated;
 
+        /// <summary>加入房间成功（含房内每个玩家的经纬度）。</summary>
+        public static event Action<RoomState> RoomJoined;
+
         /// <summary>请求失败，参数为可直接展示的错误文案。</summary>
         public static event Action<string> RequestFailed;
 
@@ -43,6 +46,7 @@ namespace ChangPai.Game
 
             GameNet.Resp<Api.GetProfileResponse>(MessageIds.LobbyInfoResp, OnLobbyProfile, Fail);
             GameNet.Resp<Api.CreateRoomResponse>(MessageIds.CreateRoomResp, OnCreateRoomResponse, Fail);
+            GameNet.Resp<Api.JoinRoomResponse>(MessageIds.JoinRoomResp, OnJoinRoomResponse, Fail);
             GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, OnRoomStatePush);
             GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, OnGameStartPush);
         }
@@ -55,6 +59,7 @@ namespace ChangPai.Game
 
             GameNet.Unregister(MessageIds.LobbyInfoResp);
             GameNet.Unregister(MessageIds.CreateRoomResp);
+            GameNet.Unregister(MessageIds.JoinRoomResp);
             GameNet.Unregister(MessageIds.RoomStatePush);
             GameNet.Unregister(MessageIds.GameStartPush);
 
@@ -64,6 +69,7 @@ namespace ChangPai.Game
             RoomUpdated = null;
             GameStarted = null;
             RoomCreated = null;
+            RoomJoined = null;
             RequestFailed = null;
         }
 
@@ -98,6 +104,17 @@ namespace ChangPai.Game
             Room = room;
             PlayerData.PendingRoom = room;
             RoomCreated?.Invoke(room);
+        }
+
+        private static void OnJoinRoomResponse(Api.JoinRoomResponse resp)
+        {
+            var room = ProtoMapper.ToDomainRoom(resp, Room);
+            room.RoundIndex = Math.Max(1, room.RoundIndex);
+            room.TotalRounds = Math.Max(1, room.TotalRounds);
+
+            Room = room;
+            PlayerData.PendingRoom = room;
+            RoomJoined?.Invoke(room);
         }
 
         private static void OnLobbyProfile(Api.GetProfileResponse resp)

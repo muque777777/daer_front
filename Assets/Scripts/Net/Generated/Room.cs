@@ -29,63 +29,66 @@ namespace Daer.Api {
             "Y29yZRgCIAEoBRIRCglzY29yZV9jYXAYAyABKAUSLAoNcWlhX2x1YW5fbW9k",
             "ZRgEIAEoDjIVLmRhZXIuYXBpLlFpYUx1YW5Nb2RlEhgKEHNlbGZfZHJhd19k",
             "b3VibGUYBSABKAgSFwoPZGlzY2FyZF9wYXlfYWxsGAYgASgIEiwKDXNwZWNp",
-            "YWxfcGxheXMYByADKA4yFS5kYWVyLmFwaS5TcGVjaWFsUGxheSKgAQoRQ3Jl",
+            "YWxfcGxheXMYByADKA4yFS5kYWVyLmFwaS5TcGVjaWFsUGxheSLFAQoRQ3Jl",
             "YXRlUm9vbVJlcXVlc3QSEwoLbWF4X3BsYXllcnMYASABKAUSEQoJZ2FtZV9t",
             "b2RlGAIgASgJEhIKCmJhc2Vfc2NvcmUYAyABKAUSDgoGcm91bmRzGAQgASgF",
             "EicKBXJ1bGVzGAUgASgLMhguZGFlci5hcGkuR2FtZVJ1bGVDb25maWcSFgoO",
-            "Y29tcGV0aXRpb25faWQYBiABKAkiNwoSQ3JlYXRlUm9vbVJlc3BvbnNlEg8K",
-            "B3Jvb21faWQYASABKAkSEAoIbWF0Y2hfaWQYAiABKAkiIgoPSm9pblJvb21S",
-            "ZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkirgEKEEpvaW5Sb29tUmVzcG9uc2US",
-            "DwoHcm9vbV9pZBgBIAEoCRIQCghtYXRjaF9pZBgCIAEoCRIRCglnYW1lX21v",
-            "ZGUYAyABKAkSEwoLbWF4X3BsYXllcnMYBCABKAUSDgoGc3RhdHVzGAUgASgJ",
-            "EicKBXJ1bGVzGAYgASgLMhguZGFlci5hcGkuR2FtZVJ1bGVDb25maWcSFgoO",
-            "Y29tcGV0aXRpb25faWQYByABKAkiJgoTRGlzc29sdmVSb29tUmVxdWVzdBIP",
-            "Cgdyb29tX2lkGAEgASgJIjoKFERpc3NvbHZlUm9vbVJlc3BvbnNlEhEKCWRp",
-            "c3NvbHZlZBgBIAEoCBIPCgdyb29tX2lkGAIgASgJIh0KDFJlYWR5UmVxdWVz",
-            "dBINCgVyZWFkeRgBIAEoCCJeCgpSb29tUGxheWVyEg8KB3VzZXJfaWQYASAB",
-            "KAkSEAoIdXNlcm5hbWUYAiABKAkSEAoIbmlja25hbWUYAyABKAkSDQoFcmVh",
-            "ZHkYBCABKAgSDAoEc2VhdBgFIAEoBSK7AgoJUm9vbVN0YXRlEg8KB3Jvb21f",
-            "aWQYASABKAkSEAoIb3duZXJfaWQYAiABKAkSEQoJZ2FtZV9tb2RlGAMgASgJ",
-            "EhMKC21heF9wbGF5ZXJzGAQgASgFEhIKCmJhc2Vfc2NvcmUYBSABKAUSDgoG",
-            "cm91bmRzGAYgASgFEg4KBnN0YXR1cxgHIAEoCRIlCgdwbGF5ZXJzGAggAygL",
-            "MhQuZGFlci5hcGkuUm9vbVBsYXllchInCgVydWxlcxgJIAEoCzIYLmRhZXIu",
-            "YXBpLkdhbWVSdWxlQ29uZmlnEhUKDWN1cnJlbnRfcm91bmQYCiABKAUSFAoM",
-            "dG90YWxfZGVsdGFzGAsgAygFEhoKEmFjdGlvbl9kZWFkbGluZV9hdBgMIAEo",
-            "AxIWCg5jb21wZXRpdGlvbl9pZBgNIAEoCSL7AQoOR2FtZVN0YXJ0RXZlbnQS",
-            "DwoHcm9vbV9pZBgBIAEoCRIRCglnYW1lX21vZGUYAiABKAkSEgoKYmFzZV9z",
-            "Y29yZRgDIAEoBRIOCgZyb3VuZHMYBCABKAUSJQoHcGxheWVycxgFIAMoCzIU",
-            "LmRhZXIuYXBpLlJvb21QbGF5ZXISEgoKc3RhcnRlZF9hdBgGIAEoAxInCgVy",
-            "dWxlcxgHIAEoCzIYLmRhZXIuYXBpLkdhbWVSdWxlQ29uZmlnEhUKDWN1cnJl",
-            "bnRfcm91bmQYCCABKAUSFAoMdG90YWxfZGVsdGFzGAkgAygFEhAKCHJvdW5k",
-            "X2lkGAogASgJKk0KCEJhc2VNb2RlEhkKFUJBU0VfTU9ERV9VTlNQRUNJRklF",
-            "RBAAEhEKDUJBU0VfTU9ERV9BREQQARITCg9CQVNFX01PREVfUExBSU4QAip0",
-            "CgtRaWFMdWFuTW9kZRIYChRRSUFfTFVBTl9VTlNQRUNJRklFRBAAEhQKEFFJ",
-            "QV9MVUFOX0RFRkFVTFQQARIQCgxRSUFfTFVBTl81XzYQAhIQCgxRSUFfTFVB",
-            "Tl84XzgQAxIRCg1RSUFfTFVBTl84XzEwEAQqtgIKC1NwZWNpYWxQbGF5EhwK",
-            "GFNQRUNJQUxfUExBWV9VTlNQRUNJRklFRBAAEh8KG1NQRUNJQUxfVEhSRUVf",
-            "TE9OR19GT1VSX0tBThADEg8KC1NQRUNJQUxfR1VJEAQSGgoWU1BFQ0lBTF9U",
-            "SFJFRV9aSEFPX1dJThAFEhIKDlNQRUNJQUxfQ0lSQ0xFEAYSEwoPU1BFQ0lB",
-            "TF9BSVJfRkxZEAcSGQoVU1BFQ0lBTF9CTEFDS19PUEVOSU5HEAgSEwoPU1BF",
-            "Q0lBTF9LVU5fR1VJEAkSFgoSU1BFQ0lBTF9SRURfQk9UVE9NEAoSGwoXU1BF",
-            "Q0lBTF9IQUxMX0JPVFRPTV9HVUkQCxITCg9TUEVDSUFMX1FSX0NPREUQDBIY",
-            "ChRTUEVDSUFMX0JMT09EX0JBVFRMRRANKjgKClJvb21PcENvZGUSFwoTUk9P",
-            "TV9PUF9VTlNQRUNJRklFRBAAEhEKDVJPT01fT1BfUkVBRFkQASpcCg1Sb29t",
-            "RXZlbnRDb2RlEhoKFlJPT01fRVZFTlRfVU5TUEVDSUZJRUQQABIUChBST09N",
-            "X0VWRU5UX1NUQVRFEGQSGQoVUk9PTV9FVkVOVF9HQU1FX1NUQVJUEGVCKloo",
-            "Z2l0aHViLmNvbS9tdXF1ZTc3Nzc3Ny9kYWVyX2NvZGUvYXBpO2FwaWIGcHJv",
-            "dG8z"));
+            "Y29tcGV0aXRpb25faWQYBiABKAkSEAoIbGF0aXR1ZGUYByABKAESEQoJbG9u",
+            "Z2l0dWRlGAggASgBIjcKEkNyZWF0ZVJvb21SZXNwb25zZRIPCgdyb29tX2lk",
+            "GAEgASgJEhAKCG1hdGNoX2lkGAIgASgJIkcKD0pvaW5Sb29tUmVxdWVzdBIP",
+            "Cgdyb29tX2lkGAEgASgJEhAKCGxhdGl0dWRlGAIgASgBEhEKCWxvbmdpdHVk",
+            "ZRgDIAEoASLVAQoQSm9pblJvb21SZXNwb25zZRIPCgdyb29tX2lkGAEgASgJ",
+            "EhAKCG1hdGNoX2lkGAIgASgJEhEKCWdhbWVfbW9kZRgDIAEoCRITCgttYXhf",
+            "cGxheWVycxgEIAEoBRIOCgZzdGF0dXMYBSABKAkSJwoFcnVsZXMYBiABKAsy",
+            "GC5kYWVyLmFwaS5HYW1lUnVsZUNvbmZpZxIWCg5jb21wZXRpdGlvbl9pZBgH",
+            "IAEoCRIlCgdwbGF5ZXJzGAggAygLMhQuZGFlci5hcGkuUm9vbVBsYXllciIm",
+            "ChNEaXNzb2x2ZVJvb21SZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkiOgoURGlz",
+            "c29sdmVSb29tUmVzcG9uc2USEQoJZGlzc29sdmVkGAEgASgIEg8KB3Jvb21f",
+            "aWQYAiABKAkiHQoMUmVhZHlSZXF1ZXN0Eg0KBXJlYWR5GAEgASgIIoMBCgpS",
+            "b29tUGxheWVyEg8KB3VzZXJfaWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkS",
+            "EAoIbmlja25hbWUYAyABKAkSDQoFcmVhZHkYBCABKAgSDAoEc2VhdBgFIAEo",
+            "BRIQCghsYXRpdHVkZRgGIAEoARIRCglsb25naXR1ZGUYByABKAEiuwIKCVJv",
+            "b21TdGF0ZRIPCgdyb29tX2lkGAEgASgJEhAKCG93bmVyX2lkGAIgASgJEhEK",
+            "CWdhbWVfbW9kZRgDIAEoCRITCgttYXhfcGxheWVycxgEIAEoBRISCgpiYXNl",
+            "X3Njb3JlGAUgASgFEg4KBnJvdW5kcxgGIAEoBRIOCgZzdGF0dXMYByABKAkS",
+            "JQoHcGxheWVycxgIIAMoCzIULmRhZXIuYXBpLlJvb21QbGF5ZXISJwoFcnVs",
+            "ZXMYCSABKAsyGC5kYWVyLmFwaS5HYW1lUnVsZUNvbmZpZxIVCg1jdXJyZW50",
+            "X3JvdW5kGAogASgFEhQKDHRvdGFsX2RlbHRhcxgLIAMoBRIaChJhY3Rpb25f",
+            "ZGVhZGxpbmVfYXQYDCABKAMSFgoOY29tcGV0aXRpb25faWQYDSABKAki+wEK",
+            "DkdhbWVTdGFydEV2ZW50Eg8KB3Jvb21faWQYASABKAkSEQoJZ2FtZV9tb2Rl",
+            "GAIgASgJEhIKCmJhc2Vfc2NvcmUYAyABKAUSDgoGcm91bmRzGAQgASgFEiUK",
+            "B3BsYXllcnMYBSADKAsyFC5kYWVyLmFwaS5Sb29tUGxheWVyEhIKCnN0YXJ0",
+            "ZWRfYXQYBiABKAMSJwoFcnVsZXMYByABKAsyGC5kYWVyLmFwaS5HYW1lUnVs",
+            "ZUNvbmZpZxIVCg1jdXJyZW50X3JvdW5kGAggASgFEhQKDHRvdGFsX2RlbHRh",
+            "cxgJIAMoBRIQCghyb3VuZF9pZBgKIAEoCSpNCghCYXNlTW9kZRIZChVCQVNF",
+            "X01PREVfVU5TUEVDSUZJRUQQABIRCg1CQVNFX01PREVfQUREEAESEwoPQkFT",
+            "RV9NT0RFX1BMQUlOEAIqdAoLUWlhTHVhbk1vZGUSGAoUUUlBX0xVQU5fVU5T",
+            "UEVDSUZJRUQQABIUChBRSUFfTFVBTl9ERUZBVUxUEAESEAoMUUlBX0xVQU5f",
+            "NV82EAISEAoMUUlBX0xVQU5fOF84EAMSEQoNUUlBX0xVQU5fOF8xMBAEKrYC",
+            "CgtTcGVjaWFsUGxheRIcChhTUEVDSUFMX1BMQVlfVU5TUEVDSUZJRUQQABIf",
+            "ChtTUEVDSUFMX1RIUkVFX0xPTkdfRk9VUl9LQU4QAxIPCgtTUEVDSUFMX0dV",
+            "SRAEEhoKFlNQRUNJQUxfVEhSRUVfWkhBT19XSU4QBRISCg5TUEVDSUFMX0NJ",
+            "UkNMRRAGEhMKD1NQRUNJQUxfQUlSX0ZMWRAHEhkKFVNQRUNJQUxfQkxBQ0tf",
+            "T1BFTklORxAIEhMKD1NQRUNJQUxfS1VOX0dVSRAJEhYKElNQRUNJQUxfUkVE",
+            "X0JPVFRPTRAKEhsKF1NQRUNJQUxfSEFMTF9CT1RUT01fR1VJEAsSEwoPU1BF",
+            "Q0lBTF9RUl9DT0RFEAwSGAoUU1BFQ0lBTF9CTE9PRF9CQVRUTEUQDSo4CgpS",
+            "b29tT3BDb2RlEhcKE1JPT01fT1BfVU5TUEVDSUZJRUQQABIRCg1ST09NX09Q",
+            "X1JFQURZEAEqXAoNUm9vbUV2ZW50Q29kZRIaChZST09NX0VWRU5UX1VOU1BF",
+            "Q0lGSUVEEAASFAoQUk9PTV9FVkVOVF9TVEFURRBkEhkKFVJPT01fRVZFTlRf",
+            "R0FNRV9TVEFSVBBlQipaKGdpdGh1Yi5jb20vbXVxdWU3Nzc3NzcvZGFlcl9j",
+            "b2RlL2FwaTthcGliBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Daer.Api.BaseMode), typeof(global::Daer.Api.QiaLuanMode), typeof(global::Daer.Api.SpecialPlay), typeof(global::Daer.Api.RoomOpCode), typeof(global::Daer.Api.RoomEventCode), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameRuleConfig), global::Daer.Api.GameRuleConfig.Parser, new[]{ "BaseMode", "BaseScore", "ScoreCap", "QiaLuanMode", "SelfDrawDouble", "DiscardPayAll", "SpecialPlays" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRoomRequest), global::Daer.Api.CreateRoomRequest.Parser, new[]{ "MaxPlayers", "GameMode", "BaseScore", "Rounds", "Rules", "CompetitionId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRoomRequest), global::Daer.Api.CreateRoomRequest.Parser, new[]{ "MaxPlayers", "GameMode", "BaseScore", "Rounds", "Rules", "CompetitionId", "Latitude", "Longitude" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRoomResponse), global::Daer.Api.CreateRoomResponse.Parser, new[]{ "RoomId", "MatchId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.JoinRoomRequest), global::Daer.Api.JoinRoomRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.JoinRoomResponse), global::Daer.Api.JoinRoomResponse.Parser, new[]{ "RoomId", "MatchId", "GameMode", "MaxPlayers", "Status", "Rules", "CompetitionId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.JoinRoomRequest), global::Daer.Api.JoinRoomRequest.Parser, new[]{ "RoomId", "Latitude", "Longitude" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.JoinRoomResponse), global::Daer.Api.JoinRoomResponse.Parser, new[]{ "RoomId", "MatchId", "GameMode", "MaxPlayers", "Status", "Rules", "CompetitionId", "Players" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DissolveRoomRequest), global::Daer.Api.DissolveRoomRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DissolveRoomResponse), global::Daer.Api.DissolveRoomResponse.Parser, new[]{ "Dissolved", "RoomId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ReadyRequest), global::Daer.Api.ReadyRequest.Parser, new[]{ "Ready" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomPlayer), global::Daer.Api.RoomPlayer.Parser, new[]{ "UserId", "Username", "Nickname", "Ready", "Seat" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomPlayer), global::Daer.Api.RoomPlayer.Parser, new[]{ "UserId", "Username", "Nickname", "Ready", "Seat", "Latitude", "Longitude" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomState), global::Daer.Api.RoomState.Parser, new[]{ "RoomId", "OwnerId", "GameMode", "MaxPlayers", "BaseScore", "Rounds", "Status", "Players", "Rules", "CurrentRound", "TotalDeltas", "ActionDeadlineAt", "CompetitionId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameStartEvent), global::Daer.Api.GameStartEvent.Parser, new[]{ "RoomId", "GameMode", "BaseScore", "Rounds", "Players", "StartedAt", "Rules", "CurrentRound", "TotalDeltas", "RoundId" }, null, null, null, null)
           }));
@@ -705,6 +708,8 @@ namespace Daer.Api {
       rounds_ = other.rounds_;
       rules_ = other.rules_ != null ? other.rules_.Clone() : null;
       competitionId_ = other.competitionId_;
+      latitude_ = other.latitude_;
+      longitude_ = other.longitude_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -804,6 +809,36 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "latitude" field.</summary>
+    public const int LatitudeFieldNumber = 7;
+    private double latitude_;
+    /// <summary>
+    /// 房主定位纬度（gcj02），用于距离展示/防作弊；0 表示未授权定位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public double Latitude {
+      get { return latitude_; }
+      set {
+        latitude_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "longitude" field.</summary>
+    public const int LongitudeFieldNumber = 8;
+    private double longitude_;
+    /// <summary>
+    /// 房主定位经度（gcj02）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public double Longitude {
+      get { return longitude_; }
+      set {
+        longitude_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -825,6 +860,8 @@ namespace Daer.Api {
       if (Rounds != other.Rounds) return false;
       if (!object.Equals(Rules, other.Rules)) return false;
       if (CompetitionId != other.CompetitionId) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.Equals(Latitude, other.Latitude)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.Equals(Longitude, other.Longitude)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -838,6 +875,8 @@ namespace Daer.Api {
       if (Rounds != 0) hash ^= Rounds.GetHashCode();
       if (rules_ != null) hash ^= Rules.GetHashCode();
       if (CompetitionId.Length != 0) hash ^= CompetitionId.GetHashCode();
+      if (Latitude != 0D) hash ^= pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.GetHashCode(Latitude);
+      if (Longitude != 0D) hash ^= pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.GetHashCode(Longitude);
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -880,6 +919,14 @@ namespace Daer.Api {
         output.WriteRawTag(50);
         output.WriteString(CompetitionId);
       }
+      if (Latitude != 0D) {
+        output.WriteRawTag(57);
+        output.WriteDouble(Latitude);
+      }
+      if (Longitude != 0D) {
+        output.WriteRawTag(65);
+        output.WriteDouble(Longitude);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -914,6 +961,14 @@ namespace Daer.Api {
         output.WriteRawTag(50);
         output.WriteString(CompetitionId);
       }
+      if (Latitude != 0D) {
+        output.WriteRawTag(57);
+        output.WriteDouble(Latitude);
+      }
+      if (Longitude != 0D) {
+        output.WriteRawTag(65);
+        output.WriteDouble(Longitude);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -941,6 +996,12 @@ namespace Daer.Api {
       }
       if (CompetitionId.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(CompetitionId);
+      }
+      if (Latitude != 0D) {
+        size += 1 + 8;
+      }
+      if (Longitude != 0D) {
+        size += 1 + 8;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -974,6 +1035,12 @@ namespace Daer.Api {
       }
       if (other.CompetitionId.Length != 0) {
         CompetitionId = other.CompetitionId;
+      }
+      if (other.Latitude != 0D) {
+        Latitude = other.Latitude;
+      }
+      if (other.Longitude != 0D) {
+        Longitude = other.Longitude;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1021,6 +1088,14 @@ namespace Daer.Api {
             CompetitionId = input.ReadString();
             break;
           }
+          case 57: {
+            Latitude = input.ReadDouble();
+            break;
+          }
+          case 65: {
+            Longitude = input.ReadDouble();
+            break;
+          }
         }
       }
     #endif
@@ -1065,6 +1140,14 @@ namespace Daer.Api {
           }
           case 50: {
             CompetitionId = input.ReadString();
+            break;
+          }
+          case 57: {
+            Latitude = input.ReadDouble();
+            break;
+          }
+          case 65: {
+            Longitude = input.ReadDouble();
             break;
           }
         }
@@ -1358,6 +1441,8 @@ namespace Daer.Api {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public JoinRoomRequest(JoinRoomRequest other) : this() {
       roomId_ = other.roomId_;
+      latitude_ = other.latitude_;
+      longitude_ = other.longitude_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -1382,6 +1467,36 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "latitude" field.</summary>
+    public const int LatitudeFieldNumber = 2;
+    private double latitude_;
+    /// <summary>
+    /// 加入者定位纬度（gcj02）；0 表示未授权定位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public double Latitude {
+      get { return latitude_; }
+      set {
+        latitude_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "longitude" field.</summary>
+    public const int LongitudeFieldNumber = 3;
+    private double longitude_;
+    /// <summary>
+    /// 加入者定位经度（gcj02）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public double Longitude {
+      get { return longitude_; }
+      set {
+        longitude_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1398,6 +1513,8 @@ namespace Daer.Api {
         return true;
       }
       if (RoomId != other.RoomId) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.Equals(Latitude, other.Latitude)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.Equals(Longitude, other.Longitude)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1406,6 +1523,8 @@ namespace Daer.Api {
     public override int GetHashCode() {
       int hash = 1;
       if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (Latitude != 0D) hash ^= pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.GetHashCode(Latitude);
+      if (Longitude != 0D) hash ^= pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.GetHashCode(Longitude);
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1428,6 +1547,14 @@ namespace Daer.Api {
         output.WriteRawTag(10);
         output.WriteString(RoomId);
       }
+      if (Latitude != 0D) {
+        output.WriteRawTag(17);
+        output.WriteDouble(Latitude);
+      }
+      if (Longitude != 0D) {
+        output.WriteRawTag(25);
+        output.WriteDouble(Longitude);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1442,6 +1569,14 @@ namespace Daer.Api {
         output.WriteRawTag(10);
         output.WriteString(RoomId);
       }
+      if (Latitude != 0D) {
+        output.WriteRawTag(17);
+        output.WriteDouble(Latitude);
+      }
+      if (Longitude != 0D) {
+        output.WriteRawTag(25);
+        output.WriteDouble(Longitude);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1454,6 +1589,12 @@ namespace Daer.Api {
       int size = 0;
       if (RoomId.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (Latitude != 0D) {
+        size += 1 + 8;
+      }
+      if (Longitude != 0D) {
+        size += 1 + 8;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1469,6 +1610,12 @@ namespace Daer.Api {
       }
       if (other.RoomId.Length != 0) {
         RoomId = other.RoomId;
+      }
+      if (other.Latitude != 0D) {
+        Latitude = other.Latitude;
+      }
+      if (other.Longitude != 0D) {
+        Longitude = other.Longitude;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1493,6 +1640,14 @@ namespace Daer.Api {
             RoomId = input.ReadString();
             break;
           }
+          case 17: {
+            Latitude = input.ReadDouble();
+            break;
+          }
+          case 25: {
+            Longitude = input.ReadDouble();
+            break;
+          }
         }
       }
     #endif
@@ -1514,6 +1669,14 @@ namespace Daer.Api {
             break;
           case 10: {
             RoomId = input.ReadString();
+            break;
+          }
+          case 17: {
+            Latitude = input.ReadDouble();
+            break;
+          }
+          case 25: {
+            Longitude = input.ReadDouble();
             break;
           }
         }
@@ -1568,6 +1731,7 @@ namespace Daer.Api {
       status_ = other.status_;
       rules_ = other.rules_ != null ? other.rules_.Clone() : null;
       competitionId_ = other.competitionId_;
+      players_ = other.players_.Clone();
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -1682,6 +1846,20 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "players" field.</summary>
+    public const int PlayersFieldNumber = 8;
+    private static readonly pb::FieldCodec<global::Daer.Api.RoomPlayer> _repeated_players_codec
+        = pb::FieldCodec.ForMessage(66, global::Daer.Api.RoomPlayer.Parser);
+    private readonly pbc::RepeatedField<global::Daer.Api.RoomPlayer> players_ = new pbc::RepeatedField<global::Daer.Api.RoomPlayer>();
+    /// <summary>
+    /// 房间内已有玩家（含各自经纬度），用于客户端展示玩家间距离。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::Daer.Api.RoomPlayer> Players {
+      get { return players_; }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1704,6 +1882,7 @@ namespace Daer.Api {
       if (Status != other.Status) return false;
       if (!object.Equals(Rules, other.Rules)) return false;
       if (CompetitionId != other.CompetitionId) return false;
+      if(!players_.Equals(other.players_)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1718,6 +1897,7 @@ namespace Daer.Api {
       if (Status.Length != 0) hash ^= Status.GetHashCode();
       if (rules_ != null) hash ^= Rules.GetHashCode();
       if (CompetitionId.Length != 0) hash ^= CompetitionId.GetHashCode();
+      hash ^= players_.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1764,6 +1944,7 @@ namespace Daer.Api {
         output.WriteRawTag(58);
         output.WriteString(CompetitionId);
       }
+      players_.WriteTo(output, _repeated_players_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1802,6 +1983,7 @@ namespace Daer.Api {
         output.WriteRawTag(58);
         output.WriteString(CompetitionId);
       }
+      players_.WriteTo(ref output, _repeated_players_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1833,6 +2015,7 @@ namespace Daer.Api {
       if (CompetitionId.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(CompetitionId);
       }
+      size += players_.CalculateSize(_repeated_players_codec);
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -1869,6 +2052,7 @@ namespace Daer.Api {
       if (other.CompetitionId.Length != 0) {
         CompetitionId = other.CompetitionId;
       }
+      players_.Add(other.players_);
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -1919,6 +2103,10 @@ namespace Daer.Api {
             CompetitionId = input.ReadString();
             break;
           }
+          case 66: {
+            players_.AddEntriesFrom(input, _repeated_players_codec);
+            break;
+          }
         }
       }
     #endif
@@ -1967,6 +2155,10 @@ namespace Daer.Api {
           }
           case 58: {
             CompetitionId = input.ReadString();
+            break;
+          }
+          case 66: {
+            players_.AddEntriesFrom(ref input, _repeated_players_codec);
             break;
           }
         }
@@ -2673,6 +2865,8 @@ namespace Daer.Api {
       nickname_ = other.nickname_;
       ready_ = other.ready_;
       seat_ = other.seat_;
+      latitude_ = other.latitude_;
+      longitude_ = other.longitude_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2757,6 +2951,36 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "latitude" field.</summary>
+    public const int LatitudeFieldNumber = 6;
+    private double latitude_;
+    /// <summary>
+    /// 最近上报的定位纬度（gcj02）；0 表示未授权定位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public double Latitude {
+      get { return latitude_; }
+      set {
+        latitude_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "longitude" field.</summary>
+    public const int LongitudeFieldNumber = 7;
+    private double longitude_;
+    /// <summary>
+    /// 最近上报的定位经度（gcj02）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public double Longitude {
+      get { return longitude_; }
+      set {
+        longitude_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2777,6 +3001,8 @@ namespace Daer.Api {
       if (Nickname != other.Nickname) return false;
       if (Ready != other.Ready) return false;
       if (Seat != other.Seat) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.Equals(Latitude, other.Latitude)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.Equals(Longitude, other.Longitude)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2789,6 +3015,8 @@ namespace Daer.Api {
       if (Nickname.Length != 0) hash ^= Nickname.GetHashCode();
       if (Ready != false) hash ^= Ready.GetHashCode();
       if (Seat != 0) hash ^= Seat.GetHashCode();
+      if (Latitude != 0D) hash ^= pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.GetHashCode(Latitude);
+      if (Longitude != 0D) hash ^= pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.GetHashCode(Longitude);
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2827,6 +3055,14 @@ namespace Daer.Api {
         output.WriteRawTag(40);
         output.WriteInt32(Seat);
       }
+      if (Latitude != 0D) {
+        output.WriteRawTag(49);
+        output.WriteDouble(Latitude);
+      }
+      if (Longitude != 0D) {
+        output.WriteRawTag(57);
+        output.WriteDouble(Longitude);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2857,6 +3093,14 @@ namespace Daer.Api {
         output.WriteRawTag(40);
         output.WriteInt32(Seat);
       }
+      if (Latitude != 0D) {
+        output.WriteRawTag(49);
+        output.WriteDouble(Latitude);
+      }
+      if (Longitude != 0D) {
+        output.WriteRawTag(57);
+        output.WriteDouble(Longitude);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2881,6 +3125,12 @@ namespace Daer.Api {
       }
       if (Seat != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(Seat);
+      }
+      if (Latitude != 0D) {
+        size += 1 + 8;
+      }
+      if (Longitude != 0D) {
+        size += 1 + 8;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2908,6 +3158,12 @@ namespace Daer.Api {
       }
       if (other.Seat != 0) {
         Seat = other.Seat;
+      }
+      if (other.Latitude != 0D) {
+        Latitude = other.Latitude;
+      }
+      if (other.Longitude != 0D) {
+        Longitude = other.Longitude;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2948,6 +3204,14 @@ namespace Daer.Api {
             Seat = input.ReadInt32();
             break;
           }
+          case 49: {
+            Latitude = input.ReadDouble();
+            break;
+          }
+          case 57: {
+            Longitude = input.ReadDouble();
+            break;
+          }
         }
       }
     #endif
@@ -2985,6 +3249,14 @@ namespace Daer.Api {
           }
           case 40: {
             Seat = input.ReadInt32();
+            break;
+          }
+          case 49: {
+            Latitude = input.ReadDouble();
+            break;
+          }
+          case 57: {
+            Longitude = input.ReadDouble();
             break;
           }
         }

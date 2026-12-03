@@ -5,11 +5,12 @@ using ChangPai.Proto;
 using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using LocationService = ChangPai.Core.LocationService;
 
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 牌桌界面：座位、牌堆、手牌拖拽、理牌、倒计时与出牌。
+    /// 牌桌界面：座位、牌堆、手牌拖拽、理牌、倒计时、出牌与玩家距离弹窗。
     /// 请求通过 TableManager 发送，回包与推送由 TableManager 处理后以事件通知本界面。
     /// </summary>
     public class TableController : MonoBehaviour
@@ -26,6 +27,7 @@ namespace ChangPai.Game
         [SerializeField] private Button passButton;
         [SerializeField] private Button hintButton;
         [SerializeField] private Button sortButton;
+        [SerializeField] private Button distanceButton;
         [SerializeField] private Button exitButton;
 
         [Header("文本")]
@@ -47,6 +49,7 @@ namespace ChangPai.Game
             if (hintButton != null) hintButton.onClick.AddListener(OnHintClicked);
             if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
             if (sortButton != null) sortButton.onClick.AddListener(OnSortClicked);
+            if (distanceButton != null) distanceButton.onClick.AddListener(OnDistanceClicked);
         }
 
         protected virtual void Start()
@@ -247,6 +250,8 @@ namespace ChangPai.Game
                 Ready = true,
                 Online = true,
                 CardCount = 13,
+                Latitude = LocationService.DemoLatitude,
+                Longitude = LocationService.DemoLongitude,
             });
 
             string[] botNames = { "牌友甲", "牌友乙" };
@@ -261,6 +266,8 @@ namespace ChangPai.Game
                     Ready = true,
                     Online = true,
                     CardCount = 13,
+                    Latitude = LocationService.DemoLatitude + 0.45d,
+                    Longitude = LocationService.DemoLongitude + (i == 1 ? 0.0001d : 0d),
                 });
             }
 
@@ -359,6 +366,53 @@ namespace ChangPai.Game
         private void OnHintClicked()
         {
             AppBootstrap.ShowToast("提示功能开发中");
+        }
+
+        /// <summary>点击「距离」：用房内下发的经纬度本地计算并弹出距离示意图。</summary>
+        private void OnDistanceClicked()
+        {
+            if (uiManager == null) return;
+
+            var room = TableManager.Room ?? _demoRoom;
+            if (room == null || room.Seats.Count == 0)
+            {
+                AppBootstrap.ShowToast("暂无玩家位置信息");
+                return;
+            }
+
+            var seats = new List<SeatInfo>(room.Seats);
+            seats.Sort((a, b) => a.Seat.CompareTo(b.Seat));
+
+            long myId = PlayerData.Info != null ? PlayerData.Info.PlayerId : 0;
+            var self = seats.Find(s => myId != 0 && s.PlayerId == myId);
+            if (self == null) self = seats[0];
+
+            var others = seats.FindAll(s => s != self);
+            var player1 = others.Count > 0 ? others[0] : null;
+            var player2 = others.Count > 1 ? others[1] : null;
+
+            var args = new PlayerDistancePanel.Args
+            {
+                Player1Name = player1 != null ? player1.Nickname : "玩家1",
+                Player2Name = player2 != null ? player2.Nickname : "玩家2",
+                SelfName = self.Nickname,
+                Distance12 = FormatDistance(player1, player2),
+                DistanceSelf1 = FormatDistance(self, player1),
+                DistanceSelf2 = FormatDistance(self, player2),
+            };
+
+            uiManager.Show<PlayerDistancePanel>(args);
+        }
+
+        private static string FormatDistance(SeatInfo from, SeatInfo to)
+        {
+            if (from == null || to == null) return "未知";
+            if (!LocationService.IsValid(from.Latitude, from.Longitude)) return "定位未知";
+            if (!LocationService.IsValid(to.Latitude, to.Longitude)) return "定位未知";
+
+            double meters = LocationService.DistanceMeters(
+                from.Latitude, from.Longitude, to.Latitude, to.Longitude);
+            return LocationService.FormatDistance(meters);
         }
 
         private void OnExitClicked()

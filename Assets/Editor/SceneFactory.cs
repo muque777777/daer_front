@@ -419,7 +419,11 @@ namespace ChangPai.EditorTools
             UIKit.Place((RectTransform)hint.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-24f, 360f), new Vector2(160f, 84f));
 
-            // UIManager（牌桌仅需退出确认）
+            var distance = UIKit.AddButton(root, "_btnDistance", "距 离", new Color32(0x8C, 0x6F, 0xDE, 0xFF), 30);
+            UIKit.Place((RectTransform)distance.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-24f, 260f), new Vector2(160f, 84f));
+
+            // UIManager（牌桌：退出确认 + 玩家距离）
             var uiRoot = UIKit.Create("UI", root);
             UIKit.Stretch(uiRoot);
             var panelRoot = UIKit.Create("PanelRoot", uiRoot);
@@ -429,6 +433,7 @@ namespace ChangPai.EditorTools
             UIKit.SetRefArray(uiManager, "panelPrefabs", new UnityEngine.Object[]
             {
                 panels[typeof(ExitRoomPanel)].GetComponent<UIPanel>(),
+                panels[typeof(PlayerDistancePanel)].GetComponent<UIPanel>(),
             });
 
             // ---- 牌桌控制器（挂在预制件根节点） ----
@@ -446,6 +451,7 @@ namespace ChangPai.EditorTools
             UIKit.SetRef(controller, "playButton", play);
             UIKit.SetRef(controller, "passButton", pass);
             UIKit.SetRef(controller, "hintButton", hint);
+            UIKit.SetRef(controller, "distanceButton", distance);
             UIKit.SetRef(controller, "exitButton", exit);
             UIKit.SetRef(controller, "roomInfoText", roomInfo);
             UIKit.SetRef(controller, "potText", pot);
@@ -477,9 +483,25 @@ namespace ChangPai.EditorTools
                 return;
             }
 
+            string distancePath = ProjectBootstrapper.PanelFolder + "/Panel_Distance.prefab";
+            var distance = AssetDatabase.LoadAssetAtPath<GameObject>(distancePath);
+            if (distance == null)
+            {
+                Debug.Log("[牌桌] 未找到 Panel_Distance.prefab，先生成距离弹窗");
+                distance = PanelFactory.BuildDistance(distancePath);
+                // 域重载期间刚保存的预制件可能尚未进入 AssetDatabase，重新加载一次确保引用有效。
+                if (distance == null) distance = AssetDatabase.LoadAssetAtPath<GameObject>(distancePath);
+                if (distance == null)
+                {
+                    Debug.LogError("[牌桌] 生成 Panel_Distance.prefab 失败");
+                    return;
+                }
+            }
+
             var panels = new Dictionary<Type, GameObject>
             {
                 { typeof(ExitRoomPanel), exit },
+                { typeof(PlayerDistancePanel), distance },
             };
 
             BuildTableUIPrefab(panels, cardPrefab, seatPrefab);

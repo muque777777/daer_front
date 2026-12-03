@@ -26,6 +26,7 @@ namespace ChangPai.EditorTools
                 { typeof(BagPanel), BuildBag(folder + "/Panel_Bag.prefab") },
                 { typeof(NoticePanel), BuildNotice(folder + "/Panel_Notice.prefab") },
                 { typeof(ExitRoomPanel), BuildExitRoom(folder + "/Panel_ExitRoom.prefab") },
+                { typeof(PlayerDistancePanel), BuildDistance(folder + "/Panel_Distance.prefab") },
                 { typeof(BuyConfirmPanel), BuildBuyConfirm(folder + "/Panel_BuyConfirm.prefab") },
             };
             return result;
@@ -515,6 +516,69 @@ namespace ChangPai.EditorTools
             root.gameObject.AddComponent<ExitRoomPanel>();
 
             return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>玩家距离弹窗：玩家1 左上、玩家2 右上、自己 底部居中，三条连线标注距离。</summary>
+        public static GameObject BuildDistance(string path)
+        {
+            var root = UIKit.CreatePopupFrame("玩家距离", new Vector2(1000f, 1200f),
+                out _, out _, out _, out var panelRect);
+            var content = CreateContent(panelRect);
+
+            // 连线先创建，保证渲染在卡片下方（卡片会遮住连线两端）。
+            var line12 = AddDistanceLine(content, "_imgLine12");
+            var lineSelf1 = AddDistanceLine(content, "_imgLineSelf1");
+            var lineSelf2 = AddDistanceLine(content, "_imgLineSelf2");
+
+            BuildDistanceCard(content, "Card1", "玩家1", new Vector2(-230f, 300f), UIKit.Blue);
+            BuildDistanceCard(content, "Card2", "玩家2", new Vector2(230f, 300f), UIKit.Blue);
+            BuildDistanceCard(content, "CardSelf", "自己", new Vector2(0f, -200f), UIKit.Green);
+
+            AddDistanceLabel(content, "_txtDist12", "10米", new Vector2(0f, 334f));
+            AddDistanceLabel(content, "_txtDistSelf1", "50公里", new Vector2(-284f, 50f));
+            AddDistanceLabel(content, "_txtDistSelf2", "50公里", new Vector2(284f, 50f));
+
+            var tip = UIKit.AddText(content, "_txtTip", "距离由各玩家上报的定位坐标在本地计算，仅供参考", 26, UIKit.Gray);
+            UIKit.Place((RectTransform)tip.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 10f), new Vector2(880f, 46f));
+
+            root.gameObject.AddComponent<PlayerDistancePanel>();
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        private static Image AddDistanceLine(Transform parent, string name)
+        {
+            var image = UIKit.AddImage(parent, name, new Color(1f, 1f, 1f, 0.35f));
+            image.raycastTarget = false;
+            var rect = (RectTransform)image.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(100f, 4f);
+            return image;
+        }
+
+        private static void BuildDistanceCard(Transform parent, string name, string role, Vector2 position, Color color)
+        {
+            var card = UIKit.AddImage(parent, name, color);
+            UIKit.Place((RectTransform)card.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                position, new Vector2(250f, 150f));
+
+            var roleText = UIKit.AddText(card.transform, "_txtRole", role, 26, new Color(1f, 1f, 1f, 0.75f));
+            UIKit.Place(roleText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -12f), new Vector2(230f, 36f));
+
+            var nameText = UIKit.AddText(card.transform, "_txtName", role, 36, UIKit.White);
+            UIKit.Place(nameText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -8f), new Vector2(230f, 52f));
+        }
+
+        private static void AddDistanceLabel(Transform parent, string name, string text, Vector2 position)
+        {
+            var label = UIKit.AddText(parent, name, text, 32, UIKit.Gold);
+            UIKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                position, new Vector2(300f, 46f));
         }
     }
 }

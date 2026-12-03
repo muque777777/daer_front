@@ -29,7 +29,7 @@ namespace ChangPai.Net
     {
         // ==================== 服务器地址（后期只改这两行） ====================
         /// <summary>PC / 编辑器使用的 WebSocket 地址。</summary>
-        public const string PcServerUrl = "ws://203.0.113.10:9000/ws";
+        public const string PcServerUrl = "http://192.168.0.23:7350";
 
         /// <summary>微信小游戏使用的裸 TCP 地址，必须是手机能访问的公网 IP/域名 + 端口。</summary>
         public const string MiniGameServerUrl = "tcp://203.0.113.10:9000";
@@ -37,7 +37,7 @@ namespace ChangPai.Net
 
         [Header("连接配置")]
         [Tooltip("开启后走本地模拟服务端，不连真实服务器；接入自己的服务器时在 GameRoot 的 NetworkManager 上取消勾选。")]
-        [SerializeField] private bool useMockServer = true;
+        [SerializeField] private bool useMockServer = false;
 
         [Header("心跳")]
         [SerializeField] private float heartbeatInterval = 5f;

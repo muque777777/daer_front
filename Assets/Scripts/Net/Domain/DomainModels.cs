@@ -48,6 +48,10 @@ namespace ChangPai.Proto
         public bool Ready;
         public bool Online = true;
         public int CardCount;
+        /// <summary>最近上报的定位纬度（gcj02）；0 表示未授权定位。</summary>
+        public double Latitude;
+        /// <summary>最近上报的定位经度（gcj02）。</summary>
+        public double Longitude;
     }
 
     /// <summary>牌桌/房间视图模型。</summary>

@@ -78,6 +78,8 @@ message CreateRoomRequest {
   int32 rounds = 4;         // 本场局数（发牌到胡牌/黄庄为一局）；<=0 时按 1 处理。
   GameRuleConfig rules = 5; // 计分与特殊玩法规则；为空时使用服务端默认规则。
   string competition_id = 6; // 可选，归属的比赛 ID；创建者必须是该比赛的有效成员。
+  double latitude = 7;       // 房主定位纬度（gcj02），用于距离展示/防作弊；0 表示未授权定位。
+  double longitude = 8;      // 房主定位经度（gcj02）。
 }
 
 // CreateRoomResponse 创建房间响应。
@@ -89,7 +91,9 @@ message CreateRoomResponse {
 // JoinRoomRequest 通过房间号加入房间。
 // 对应 RPC：room_join。房间归属比赛时，调用者必须是该比赛的有效成员。
 message JoinRoomRequest {
-  string room_id = 1; // 必填，6 位数字房间号。
+  string room_id = 1;  // 必填，6 位数字房间号。
+  double latitude = 2;  // 加入者定位纬度（gcj02）；0 表示未授权定位。
+  double longitude = 3; // 加入者定位经度（gcj02）。
 }
 
 // JoinRoomResponse 加入房间响应。
@@ -101,6 +105,7 @@ message JoinRoomResponse {
   string status = 5;      // waiting / playing / between_rounds / dissolved，见 RoomState.status。
   GameRuleConfig rules = 6; // 本房间实际生效的规则。
   string competition_id = 7; // 所属比赛 ID；空字符串表示不归属比赛。
+  repeated RoomPlayer players = 8; // 房间内已有玩家（含各自经纬度），用于客户端展示玩家间距离。
 }
 
 // DissolveRoomRequest 房主主动解散房间。
@@ -143,6 +148,8 @@ message RoomPlayer {
   string nickname = 3; // 展示昵称，可能为空；前端展示时应有兜底文案。
   bool ready = 4;      // 是否已准备；开局/下一局需要所有在线玩家准备。
   int32 seat = 5;      // 座位号，从 0 开始；total_deltas 等数组均按该下标取值。
+  double latitude = 6;  // 最近上报的定位纬度（gcj02）；0 表示未授权定位。
+  double longitude = 7; // 最近上报的定位经度（gcj02）。
 }
 
 // RoomState 房间完整状态。

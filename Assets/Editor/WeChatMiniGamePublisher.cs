@@ -22,10 +22,48 @@ namespace ChangPai.EditorTools
         [MenuItem("长牌/微信小游戏/一键构建并打开微信开发者工具", false, 30)]
         public static void BuildAndOpen()
         {
-            if (!Build()) return;
+            if (!BuildInternal(true)) return;
 
             string projectDir = ResolveProjectDirectory(Path.Combine(ProjectRoot, OutputFolder));
             OpenInDevTools(projectDir);
+        }
+
+        /// <summary>
+        /// 外部自动化入口：创建 Temp/wxbuild.flag 即可让编辑器执行一次一键构建，
+        /// 结果写入 Temp/wxbuild.result（SUCCEED / FAILED）。
+        /// </summary>
+        [InitializeOnLoadMethod]
+        private static void WatchBuildFlag()
+        {
+            EditorApplication.update += CheckBuildFlag;
+        }
+
+        private static int _flagCheckCountdown;
+
+        private static void CheckBuildFlag()
+        {
+            // 每 30 帧检查一次即可，避免每帧访问磁盘
+            if (++_flagCheckCountdown < 30) return;
+            _flagCheckCountdown = 0;
+
+            string flagPath = Path.Combine(ProjectRoot, "Temp/wxbuild.flag");
+            if (!File.Exists(flagPath)) return;
+
+            File.Delete(flagPath);
+            Debug.Log("[微信小游戏] 检测到 wxbuild.flag，开始一键构建");
+
+            bool ok;
+            try
+            {
+                ok = BuildInternal(false);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[微信小游戏] 自动构建异常：" + exception);
+                ok = false;
+            }
+            File.WriteAllText(Path.Combine(ProjectRoot, "Temp/wxbuild.result"), ok ? "SUCCEED" : "FAILED");
+            Debug.Log("[微信小游戏] 自动构建结束：" + (ok ? "SUCCEED" : "FAILED"));
         }
 
         [MenuItem("长牌/微信小游戏/设置微信开发者工具路径…", false, 31)]
@@ -43,23 +81,23 @@ namespace ChangPai.EditorTools
             Debug.Log("[微信小游戏] 已保存开发者工具路径：" + picked);
         }
 
-        private static bool Build()
+        private static bool BuildInternal(bool interactive)
         {
             string activeTarget = EditorUserBuildSettings.activeBuildTarget.ToString();
             Debug.Log("[微信小游戏] 当前构建平台：" + activeTarget);
             if (!activeTarget.Contains("MiniGame"))
             {
-                EditorUtility.DisplayDialog(
-                    "微信小游戏",
-                    "当前构建平台是 " + activeTarget + "。\n请先在 Build Settings 切换到“微信小游戏”平台。",
-                    "知道了");
+                const string message = "当前构建平台不是微信小游戏，请先在 Build Settings 切换平台。";
+                Debug.LogError("[微信小游戏] " + message);
+                if (interactive) EditorUtility.DisplayDialog("微信小游戏", message, "知道了");
                 return false;
             }
 
             string outputDir = Path.Combine(ProjectRoot, OutputFolder);
             if (!ApplyExportPath(outputDir))
             {
-                EditorUtility.DisplayDialog("微信小游戏", "没有找到或无法写入 MiniGameConfig.asset 的导出路径配置。", "知道了");
+                const string message = "没有找到或无法写入 MiniGameConfig.asset 的导出路径配置。";
+                if (interactive) EditorUtility.DisplayDialog("微信小游戏", message, "知道了");
                 return false;
             }
 
@@ -85,8 +123,9 @@ namespace ChangPai.EditorTools
             }
             if (result != WXConvertCore.WXExportError.SUCCEED)
             {
-                Debug.LogError("[微信小游戏] 导出失败：" + result + "，详见 Console。");
-                EditorUtility.DisplayDialog("微信小游戏", "导出失败：" + result + "\n请查看 Console 了解原因。", "知道了");
+                string message = "导出失败：" + result + "，详见 Console。";
+                Debug.LogError("[微信小游戏] " + message);
+                if (interactive) EditorUtility.DisplayDialog("微信小游戏", "导出失败：" + result + "\n请查看 Console 了解原因。", "知道了");
                 return false;
             }
 

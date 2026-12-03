@@ -1,0 +1,74 @@
+using System;
+using UnityEngine;
+using WeChatWASM;
+
+namespace ChangPai.Core
+{
+    /// <summary>
+    /// 微信小游戏定位封装：统一返回 gcj02 经纬度。
+    /// 编辑器/非小游戏环境下返回演示坐标，保证牌桌距离功能可本地联调。
+    /// </summary>
+    public static class LocationService
+    {
+        /// <summary>演示坐标（湖南常德），仅编辑器与定位失败兜底使用。</summary>
+        public const double DemoLatitude = 29.0300;
+        public const double DemoLongitude = 111.6900;
+
+        /// <summary>获取当前定位；onFail 在用户拒绝授权或定位失败时触发。</summary>
+        public static void Get(Action<double, double> onSuccess, Action<string> onFail = null)
+        {
+            if (onSuccess == null) return;
+
+#if UNITY_EDITOR
+            onSuccess(DemoLatitude, DemoLongitude);
+#else
+            try
+            {
+                WX.GetLocation(new GetLocationOption
+                {
+                    type = "gcj02",
+                    isHighAccuracy = true,
+                    highAccuracyExpireTime = 3000,
+                    success = result => onSuccess(result.latitude, result.longitude),
+                    fail = result => onFail?.Invoke(
+                        string.IsNullOrEmpty(result.errMsg) ? "定位失败" : result.errMsg),
+                });
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Location] 获取定位异常: " + e);
+                onFail?.Invoke("定位失败");
+            }
+#endif
+        }
+
+        /// <summary>两个 gcj02 坐标间的球面直线距离（米）。</summary>
+        public static double DistanceMeters(double latitude1, double longitude1, double latitude2, double longitude2)
+        {
+            const double earthRadius = 6371000d;
+            double lat1 = latitude1 * Math.PI / 180d;
+            double lat2 = latitude2 * Math.PI / 180d;
+            double deltaLat = (latitude2 - latitude1) * Math.PI / 180d;
+            double deltaLng = (longitude2 - longitude1) * Math.PI / 180d;
+
+            double a = Math.Sin(deltaLat / 2d) * Math.Sin(deltaLat / 2d)
+                       + Math.Cos(lat1) * Math.Cos(lat2) * Math.Sin(deltaLng / 2d) * Math.Sin(deltaLng / 2d);
+            double c = 2d * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1d - a));
+            return earthRadius * c;
+        }
+
+        /// <summary>距离展示文案：不足 1 公里用米，否则保留一位小数的公里。</summary>
+        public static string FormatDistance(double meters)
+        {
+            if (double.IsNaN(meters) || double.IsInfinity(meters)) return "未知";
+            if (meters < 1000d) return (int)Math.Round(meters) + "米";
+            return (meters / 1000d).ToString("0.#") + "公里";
+        }
+
+        /// <summary>坐标是否有效（未授权定位时服务端下发 0,0）。</summary>
+        public static bool IsValid(double latitude, double longitude)
+        {
+            return Math.Abs(latitude) > 0.000001d && Math.Abs(longitude) > 0.000001d;
+        }
+    }
+}

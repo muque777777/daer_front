@@ -37,6 +37,38 @@ const managerConfig = {
     PROFILER_UPLOAD_URL: '',
 };
 GameGlobal.managerConfig = managerConfig;
+// 微信开发者工具在隔离插件上下文中调用 wx.getAccountInfoSync 可能返回 undefined 并抛错，
+// 这里给 UnityPlugin 传入安全代理，避免插件初始化中断（兼容 Nightly/新版基础库）。
+// 注意：真机上 wx 的部分属性是不可配置且不可写的，get 必须返回目标对象上的原值，
+// 不能统一 bind（否则触发 Proxy 不变量错误，插件注入失败导致黑屏），因此只拦截 getAccountInfoSync。
+const safeWx = new Proxy(wx, {
+    get(target, prop) {
+        if (prop === 'getAccountInfoSync') {
+            const desc = Object.getOwnPropertyDescriptor(target, prop);
+            const canOverride = !desc || desc.configurable || desc.writable === true;
+            if (canOverride) {
+                return function () {
+                    try {
+                        const info = target.getAccountInfoSync.apply(target, arguments);
+                        if (info) return info;
+                    }
+                    catch (e) {
+                        // ignore devtools bug
+                    }
+                    return {
+                        miniProgram: {
+                            appId: (GameGlobal.managerConfig && GameGlobal.managerConfig.APPID) || '',
+                            envVersion: 'develop',
+                            version: '',
+                        },
+                        plugin: {},
+                    };
+                };
+            }
+        }
+        return Reflect.get(target, prop, target);
+    },
+});
 // 版本检查
 checkVersion().then((enable) => {
     if (enable) {
@@ -47,7 +79,7 @@ checkVersion().then((enable) => {
             UnityManager = requirePlugin('UnityPlugin', {
                 enableRequireHostModule: true,
                 customEnv: {
-                    wx,
+                    wx: safeWx,
                     unityNamespace,
                     document,
                     canvas,

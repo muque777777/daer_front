@@ -37,6 +37,13 @@ namespace ChangPai.Proto
         public bool Wild;
     }
 
+    /// <summary>副露（碰/坎/招/垅/吃）视图模型。</summary>
+    public sealed class MeldInfo
+    {
+        public int Kind;
+        public readonly List<CardInfo> Cards = new List<CardInfo>();
+    }
+
     /// <summary>座位视图模型。</summary>
     public sealed class SeatInfo
     {
@@ -48,6 +55,10 @@ namespace ChangPai.Proto
         public bool Ready;
         public bool Online = true;
         public int CardCount;
+        public bool IsDealer;
+        public bool Out;
+        public int ZhaoCount;
+        public readonly List<MeldInfo> Melds = new List<MeldInfo>();
         /// <summary>最近上报的定位纬度（gcj02）；0 表示未授权定位。</summary>
         public double Latitude;
         /// <summary>最近上报的定位经度（gcj02）。</summary>
@@ -65,6 +76,17 @@ namespace ChangPai.Proto
         public int CurrentSeat;
         public int CountdownMs;
         public long Pot;
+
+        /// <summary>服务端阶段：playing / claiming / finished。</summary>
+        public string Phase = string.Empty;
+        public int WallRemain;
+        public int DealerSeat = -1;
+        public int LastDiscardSeat = -1;
+        public bool LastCardIsDraw;
+        public readonly List<CardInfo> LastDiscard = new List<CardInfo>();
+        public CardInfo ExposedCard;
+        public CardInfo CircleCard;
+        public string RulesText = string.Empty;
 
         public readonly List<SeatInfo> Seats = new List<SeatInfo>();
         public readonly List<CardInfo> MyCards = new List<CardInfo>();

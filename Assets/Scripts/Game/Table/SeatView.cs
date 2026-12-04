@@ -47,10 +47,16 @@ namespace ChangPai.Game
 
             SetActive(infoRoot, true);
             if (nameText != null) nameText.text = seat.Nickname;
-            if (goldText != null) goldText.text = $"金币 {NumberFormat.Compact(seat.Gold)}";
-            if (scoreText != null) scoreText.text = $"分数 {seat.Score}";
+            if (goldText != null) goldText.text = seat.Gold > 0 ? $"金币 {NumberFormat.Compact(seat.Gold)}" : string.Empty;
+            if (scoreText != null) scoreText.text = $"累计 {seat.Score:+#;-#;0}";
             if (cardCountText != null) cardCountText.text = seat.CardCount > 0 ? $"{seat.CardCount} 张" : string.Empty;
-            if (stateText != null) stateText.text = seat.Online ? (seat.Ready ? "已准备" : "未准备") : "离线";
+            if (stateText != null)
+            {
+                if (!seat.Online) stateText.text = "离线";
+                else if (seat.Out) stateText.text = "已胡";
+                else if (seat.IsDealer) stateText.text = "庄";
+                else stateText.text = seat.Ready ? "已准备" : string.Empty;
+            }
             if (offlineMask != null) offlineMask.SetActive(!seat.Online);
             SetActive(cardCountText != null ? cardCountText.gameObject : null, seat.CardCount > 0);
         }

@@ -81,6 +81,25 @@ namespace ChangPai.EditorTools
             Debug.Log("[微信小游戏] 已保存开发者工具路径：" + picked);
         }
 
+        /// <summary>
+        /// 允许 WebGL 使用 HTTP 明文请求，否则局域网调试会被 Unity 的
+        /// “Insecure connection not allowed” 拦截。正式环境应改用 HTTPS。
+        /// </summary>
+        private static void EnsureInsecureHttpAllowed()
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            if (assets == null || assets.Length == 0) return;
+
+            var settings = new SerializedObject(assets[0]);
+            var property = settings.FindProperty("insecureHttpOption");
+            if (property == null || property.intValue == 2) return;
+
+            property.intValue = 2; // 0=禁止 1=仅开发构建 2=始终允许
+            settings.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[微信小游戏] 已允许 WebGL 明文 HTTP 请求（仅用于局域网调试，正式环境请改用 HTTPS）。");
+        }
+
         private static bool BuildInternal(bool interactive)
         {
             string activeTarget = EditorUserBuildSettings.activeBuildTarget.ToString();
@@ -100,6 +119,8 @@ namespace ChangPai.EditorTools
                 if (interactive) EditorUtility.DisplayDialog("微信小游戏", message, "知道了");
                 return false;
             }
+
+            EnsureInsecureHttpAllowed();
 
             // 官方 SDK 的完整导出流程：构建 WebGL -> 转换为微信小游戏工程
             // 微信小游戏（GLES2）不支持 Linear 色彩空间，构建期间临时切到 Gamma

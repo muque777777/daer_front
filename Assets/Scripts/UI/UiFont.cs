@@ -1,10 +1,11 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ChangPai.UI
 {
     /// <summary>
     /// 全局中文字体。内置字体 LegacyRuntime/Arial 不含中文字形，
-    /// WebGL/微信小游戏下中文会整段消失，因此统一从 Resources 读取带中文的 TTF。
+    /// WebGL/微信小游戏下中文会整段消失，因此统一使用 Resources 里带中文的 SimHei。
     /// </summary>
     public static class UiFont
     {
@@ -26,6 +27,16 @@ namespace ChangPai.UI
 
                 return _font;
             }
+        }
+
+        /// <summary>把根节点下所有文本统一换成中文字体。</summary>
+        public static void ApplyAll(GameObject root)
+        {
+            if (root == null) return;
+
+            var font = Default;
+            foreach (var text in root.GetComponentsInChildren<Text>(true))
+                text.font = font;
         }
     }
 }

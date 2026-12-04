@@ -17,7 +17,21 @@ namespace ChangPai.EditorTools
         public static readonly Color Gray = new Color32(0x8A, 0x9C, 0x97, 0xFF);
         public static readonly Color White = new Color32(0xF5, 0xF7, 0xF6, 0xFF);
 
-        public static Font Font => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        private const string CjkFontPath = "Assets/Resources/Fonts/SimHei.ttf";
+
+        /// <summary>
+        /// 统一使用带中文字形的字体。内置 LegacyRuntime/Arial 没有中文字形，
+        /// WebGL / 微信小游戏没有系统字体回退，中文会整段消失。
+        /// </summary>
+        public static Font Font
+        {
+            get
+            {
+                var font = AssetDatabase.LoadAssetAtPath<Font>(CjkFontPath);
+                if (font == null) font = Resources.Load<Font>("Fonts/SimHei");
+                return font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+        }
 
         public static RectTransform Create(string name, Transform parent)
         {

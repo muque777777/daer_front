@@ -18,7 +18,6 @@ namespace ChangPai.EditorTools
         {
             var result = new Dictionary<Type, GameObject>
             {
-                { typeof(RoomSelectPanel), BuildRoomSelect(folder + "/Panel_RoomSelect.prefab") },
                 { typeof(ShopPanel), BuildShop(folder + "/Panel_Shop.prefab") },
                 { typeof(MailPanel), BuildMail(folder + "/Panel_Mail.prefab") },
                 { typeof(RankPanel), BuildRank(folder + "/Panel_Rank.prefab") },
@@ -28,6 +27,9 @@ namespace ChangPai.EditorTools
                 { typeof(ExitRoomPanel), BuildExitRoom(folder + "/Panel_ExitRoom.prefab") },
                 { typeof(PlayerDistancePanel), BuildDistance(folder + "/Panel_Distance.prefab") },
                 { typeof(BuyConfirmPanel), BuildBuyConfirm(folder + "/Panel_BuyConfirm.prefab") },
+                { typeof(RulesPanel), BuildRules(folder + "/Panel_Rules.prefab") },
+                { typeof(JoinRoomPanel), BuildJoinRoom(folder + "/Panel_JoinRoom.prefab") },
+                { typeof(CreateRoomPanel), BuildCreateRoom(folder + "/Panel_CreateRoom.prefab") },
             };
             return result;
         }
@@ -124,136 +126,16 @@ namespace ChangPai.EditorTools
         }
 
         /// <summary>只重建登录界面预制件。</summary>
-        [MenuItem("长牌/重建登录界面", false, 21)]
-        public static void RebuildLoginPanel()
-        {
-            BuildLogin(ProjectBootstrapper.LoginPrefabFolder + "/Panel_Login.prefab");
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log("[生成器] Panel_Login.prefab 已重建（控件引用由面板脚本生成器维护）");
-        }
+        //[MenuItem("长牌/重建登录界面", false, 21)]
+        //public static void RebuildLoginPanel()
+        //{
+        //    BuildLogin(ProjectBootstrapper.LoginPrefabFolder + "/Panel_Login.prefab");
+        //    AssetDatabase.SaveAssets();
+        //    AssetDatabase.Refresh();
+        //    Debug.Log("[生成器] Panel_Login.prefab 已重建（控件引用由面板脚本生成器维护）");
+        //}
 
         // ============================== 弹窗 ==============================
-
-        /// <summary>选场界面：左侧玩法选择，右侧场次选择，底部快速开始。</summary>
-        public static GameObject BuildRoomSelect(string path)
-        {
-            var root = UIKit.CreatePopupFrame("选择玩法与场次", new Vector2(1080f, 1920f),
-                out _, out _, out _, out var panelRect);
-
-            var panelImage = panelRect.GetComponent<Image>();
-            if (panelImage != null) panelImage.color = new Color32(0xC9, 0xE6, 0xE1, 0xFF);
-
-            var content = CreateContent(panelRect);
-
-            // ---- 左侧玩法栏 ----
-            var rail = UIKit.AddImage(content, "ModeRail", new Color32(0xF8, 0xF0, 0xDD, 0xFF));
-            rail.raycastTarget = false;
-            UIKit.Place((RectTransform)rail.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                Vector2.zero, new Vector2(300f, 1220f));
-
-            string[] modes = { "常德跑胡子", "十三张", "抓二游", "天地大贰" };
-            for (int i = 0; i < modes.Length; i++)
-            {
-                var modeButton = UIKit.AddButton(rail.transform, $"_btnMode{i}", modes[i], UIKit.PanelBgLight, 44);
-                UIKit.Place((RectTransform)modeButton.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -20f - i * 190f), new Vector2(260f, 160f));
-                modeButton.GetComponentInChildren<Text>().color = new Color32(0x2F, 0x6E, 0x63, 0xFF);
-
-                if (i == 2)
-                {
-                    var badge = UIKit.AddImage(modeButton.transform, "Badge", new Color32(0xF2, 0x6B, 0x5A, 0xFF));
-                    badge.raycastTarget = false;
-                    UIKit.Place((RectTransform)badge.transform, new Vector2(1f, 1f), new Vector2(1f, 0f),
-                        new Vector2(-6f, -2f), new Vector2(96f, 38f));
-
-                    var badgeText = UIKit.AddText(badge.transform, "BadgeText", "新玩法", 20, Color.white);
-                    UIKit.Stretch((RectTransform)badgeText.transform);
-                }
-            }
-
-            var promo = UIKit.AddImage(rail.transform, "Promo", new Color32(0x9F, 0xD8, 0x8E, 0xFF));
-            promo.raycastTarget = false;
-            UIKit.Place((RectTransform)promo.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -820f), new Vector2(260f, 190f));
-            var promoText = UIKit.AddText(promo.transform, "Label", "雀行有礼", 34, Color.white);
-            UIKit.Stretch((RectTransform)promoText.transform);
-
-            var city = UIKit.AddImage(rail.transform, "City", new Color32(0x6F, 0xB8, 0xE8, 0xFF));
-            city.raycastTarget = false;
-            UIKit.Place((RectTransform)city.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -1050f), new Vector2(260f, 130f));
-            var cityText = UIKit.AddText(city.transform, "Label", "同城竞技", 32, Color.white);
-            UIKit.Stretch((RectTransform)cityText.transform);
-
-            // ---- 右侧场次列表 ----
-            var roomList = UIKit.Create("RoomList", content);
-            UIKit.Stretch(roomList);
-
-            string[] names = { "初级场", "中级场", "高级场", "专家场" };
-            string[] scores = { "200", "500", "1000", "2000" };
-            string[] players = { "39200", "15402", "11202", "8032" };
-            string[] ranges = { "1千~2万", "5千~5万", "2万~20万", "5万~50万" };
-            Color[] cardColors =
-            {
-                new Color32(0x6C, 0xC7, 0xDC, 0xFF),
-                new Color32(0x77, 0xC0, 0x6F, 0xFF),
-                new Color32(0x6F, 0x9F, 0xDE, 0xFF),
-                new Color32(0x9B, 0x8C, 0xE0, 0xFF),
-            };
-
-            for (int i = 0; i < names.Length; i++)
-            {
-                var card = UIKit.AddImage(roomList, $"_btnRoom{i}", cardColors[i]);
-                var cardButton = card.gameObject.AddComponent<Button>();
-                cardButton.targetGraphic = card;
-                cardButton.transition = Selectable.Transition.None;
-                UIKit.Place((RectTransform)card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                    new Vector2(0f, -10f - i * 330f), new Vector2(660f, 300f));
-
-                var nameText = UIKit.AddText(card.transform, "_txtName", names[i], 64, Color.white, TextAnchor.MiddleLeft);
-                UIKit.Place(nameText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(32f, 55f), new Vector2(300f, 90f));
-
-                var baseText = UIKit.AddText(card.transform, "_txtBase", "底分", 28,
-                    new Color32(0xEA, 0xF7, 0xF6, 0xFF), TextAnchor.MiddleRight);
-                UIKit.Place(baseText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                    new Vector2(-150f, 70f), new Vector2(100f, 40f));
-
-                var scoreText = UIKit.AddText(card.transform, "_txtScore", scores[i], 80, Color.white, TextAnchor.MiddleRight);
-                UIKit.Place(scoreText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                    new Vector2(-32f, 10f), new Vector2(210f, 110f));
-
-                var playersText = UIKit.AddText(card.transform, "_txtPlayers", $"人数 {players[i]}", 28,
-                    new Color32(0xE8, 0xF7, 0xF6, 0xFF), TextAnchor.MiddleLeft);
-                UIKit.Place(playersText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                    new Vector2(32f, 28f), new Vector2(260f, 44f));
-
-                var rangeText = UIKit.AddText(card.transform, "_txtRange", ranges[i], 28,
-                    new Color32(0xE8, 0xF7, 0xF6, 0xFF), TextAnchor.MiddleRight);
-                UIKit.Place(rangeText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                    new Vector2(-32f, 28f), new Vector2(260f, 44f));
-
-                var chosen = UIKit.AddText(card.transform, "_txtChosen", "已选择", 26,
-                    new Color32(0xFF, 0xE8, 0xA8, 0xFF), TextAnchor.MiddleRight);
-                UIKit.Place(chosen.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                    new Vector2(-30f, -10f), new Vector2(160f, 40f));
-            }
-
-            var tip = UIKit.AddText(content, "_txtTip", "当前选择：常德跑胡子 · 初级场    底分 200", 30,
-                new Color32(0x2F, 0x6E, 0x63, 0xFF));
-            UIKit.Place(tip.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 190f), new Vector2(940f, 50f));
-
-            var startButton = UIKit.AddButton(content, "_btnStart", "快速开始\n常德跑胡子 · 初级场", UIKit.Gold, 44);
-            UIKit.Place((RectTransform)startButton.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 20f), new Vector2(560f, 150f));
-            startButton.GetComponentInChildren<Text>().color = new Color32(0x3A, 0x2A, 0x10, 0xFF);
-
-            root.gameObject.AddComponent<RoomSelectPanel>();
-
-            return UIKit.SavePrefab(root.gameObject, path);
-        }
 
         private static GameObject BuildShop(string path)
         {
@@ -339,14 +221,14 @@ namespace ChangPai.EditorTools
         }
 
         /// <summary>只重建商城弹窗（ScrollView 循环列表），不影响其他界面。</summary>
-        [MenuItem("长牌/重建商城界面", false, 20)]
-        public static void RebuildShopPanel()
-        {
-            BuildShop(ProjectBootstrapper.PanelFolder + "/Panel_Shop.prefab");
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log("[生成器] Panel_Shop.prefab 已重建（ScrollView 循环列表）");
-        }
+        //[MenuItem("长牌/重建商城界面", false, 20)]
+        //public static void RebuildShopPanel()
+        //{
+        //    BuildShop(ProjectBootstrapper.PanelFolder + "/Panel_Shop.prefab");
+        //    AssetDatabase.SaveAssets();
+        //    AssetDatabase.Refresh();
+        //    Debug.Log("[生成器] Panel_Shop.prefab 已重建（ScrollView 循环列表）");
+        //}
 
         /// <summary>二级界面：商城购买确认。</summary>
         private static GameObject BuildBuyConfirm(string path)
@@ -370,6 +252,215 @@ namespace ChangPai.EditorTools
             root.gameObject.AddComponent<BuyConfirmPanel>();
 
             return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>规则弹窗：牌桌「规则」按钮打开，展示本房间规则与基础玩法。</summary>
+        public static GameObject BuildRules(string path)
+        {
+            var root = UIKit.CreatePopupFrame("玩法规则", new Vector2(780f, 1040f),
+                out _, out _, out _, out var panelRect);
+            var content = CreateContent(panelRect);
+
+            var body = UIKit.AddText(content, "_txtBody", "本房间规则\n默认规则", 26,
+                new Color32(0xB9, 0xCB, 0xC3, 0xFF), TextAnchor.UpperLeft);
+            UIKit.Stretch((RectTransform)body.transform);
+            body.verticalOverflow = VerticalWrapMode.Overflow;
+            body.lineSpacing = 1.15f;
+
+            var hint = UIKit.AddText(content, "_txtHint", "点击空白处或右上角关闭", 22,
+                UIKit.Gold, TextAnchor.MiddleCenter);
+            UIKit.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, -10f), new Vector2(600f, 32f));
+
+            root.gameObject.AddComponent<RulesPanel>();
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>加入房间弹窗：大厅「加入房间」按钮打开，输入 6 位房间号。</summary>
+        public static GameObject BuildJoinRoom(string path)
+        {
+            var root = UIKit.CreatePopupFrame("加入房间", new Vector2(820f, 900f),
+                out _, out _, out _, out var panelRect);
+            var content = CreateContent(panelRect);
+
+            var subtitle = UIKit.AddText(content, "_txtSubtitle", "输入房主分享的房间号", 26, UIKit.Gray);
+            UIKit.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -10f), new Vector2(660f, 40f));
+
+            var field = UIKit.AddImage(content, "RoomInput", new Color32(0x06, 0x19, 0x15, 0xFF));
+            UIKit.Place((RectTransform)field.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -60f), new Vector2(620f, 104f));
+
+            var text = UIKit.AddText(field.transform, "Text", string.Empty, 44, UIKit.White, TextAnchor.MiddleCenter);
+            UIKit.Stretch((RectTransform)text.transform, 24f, 6f, 24f, 6f);
+
+            var placeholder = UIKit.AddText(field.transform, "Placeholder", "请输入 6 位房间号", 34,
+                new Color32(0x5C, 0x74, 0x6B, 0xFF), TextAnchor.MiddleCenter);
+            UIKit.Stretch((RectTransform)placeholder.transform, 24f, 6f, 24f, 6f);
+
+            var input = field.gameObject.AddComponent<InputField>();
+            input.targetGraphic = field;
+            input.textComponent = text;
+            input.placeholder = placeholder;
+            input.contentType = InputField.ContentType.IntegerNumber;
+            input.characterLimit = 6;
+            input.lineType = InputField.LineType.SingleLine;
+            input.caretColor = UIKit.Gold;
+            input.selectionColor = new Color(0.85f, 0.73f, 0.4f, 0.35f);
+
+            var tip = UIKit.AddText(content, "_txtTip", "输入房主分享的 6 位房间号", 24, UIKit.Gray);
+            UIKit.Place(tip.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -180f), new Vector2(660f, 36f));
+
+            var join = UIKit.AddButton(content, "_btnJoin", "加入房间", UIKit.Gold, 38);
+            UIKit.Place((RectTransform)join.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -230f), new Vector2(620f, 104f));
+            join.GetComponentInChildren<Text>().color = new Color32(0x3A, 0x2E, 0x10, 0xFF);
+
+            var divider = UIKit.AddImage(content, "Divider", new Color(1f, 1f, 1f, 0.10f));
+            UIKit.Place((RectTransform)divider.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -370f), new Vector2(620f, 2f));
+
+            var recentTitle = UIKit.AddText(content, "_txtRecentTitle", "最近进入的房间", 26, UIKit.Gray,
+                TextAnchor.MiddleLeft);
+            UIKit.Place(recentTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -400f), new Vector2(620f, 36f));
+
+            var empty = UIKit.AddText(content, "_txtEmpty", "暂无记录", 28,
+                new Color32(0x5C, 0x74, 0x6B, 0xFF), TextAnchor.MiddleCenter);
+            UIKit.Place(empty.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -450f), new Vector2(620f, 120f));
+
+            root.gameObject.AddComponent<JoinRoomPanel>();
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        // 创建房间弹窗配色（与运行时面板保持一致）
+        private static readonly Color CreateRoomLabelColor = new Color32(0x8F, 0xA7, 0x9E, 0xFF);
+        private static readonly Color CreateRoomValueColor = new Color32(0xEC, 0xF3, 0xEF, 0xFF);
+        private static readonly Color CreateRoomFieldColor = new Color32(0x06, 0x19, 0x15, 0xFF);
+        private static readonly Color CreateRoomCheckFillColor = new Color32(0x0D, 0x2A, 0x21, 0xFF);
+        private static readonly Color CreateRoomCheckBorderColor = new Color32(0x5A, 0x73, 0x69, 0xFF);
+        private static readonly Color CreateRoomCheckMarkColor = new Color32(0x1A, 0x2B, 0x22, 0xFF);
+        private static readonly Color CreateRoomGoldColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
+        private static readonly Color CreateRoomGoldButtonColor = new Color32(0xDE, 0xBE, 0x69, 0xFF);
+        private static readonly Color CreateRoomGoldButtonText = new Color32(0x3A, 0x2E, 0x10, 0xFF);
+
+        private static readonly string[] CreateRoomSpecialLabels =
+        {
+            "三龙四坎", "三招胡", "飞天", "困归", "堂底归", "血战",
+            "归", "圈", "黑开", "红底", "二维码",
+        };
+
+        /// <summary>创建房间弹窗：大厅「创建房间」按钮打开，选择规则后提交给服务器。</summary>
+        public static GameObject BuildCreateRoom(string path)
+        {
+            var root = UIKit.CreatePopupFrame("创建房间", new Vector2(880f, 1180f),
+                out _, out _, out _, out var panelRect);
+            var content = CreateContent(panelRect);
+
+            AddCreateRoomSelector(content, "RoundsField", "一场局数", -210f, 424f, 352f,
+                new[] { "3 局", "6 局", "9 局", "12 局" }, 0);
+            AddCreateRoomSelector(content, "CompetitionField", "所属比赛", 210f, 424f, 352f,
+                new[] { "不归属比赛" }, 0);
+            AddCreateRoomSelector(content, "BaseModeField", "底分模式", -210f, 278f, 206f,
+                new[] { "加底", "不加底" }, 1);
+            // 底分选项与「底分模式」联动，运行时由面板脚本重算，这里只给默认（不加底）的选项。
+            AddCreateRoomSelector(content, "BaseScoreField", "底分", 210f, 278f, 206f,
+                new[] { "2", "3", "4" }, 2);
+            AddCreateRoomSelector(content, "ScoreCapField", "封顶翻数", -210f, 132f, 60f,
+                new[] { "48", "96", "128", "256", "280" }, 1);
+            AddCreateRoomSelector(content, "QiaLuanField", "恰乱档", 210f, 132f, 60f,
+                new[] { "恰2 / 乱2", "恰5 / 乱6", "恰8 / 乱8", "恰8 / 乱10" }, 0);
+
+            AddCreateRoomCheck(content, "SelfDrawCheck", "自摸翻倍", -295f, -20f, 210f, true);
+            AddCreateRoomCheck(content, "DiscardPayCheck", "放炮包赔", -75f, -20f, 210f, true);
+
+            var specialTitle = UIKit.AddText(content, "SpecialTitle", "特殊玩法", 26, CreateRoomLabelColor,
+                TextAnchor.MiddleLeft);
+            UIKit.Place(specialTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -74f), new Vector2(760f, 34f));
+
+            for (int i = 0; i < CreateRoomSpecialLabels.Length; i++)
+            {
+                bool leftColumn = i < 6;
+                float x = leftColumn ? -210f : 210f;
+                float y = -128f - (leftColumn ? i : i - 6) * 58f;
+                AddCreateRoomCheck(content, "Special" + i + "Check", CreateRoomSpecialLabels[i], x, y, 380f, false);
+            }
+
+            var create = UIKit.AddButton(content, "_btnCreate", "创建房间", CreateRoomGoldButtonColor, 34);
+            UIKit.Place((RectTransform)create.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -506f), new Vector2(780f, 88f));
+            create.GetComponentInChildren<Text>().color = CreateRoomGoldButtonText;
+
+            root.gameObject.AddComponent<CreateRoomPanel>();
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>创建房间的「标签 + 下拉字段」，节点名固定，运行时按名字取控件。</summary>
+        private static void AddCreateRoomSelector(RectTransform content, string name, string title,
+            float x, float labelY, float fieldY, string[] options, int index)
+        {
+            var label = UIKit.AddText(content, name + "Label", title, 26, CreateRoomLabelColor,
+                TextAnchor.MiddleLeft);
+            UIKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, labelY), new Vector2(380f, 34f));
+
+            var field = UIKit.AddImage(content, name, CreateRoomFieldColor);
+            UIKit.Place((RectTransform)field.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, fieldY), new Vector2(380f, 84f));
+
+            var button = field.gameObject.AddComponent<Button>();
+            button.targetGraphic = field;
+            button.transition = Selectable.Transition.None;
+
+            index = Mathf.Clamp(index, 0, options.Length - 1);
+            var value = UIKit.AddText(field.transform, "Value", options[index], 30, CreateRoomValueColor,
+                TextAnchor.MiddleLeft);
+            UIKit.Stretch((RectTransform)value.transform, 24f, 0f, 64f, 0f);
+
+            var chevron = UIKit.AddText(field.transform, "Chevron", "▼", 24, CreateRoomGoldColor,
+                TextAnchor.MiddleRight);
+            chevron.raycastTarget = false;
+            UIKit.Stretch((RectTransform)chevron.transform, 0f, 0f, 24f, 0f);
+        }
+
+        /// <summary>创建房间的勾选项：透明点击区 + 方框 + 对勾 + 文案，节点名固定。</summary>
+        private static void AddCreateRoomCheck(RectTransform content, string name, string label,
+            float x, float y, float width, bool initial)
+        {
+            var hit = UIKit.AddImage(content, name, new Color(0f, 0f, 0f, 0f));
+            UIKit.Place((RectTransform)hit.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, y), new Vector2(width, 48f));
+
+            var button = hit.gameObject.AddComponent<Button>();
+            button.targetGraphic = hit;
+            button.transition = Selectable.Transition.None;
+
+            float leftEdge = -width * 0.5f;
+            var box = UIKit.AddImage(hit.transform, "Box", CreateRoomCheckBorderColor);
+            box.raycastTarget = false;
+            UIKit.Place((RectTransform)box.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(leftEdge + 18f, 0f), new Vector2(32f, 32f));
+
+            var fill = UIKit.AddImage(box.transform, "Fill", CreateRoomCheckFillColor);
+            fill.raycastTarget = false;
+            UIKit.Stretch((RectTransform)fill.transform, 2f, 2f, 2f, 2f);
+
+            var mark = UIKit.AddImage(box.transform, "Mark", CreateRoomCheckMarkColor);
+            mark.raycastTarget = false;
+            UIKit.Place((RectTransform)mark.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(20f, 20f));
+            mark.gameObject.SetActive(initial);
+
+            var text = UIKit.AddText(hit.transform, "Label", label, 27, CreateRoomValueColor,
+                TextAnchor.MiddleLeft);
+            UIKit.Place(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(leftEdge + 34f + (width - 56f) * 0.5f, 0f), new Vector2(width - 56f, 40f));
         }
 
         private static GameObject BuildMail(string path)

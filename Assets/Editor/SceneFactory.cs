@@ -204,32 +204,23 @@ namespace ChangPai.EditorTools
             var marquee = marqueeBg.gameObject.AddComponent<MarqueeText>();
             UIKit.SetRef(marquee, "content", marqueeText.rectTransform);
 
-            // ---- 玩法宫格 ----
-            var challenge = UIKit.AddButton(root, "_btnChallenge", "闯关夺宝", UIKit.PanelBgLight, 42);
-            UIKit.Place((RectTransform)challenge.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-240f, -620f), new Vector2(440f, 220f));
+            // ---- 四个主入口：创建房间 / 加入房间 / 比赛场 / 我的战绩 ----
+            var createRoom = UIKit.AddButton(root, "_btnCreateRoom", "创建房间", UIKit.Gold, 46);
+            UIKit.Place((RectTransform)createRoom.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(-240f, -660f), new Vector2(440f, 170f));
+            createRoom.GetComponentInChildren<Text>().color = new Color32(0x3A, 0x2A, 0x10, 0xFF);
+
+            var joinRoom = UIKit.AddButton(root, "_btnJoinRoom", "加入房间", UIKit.Green, 46);
+            UIKit.Place((RectTransform)joinRoom.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(240f, -660f), new Vector2(440f, 170f));
 
             var match = UIKit.AddButton(root, "_btnMatch", "比赛场", UIKit.PanelBgLight, 42);
             UIKit.Place((RectTransform)match.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-240f, -860f), new Vector2(440f, 220f));
+                new Vector2(-240f, -860f), new Vector2(440f, 170f));
 
-            var local = UIKit.AddButton(root, "_btnLocal", "创建房间", UIKit.PanelBgLight, 42);
-            UIKit.Place((RectTransform)local.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-240f, -1100f), new Vector2(440f, 180f));
-
-            var paoHuZi = UIKit.AddButton(root, "_btnPaoHuZi", "常德跑胡子\n点击进入场次", UIKit.Green, 52);
-            UIKit.Place((RectTransform)paoHuZi.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(240f, -620f), new Vector2(440f, 660f));
-
-            var thirteen = UIKit.AddButton(root, "_btnThirteen", "十三张", UIKit.Gold, 42);
-            UIKit.Place((RectTransform)thirteen.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(240f, -1320f), new Vector2(440f, 180f));
-            thirteen.GetComponentInChildren<Text>().color = new Color32(0x3A, 0x2A, 0x10, 0xFF);
-
-            // ---- 快速开始 ----
-            var quickStart = UIKit.AddButton(root, "_btnQuickStart", "快速开始", UIKit.Red, 44);
-            UIKit.Place((RectTransform)quickStart.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 210f), new Vector2(520f, 120f));
+            var record = UIKit.AddButton(root, "_btnRecord", "我的战绩", UIKit.PanelBgLight, 42);
+            UIKit.Place((RectTransform)record.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(240f, -860f), new Vector2(440f, 170f));
 
             // ---- 底部导航 ----
             var bag = UIKit.AddButton(root, "_btnNavBag", "背包", UIKit.PanelBgLight, 32);
@@ -262,7 +253,6 @@ namespace ChangPai.EditorTools
             UIKit.SetRef(uiManager, "panelRoot", panelRoot);
             UIKit.SetRefArray(uiManager, "panelPrefabs", new UnityEngine.Object[]
             {
-                panels[typeof(RoomSelectPanel)].GetComponent<UIPanel>(),
                 panels[typeof(ShopPanel)].GetComponent<UIPanel>(),
                 panels[typeof(BuyConfirmPanel)].GetComponent<UIPanel>(),
                 panels[typeof(MailPanel)].GetComponent<UIPanel>(),
@@ -270,6 +260,8 @@ namespace ChangPai.EditorTools
                 panels[typeof(SettingsPanel)].GetComponent<UIPanel>(),
                 panels[typeof(BagPanel)].GetComponent<UIPanel>(),
                 panels[typeof(NoticePanel)].GetComponent<UIPanel>(),
+                panels[typeof(JoinRoomPanel)].GetComponent<UIPanel>(),
+                panels[typeof(CreateRoomPanel)].GetComponent<UIPanel>(),
             });
 
             // ---- 大厅控制器（挂在预制件根节点） ----
@@ -291,61 +283,117 @@ namespace ChangPai.EditorTools
             var root = UIKit.Create("Panel_Table", null);
             UIKit.Stretch(root);
 
-            var background = UIKit.AddImage(root, "_imgBackground", new Color32(0x0B, 0x30, 0x2A, 0xFF));
+            var background = UIKit.AddImage(root, "_imgBackground", new Color32(0x0A, 0x2F, 0x24, 0xFF));
             UIKit.Stretch((RectTransform)background.transform);
 
-            var glow = UIKit.AddImage(root, "_imgGlow", new Color32(0x14, 0x54, 0x48, 0xFF));
+            var glow = UIKit.AddImage(root, "_imgGlow", new Color32(0x11, 0x46, 0x38, 0xFF));
             UIKit.Place((RectTransform)glow.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -60f), new Vector2(1040f, 1240f));
+                new Vector2(0f, -20f), new Vector2(1040f, 1400f));
 
-            var tableFelt = UIKit.AddImage(root, "_imgTableFelt", new Color32(0x11, 0x46, 0x3C, 0xFF));
+            var tableFelt = UIKit.AddImage(root, "_imgTableFelt", new Color32(0x0D, 0x3B, 0x2E, 0xFF));
             UIKit.Place((RectTransform)tableFelt.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -80f), new Vector2(980f, 1120f));
+                new Vector2(0f, -30f), new Vector2(1000f, 1320f));
 
-            var tableInner = UIKit.AddImage(tableFelt.transform, "_imgTableInner", new Color32(0x16, 0x56, 0x49, 0xFF));
+            var tableInner = UIKit.AddImage(tableFelt.transform, "_imgTableInner", new Color32(0x0F, 0x42, 0x34, 0xFF));
             UIKit.Place((RectTransform)tableInner.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(900f, 1040f));
+                Vector2.zero, new Vector2(930f, 1240f));
 
-            var roomInfo = UIKit.AddText(root, "_txtRoomInfo", "专家场 · 底分 5000", 30, UIKit.White);
-            UIKit.Place(roomInfo.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -22f), new Vector2(700f, 52f));
+            // ---- 顶部房间条 ----
+            var roomBar = UIKit.AddImage(root, "_imgRoomBar", UIKit.PanelBg);
+            var roomBarRect = (RectTransform)roomBar.transform;
+            roomBarRect.anchorMin = new Vector2(0f, 1f);
+            roomBarRect.anchorMax = new Vector2(1f, 1f);
+            roomBarRect.pivot = new Vector2(0.5f, 1f);
+            roomBarRect.anchoredPosition = Vector2.zero;
+            roomBarRect.sizeDelta = new Vector2(0f, 104f);
 
-            var exit = UIKit.AddButton(root, "_btnExit", "退出", UIKit.Red, 26);
-            UIKit.Place((RectTransform)exit.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -10f), new Vector2(110f, 56f));
+            var roomInfo = UIKit.AddText(roomBar.transform, "_txtRoomInfo", "房间 000000 · 底分 0 · 第 1/1 局",
+                26, UIKit.White, TextAnchor.MiddleLeft);
+            UIKit.Place(roomInfo.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -14f), new Vector2(660f, 48f));
 
+            var pot = UIKit.AddText(roomBar.transform, "_txtPot", "余牌 --", 22, UIKit.Gray, TextAnchor.MiddleLeft);
+            UIKit.Place(pot.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -60f), new Vector2(400f, 34f));
+
+            var rules = UIKit.AddButton(roomBar.transform, "_btnRules", "规则", UIKit.PanelBgLight, 26);
+            UIKit.Place((RectTransform)rules.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-152f, -20f), new Vector2(112f, 64f));
+
+            var exit = UIKit.AddButton(roomBar.transform, "_btnExit", "离开", UIKit.Red, 26);
+            UIKit.Place((RectTransform)exit.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-24f, -20f), new Vector2(112f, 64f));
+
+            // ---- 两个对手座位 ----
             var seat0 = InstantiateSeat(seatPrefab, root, "_trSeat0",
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -80f));
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 720f));
             var seat1 = InstantiateSeat(seatPrefab, root, "_trSeat1",
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -80f));
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -122f));
             var seat2 = InstantiateSeat(seatPrefab, root, "_trSeat2",
-                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, -20f));
-            var seat3 = InstantiateSeat(seatPrefab, root, "_trSeat3",
-                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-10f, 180f));
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -122f));
+            seat0.SetActive(false);
+            foreach (var seat in new[] { seat1, seat2 })
+            {
+                var rect = (RectTransform)seat.transform;
+                rect.sizeDelta = new Vector2(400f, 150f);
+            }
 
-            var pot = UIKit.AddText(root, "_txtPot", "奖池 6000", 40, UIKit.Gold);
-            UIKit.Place(pot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 240f), new Vector2(600f, 64f));
+            var meld0 = CreatePlayArea(root, "_trMeld0",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 448f), new Vector2(700f, 84f));
+            var meld1 = CreatePlayArea(root, "_trMeld1",
+                new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(40f, -280f), new Vector2(380f, 84f));
+            var meld2 = CreatePlayArea(root, "_trMeld2",
+                new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-40f, -280f), new Vector2(380f, 84f));
 
-            var countdown = UIKit.AddText(root, "_txtCountdown", "20", 68, UIKit.Gold);
+            // ---- 三家的牌河 ----
+            var playArea0 = CreatePlayArea(root, "_trPlayArea0",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 540f), new Vector2(720f, 94f));
+            var playArea1 = CreatePlayArea(root, "_trPlayArea1",
+                new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(40f, -380f), new Vector2(380f, 130f));
+            var playArea2 = CreatePlayArea(root, "_trPlayArea2",
+                new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-40f, -380f), new Vector2(380f, 130f));
+
+            // ---- 中间牌局信息 ----
+            var countdown = UIKit.AddText(root, "_txtCountdown", "20", 64, UIKit.Gold);
             UIKit.Place(countdown.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 140f), new Vector2(160f, 110f));
+                new Vector2(0f, 250f), new Vector2(200f, 96f));
 
-            var state = UIKit.AddText(root, "_txtState", "轮到你出牌", 30, UIKit.Green);
+            var state = UIKit.AddText(root, "_txtState", "等待开局...", 30, UIKit.Green);
             UIKit.Place(state.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 60f), new Vector2(700f, 52f));
+                new Vector2(0f, 190f), new Vector2(760f, 50f));
 
-            var score = UIKit.AddText(root, "_txtScore", "头道  0\n中道  0\n尾道  0\n总分  0", 26,
-                UIKit.White, TextAnchor.MiddleRight);
-            UIKit.Place(score.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-10f, -160f), new Vector2(240f, 180f));
+            var lastDiscardLabel = UIKit.AddText(root, "_txtLastDiscard", string.Empty, 22,
+                UIKit.Gray);
+            UIKit.Place(lastDiscardLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 130f), new Vector2(600f, 32f));
+
+            var lastDiscard = UIKit.Create("_trLastDiscard", root);
+            lastDiscard.anchorMin = new Vector2(0.5f, 0.5f);
+            lastDiscard.anchorMax = new Vector2(0.5f, 0.5f);
+            lastDiscard.pivot = new Vector2(0.5f, 0.5f);
+            lastDiscard.anchoredPosition = new Vector2(0f, 55f);
+            lastDiscard.sizeDelta = new Vector2(760f, 140f);
+
+            var exposed = UIKit.AddText(root, "_txtExposed", "翻墙  —", 24, UIKit.Gold);
+            UIKit.Place(exposed.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-250f, -30f), new Vector2(320f, 44f));
+
+            var circle = UIKit.AddText(root, "_txtCircle", "圈牌  —", 24, UIKit.Gold);
+            UIKit.Place(circle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(250f, -30f), new Vector2(320f, 44f));
 
             // 牌堆：发牌动画起点
             var deckRoot = UIKit.Create("_trDeckRoot", root);
             deckRoot.anchorMin = new Vector2(0.5f, 0.5f);
             deckRoot.anchorMax = new Vector2(0.5f, 0.5f);
             deckRoot.pivot = new Vector2(0.5f, 0.5f);
-            deckRoot.anchoredPosition = new Vector2(0f, 350f);
+            deckRoot.anchoredPosition = new Vector2(0f, 390f);
             deckRoot.sizeDelta = new Vector2(120f, 170f);
 
             var deckBack = UIKit.AddImage(deckRoot, "_imgDeck", Color.white);
@@ -355,73 +403,74 @@ namespace ChangPai.EditorTools
             UIKit.Place(deckBack.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(104f, 156f));
 
-            // 出牌区：拖到此处松手出牌
-            var playZone = UIKit.Create("_trPlayZone", root);
-            playZone.anchorMin = new Vector2(0.5f, 0.5f);
-            playZone.anchorMax = new Vector2(0.5f, 0.5f);
-            playZone.pivot = new Vector2(0.5f, 0.5f);
-            playZone.anchoredPosition = new Vector2(0f, 480f);
-            playZone.sizeDelta = new Vector2(720f, 220f);
+            // 出牌线：拖到此处松手出牌
+            var playZone = UIKit.Create("_trPlayLine", root);
+            playZone.anchorMin = new Vector2(0.5f, 0f);
+            playZone.anchorMax = new Vector2(0.5f, 0f);
+            playZone.pivot = new Vector2(0.5f, 0f);
+            playZone.anchoredPosition = new Vector2(0f, 344f);
+            playZone.sizeDelta = new Vector2(1000f, 20f);
 
             var playHint = UIKit.Create("_trPlayHint", playZone);
             UIKit.Stretch(playHint);
-            var hintBg = UIKit.AddImage(playHint, "_imgPlayZone", new Color(1f, 1f, 1f, 0.06f));
+            var hintBg = UIKit.AddImage(playHint, "_imgPlayZone", new Color(0.91f, 0.78f, 0.45f, 0.16f));
             UIKit.Stretch(hintBg.rectTransform);
-            var hintText = UIKit.AddText(playHint, "_txtPlayHint", "拖动到此处出牌", 26,
-                new Color(1f, 1f, 1f, 0.55f));
+            hintBg.raycastTarget = false;
+            var hintText = UIKit.AddText(playHint, "_txtPlayHint", "拖动到此处出牌", 24,
+                new Color(1f, 0.94f, 0.8f, 0.8f));
             UIKit.Place(hintText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 10f), new Vector2(500f, 40f));
+                new Vector2(0f, 6f), new Vector2(500f, 40f));
             playHint.gameObject.SetActive(false);
 
-            // 牌河：每个座位前方各一列，展示该座位已打出的牌
-            var playArea0 = CreatePlayArea(root, "_trPlayArea0",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 260f), new Vector2(300f, 160f));
-            var playArea1 = CreatePlayArea(root, "_trPlayArea1",
-                new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-180f, -240f), new Vector2(260f, 150f));
-            var playArea2 = CreatePlayArea(root, "_trPlayArea2",
-                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(220f, -60f), new Vector2(260f, 150f));
-            var playArea3 = CreatePlayArea(root, "_trPlayArea3",
-                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-220f, 80f), new Vector2(260f, 150f));
+            // ---- 底部自己的信息条 ----
+            var myName = UIKit.AddText(root, "_txtMyName", "游客", 28, UIKit.White, TextAnchor.MiddleLeft);
+            UIKit.Place(myName.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(28f, 298f), new Vector2(380f, 44f));
 
-            // 手牌区域
+            var myHandCount = UIKit.AddText(root, "_txtMyHandCount", "手牌 0 张", 26, UIKit.Gray);
+            UIKit.Place(myHandCount.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 298f), new Vector2(300f, 44f));
+
+            var myScore = UIKit.AddText(root, "_txtMyScore", "累计 0", 28, UIKit.Gold, TextAnchor.MiddleRight);
+            UIKit.Place(myScore.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-28f, 298f), new Vector2(380f, 44f));
+
+            // ---- 手牌区域 ----
             var handRoot = UIKit.Create("_trHandRoot", root);
             handRoot.anchorMin = new Vector2(0.5f, 0f);
             handRoot.anchorMax = new Vector2(0.5f, 0f);
             handRoot.pivot = new Vector2(0.5f, 0f);
-            handRoot.anchoredPosition = new Vector2(0f, 20f);
-            handRoot.sizeDelta = new Vector2(1000f, 230f);
+            handRoot.anchoredPosition = new Vector2(0f, 8f);
+            handRoot.sizeDelta = new Vector2(1040f, 288f);
 
             var handView = handRoot.gameObject.AddComponent<HandView>();
             UIKit.SetRef(handView, "handRoot", handRoot);
             UIKit.SetRef(handView, "cardPrefab", cardPrefab.GetComponent<CardView>());
-            UIKit.SetRef(handView, "playZone", playZone);
+            UIKit.SetRef(handView, "playLine", playZone);
             UIKit.SetRef(handView, "deckAnchor", deckRoot);
             UIKit.SetRef(handView, "playHint", playHint.gameObject);
 
-            var sort = UIKit.AddButton(root, "_btnSort", "理 牌", new Color32(0x2F, 0x8F, 0x6E, 0xFF), 30);
-            UIKit.Place((RectTransform)sort.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 660f), new Vector2(160f, 84f));
+            // ---- 底部操作按钮（一行五个） ----
+            var sort = UIKit.AddButton(root, "_btnSort", "理 牌", new Color32(0x2F, 0x8F, 0x6E, 0xFF), 28);
+            UIKit.Place((RectTransform)sort.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-384f, 360f), new Vector2(176f, 76f));
 
             var play = UIKit.AddButton(root, "_btnPlay", "出 牌", UIKit.Gold, 30);
-            UIKit.Place((RectTransform)play.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 560f), new Vector2(160f, 84f));
+            UIKit.Place((RectTransform)play.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-192f, 360f), new Vector2(176f, 76f));
             play.GetComponentInChildren<Text>().color = new Color32(0x3A, 0x2A, 0x10, 0xFF);
 
             var pass = UIKit.AddButton(root, "_btnPass", "过", UIKit.Green, 30);
-            UIKit.Place((RectTransform)pass.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 460f), new Vector2(160f, 84f));
+            UIKit.Place((RectTransform)pass.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 360f), new Vector2(176f, 76f));
 
-            var hint = UIKit.AddButton(root, "_btnHint", "提示", UIKit.Blue, 30);
-            UIKit.Place((RectTransform)hint.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 360f), new Vector2(160f, 84f));
+            var hint = UIKit.AddButton(root, "_btnHint", "提示", UIKit.Blue, 28);
+            UIKit.Place((RectTransform)hint.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(192f, 360f), new Vector2(176f, 76f));
 
-            var distance = UIKit.AddButton(root, "_btnDistance", "距 离", new Color32(0x8C, 0x6F, 0xDE, 0xFF), 30);
-            UIKit.Place((RectTransform)distance.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 260f), new Vector2(160f, 84f));
+            var distance = UIKit.AddButton(root, "_btnDistance", "距 离", new Color32(0x8C, 0x6F, 0xDE, 0xFF), 28);
+            UIKit.Place((RectTransform)distance.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(384f, 360f), new Vector2(176f, 76f));
 
             // UIManager（牌桌：退出确认 + 玩家距离）
             var uiRoot = UIKit.Create("UI", root);
@@ -434,6 +483,7 @@ namespace ChangPai.EditorTools
             {
                 panels[typeof(ExitRoomPanel)].GetComponent<UIPanel>(),
                 panels[typeof(PlayerDistancePanel)].GetComponent<UIPanel>(),
+                panels[typeof(RulesPanel)].GetComponent<UIPanel>(),
             });
 
             // ---- 牌桌控制器（挂在预制件根节点） ----
@@ -444,7 +494,6 @@ namespace ChangPai.EditorTools
                 seat0.GetComponent<SeatView>(),
                 seat1.GetComponent<SeatView>(),
                 seat2.GetComponent<SeatView>(),
-                seat3.GetComponent<SeatView>(),
             });
             UIKit.SetRef(controller, "handView", handView);
             UIKit.SetRef(controller, "sortButton", sort);
@@ -453,19 +502,29 @@ namespace ChangPai.EditorTools
             UIKit.SetRef(controller, "hintButton", hint);
             UIKit.SetRef(controller, "distanceButton", distance);
             UIKit.SetRef(controller, "exitButton", exit);
+            UIKit.SetRef(controller, "rulesButton", rules);
             UIKit.SetRef(controller, "roomInfoText", roomInfo);
             UIKit.SetRef(controller, "potText", pot);
             UIKit.SetRef(controller, "countdownText", countdown);
-            UIKit.SetRef(controller, "scoreText", score);
             UIKit.SetRef(controller, "stateText", state);
-            UIKit.SetRef(controller, "myNameText", seat0.transform.Find("Name")?.GetComponent<Text>());
-            UIKit.SetRef(controller, "myGoldText", seat0.transform.Find("Gold")?.GetComponent<Text>());
+            UIKit.SetRef(controller, "myNameText", myName);
+            UIKit.SetRef(controller, "myScoreText", myScore);
+            UIKit.SetRef(controller, "myHandCountText", myHandCount);
+            UIKit.SetRef(controller, "exposedText", exposed);
+            UIKit.SetRef(controller, "circleText", circle);
+            UIKit.SetRef(controller, "lastDiscardText", lastDiscardLabel);
+            UIKit.SetRef(controller, "lastDiscardRoot", lastDiscard);
+            UIKit.SetRefArray(controller, "meldRoots", new UnityEngine.Object[]
+            {
+                meld0,
+                meld1,
+                meld2,
+            });
             UIKit.SetRefArray(controller, "playAreaRoots", new UnityEngine.Object[]
             {
                 playArea0,
                 playArea1,
                 playArea2,
-                playArea3,
             });
             UIKit.SetRef(controller, "cardPrefab", cardPrefab.GetComponent<CardView>());
 
@@ -503,6 +562,15 @@ namespace ChangPai.EditorTools
                 { typeof(ExitRoomPanel), exit },
                 { typeof(PlayerDistancePanel), distance },
             };
+
+            string rulesPath = ProjectBootstrapper.PanelFolder + "/Panel_Rules.prefab";
+            var rules = AssetDatabase.LoadAssetAtPath<GameObject>(rulesPath);
+            if (rules == null)
+            {
+                rules = PanelFactory.BuildRules(rulesPath);
+                if (rules == null) rules = AssetDatabase.LoadAssetAtPath<GameObject>(rulesPath);
+            }
+            if (rules != null) panels[typeof(RulesPanel)] = rules;
 
             BuildTableUIPrefab(panels, cardPrefab, seatPrefab);
         }

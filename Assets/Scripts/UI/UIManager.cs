@@ -197,6 +197,7 @@ namespace ChangPai.UI
 
             var instance = Instantiate(prefab, panelRoot);
             instance.name = prefab.name;
+            UiFont.ApplyAll(instance.gameObject);
             ApplyFullScreen(instance.transform as RectTransform);
 
             _cache[panelType] = instance;

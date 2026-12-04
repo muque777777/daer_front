@@ -11,7 +11,7 @@ namespace ChangPai.Net
 {
     /// <summary>
     /// 基于 System.Net.WebSockets.ClientWebSocket 的传输实现（编辑器 / PC / 移动端）。
-    /// 微信小游戏（WebGL）请使用 WxSocketTransport 或在 WX SDK 中桥接。
+    /// 微信小游戏（WebGL）请使用 WxNakamaTransport（Nakama HTTP + wx.connectSocket）。
     /// 注意：回调可能来自线程池，NetworkManager 会统一转入主线程处理。
     /// </summary>
     public sealed class WebSocketTransport : ITransport
@@ -147,7 +147,7 @@ namespace ChangPai.Net
         {
         }
 #else
-        // 微信小游戏 / WebGL 平台占位实现：改用 WxSocketTransport
+        // 微信小游戏 / WebGL 平台占位实现：改用 WxNakamaTransport
         public bool IsConnected => false;
 
         public event Action OnConnected;
@@ -156,7 +156,7 @@ namespace ChangPai.Net
 
         public void Connect(string url)
         {
-            OnClosed?.Invoke("WebGL/小游戏平台不支持 ClientWebSocket，请启用 WxSocketTransport");
+            OnClosed?.Invoke("WebGL/小游戏平台不支持 ClientWebSocket，请使用 WxNakamaTransport");
         }
 
         public void Send(byte[] bytes)

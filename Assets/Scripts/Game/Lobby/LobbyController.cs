@@ -53,18 +53,14 @@ namespace ChangPai.Game
         private Image _marqueeImage;
         /// <summary>控件：_imgMarquee/_txtMarqueeContent（Text），用途：待补充。</summary>
         private Text _marqueeContentText;
-        /// <summary>控件：_btnChallenge（Button），用途：待补充。</summary>
-        private Button _challengeButton;
-        /// <summary>控件：_btnMatch（Button），用途：待补充。</summary>
+        /// <summary>控件：_btnCreateRoom（Button），用途：打开创建房间。</summary>
+        private Button _createRoomButton;
+        /// <summary>控件：_btnJoinRoom（Button），用途：打开加入房间。</summary>
+        private Button _joinRoomButton;
+        /// <summary>控件：_btnMatch（Button），用途：比赛场入口。</summary>
         private Button _matchButton;
-        /// <summary>控件：_btnLocal（Button），用途：待补充。</summary>
-        private Button _localButton;
-        /// <summary>控件：_btnPaoHuZi（Button），用途：待补充。</summary>
-        private Button _paoHuZiButton;
-        /// <summary>控件：_btnThirteen（Button），用途：待补充。</summary>
-        private Button _thirteenButton;
-        /// <summary>控件：_btnQuickStart（Button），用途：待补充。</summary>
-        private Button _quickStartButton;
+        /// <summary>控件：_btnRecord（Button），用途：我的战绩入口。</summary>
+        private Button _recordButton;
         /// <summary>控件：_btnNavBag（Button），用途：待补充。</summary>
         private Button _navBagButton;
         /// <summary>控件：_btnNavShop（Button），用途：待补充。</summary>
@@ -98,12 +94,10 @@ namespace ChangPai.Game
             _bannerText = this.FindComponent<Text>("_imgBanner/_txtBanner");
             _marqueeImage = this.FindComponent<Image>("_imgMarquee");
             _marqueeContentText = this.FindComponent<Text>("_imgMarquee/_txtMarqueeContent");
-            _challengeButton = this.FindComponent<Button>("_btnChallenge");
+            _createRoomButton = this.FindComponent<Button>("_btnCreateRoom");
+            _joinRoomButton = this.FindComponent<Button>("_btnJoinRoom");
             _matchButton = this.FindComponent<Button>("_btnMatch");
-            _localButton = this.FindComponent<Button>("_btnLocal");
-            _paoHuZiButton = this.FindComponent<Button>("_btnPaoHuZi");
-            _thirteenButton = this.FindComponent<Button>("_btnThirteen");
-            _quickStartButton = this.FindComponent<Button>("_btnQuickStart");
+            _recordButton = this.FindComponent<Button>("_btnRecord");
             _navBagButton = this.FindComponent<Button>("_btnNavBag");
             _navShopButton = this.FindComponent<Button>("_btnNavShop");
             _navMailButton = this.FindComponent<Button>("_btnNavMail");
@@ -111,12 +105,10 @@ namespace ChangPai.Game
             _navSettingsButton = this.FindComponent<Button>("_btnNavSettings");
             #endregion
 
-            _quickStartButton.onClick.AddListener(() => LobbyReq.CreateRoom(1200, onError: OnRequestFailed));
-            _paoHuZiButton.onClick.AddListener(() => OpenRoomSelect(0));
-            _thirteenButton.onClick.AddListener(() => OpenRoomSelect(1));
-            _matchButton.onClick.AddListener(() => AppBootstrap.ShowToast("比赛场开发中"));
-            _challengeButton.onClick.AddListener(() => AppBootstrap.ShowToast("闯关夺宝开发中"));
-            _localButton.onClick.AddListener(OpenCreateRoom);
+            _createRoomButton.onClick.AddListener(OpenCreateRoom);
+            _joinRoomButton.onClick.AddListener(OpenJoinRoom);
+            _matchButton.onClick.AddListener(() => AppBootstrap.ShowToast("开发中，尽情期待"));
+            _recordButton.onClick.AddListener(() => AppBootstrap.ShowToast("开发中，尽情期待"));
 
             _firstRechargeButton.onClick.AddListener(() => AppBootstrap.ShowToast("首购好礼开发中"));
             _activityButton.onClick.AddListener(() => AppBootstrap.ShowToast("活动中心开发中"));
@@ -140,6 +132,7 @@ namespace ChangPai.Game
             LobbyManager.RoomUpdated += OnRoomUpdated;
             LobbyManager.GameStarted += OnGameStarted;
             LobbyManager.RoomCreated += OnRoomCreated;
+            LobbyManager.RoomJoined += OnRoomJoined;
             LobbyManager.RequestFailed += OnRequestFailed;
 
             if (NetworkManager.Exists)
@@ -156,6 +149,7 @@ namespace ChangPai.Game
             LobbyManager.RoomUpdated -= OnRoomUpdated;
             LobbyManager.GameStarted -= OnGameStarted;
             LobbyManager.RoomCreated -= OnRoomCreated;
+            LobbyManager.RoomJoined -= OnRoomJoined;
             LobbyManager.RequestFailed -= OnRequestFailed;
             LobbyManager.Dispose();
 
@@ -203,6 +197,11 @@ namespace ChangPai.Game
             SceneFlow.LoadTable();
         }
 
+        private void OnRoomJoined(RoomState room)
+        {
+            SceneFlow.LoadTable();
+        }
+
         private void OnRequestFailed(string message)
         {
             AppBootstrap.ShowToast(message);
@@ -213,9 +212,9 @@ namespace ChangPai.Game
             uiManager.Show<CreateRoomPanel>();
         }
 
-        private void OpenRoomSelect(int modeIndex)
+        private void OpenJoinRoom()
         {
-            uiManager.Show<RoomSelectPanel>(modeIndex);
+            uiManager.Show<JoinRoomPanel>();
         }
 
         private void OpenShop()

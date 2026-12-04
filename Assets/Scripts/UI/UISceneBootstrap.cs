@@ -104,6 +104,7 @@ namespace ChangPai.UI
             _instance = Instantiate(prefab, transform, false);
             _instance.name = prefab.name;
             _instance.transform.localScale = Vector3.one;
+            UiFont.ApplyAll(_instance);
 
             var rect = _instance.transform as RectTransform;
             if (rect != null)

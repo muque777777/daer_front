@@ -114,7 +114,7 @@ namespace ChangPai.Game
             var info = new LobbyInfoResp
             {
                 Player = ProtoMapper.ToPlayer(resp, PlayerData.Info),
-                Notice = "长牌小游戏 Demo：本客户端使用本地模拟服务端，接入真实后端请关闭 Use Mock Server。",
+                Notice = "欢迎来到长牌！",
                 Marquee = "恭喜 玩家*** 在常德跑胡子中级场胡牌 +6000 豆",
                 Version = "1.0.0",
             };

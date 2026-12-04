@@ -27,7 +27,13 @@ namespace ChangPai.EditorTools
             shadow.effectDistance = new Vector2(0f, -5f);
 
             var face = UIKit.Create("Face", root);
-            UIKit.Stretch(face, 10f, 10f, 10f, 10f);
+            UIKit.Stretch(face);
+
+            // 牌面美术：盖满整张牌，无资源时由 Bind 回退到牌框 + 文字
+            var faceImage = UIKit.AddImage(face, "Art", Color.white);
+            UIKit.Stretch(faceImage.rectTransform);
+            faceImage.raycastTarget = true;
+            faceImage.enabled = false;
 
             var corner = UIKit.AddText(face, "Corner", "一", 26, Color.black, TextAnchor.UpperLeft);
             UIKit.Place(corner.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -53,6 +59,7 @@ namespace ChangPai.EditorTools
             UIKit.SetRef(view, "rectTransform", root);
             UIKit.SetRef(view, "background", background);
             UIKit.SetRef(view, "faceRoot", face.gameObject);
+            UIKit.SetRef(view, "faceImage", faceImage);
             UIKit.SetRef(view, "backImage", back);
             UIKit.SetRef(view, "label", label);
             UIKit.SetRef(view, "cornerLabel", corner);

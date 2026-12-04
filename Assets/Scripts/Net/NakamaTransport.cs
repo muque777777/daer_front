@@ -725,7 +725,9 @@ namespace ChangPai.Net
         {
             try
             {
-                string url = _httpBase + "/v2/account/authenticate/device?create=true";
+                string nickname = BuildNakamaUsername(deviceId);
+                string url = _httpBase + "/v2/account/authenticate/device?create=true&username="
+                             + Uri.EscapeDataString(nickname);
                 using (var request = new HttpRequestMessage(HttpMethod.Post, url))
                 {
                     request.Headers.TryAddWithoutValidation("Authorization",
@@ -835,7 +837,21 @@ namespace ChangPai.Net
         private string BuildWsUrl(string token)
         {
             string separator = _wsBase.IndexOf('?') >= 0 ? "&" : "?";
-            return _wsBase + separator + "token=" + Uri.EscapeDataString(token ?? string.Empty);
+            return _wsBase + separator + "token=" + Uri.EscapeDataString(token ?? string.Empty)
+                   + "&format=json&status=true";
+        }
+
+        /// <summary>与 H5 一致：设备账号使用 web_&lt;设备标识前 12 位&gt; 作为 Nakama 用户名。</summary>
+        private static string BuildNakamaUsername(string deviceId)
+        {
+            var builder = new StringBuilder("web_");
+            foreach (char c in deviceId ?? string.Empty)
+            {
+                if (builder.Length >= 16) break;
+                if (char.IsLetterOrDigit(c)) builder.Append(char.ToLowerInvariant(c));
+            }
+            if (builder.Length <= 4) builder.Append("player");
+            return builder.ToString();
         }
 
         private static string ResolveDeviceId()
@@ -853,94 +869,5 @@ namespace ChangPai.Net
             return id;
         }
 
-        // ============================== JSON 结构 ==============================
-
-        [Serializable]
-        private sealed class DeviceAuthRequest
-        {
-            public string id;
-            public bool create;
-        }
-
-        [Serializable]
-        private sealed class NakamaSession
-        {
-            public string token;
-            public string refresh_token;
-            public string user_id;
-            public string username;
-            public bool created;
-        }
-
-        [Serializable]
-        private sealed class JwtPayload
-        {
-            public string uid;
-            public string usn;
-        }
-
-        [Serializable]
-        private sealed class NakamaError
-        {
-            public int code;
-            public string message;
-        }
-
-        [Serializable]
-        private sealed class WsIncoming
-        {
-            public WsMatchData match_data;
-            public NakamaError error;
-        }
-
-        [Serializable]
-        private sealed class WsMatchData
-        {
-            public string match_id;
-            public long op_code;
-            public string data;
-        }
-
-        [Serializable]
-        private sealed class WsMatchJoinEnvelope
-        {
-            public string cid;
-            public WsMatchJoin match_join;
-        }
-
-        [Serializable]
-        private sealed class WsMatchJoin
-        {
-            public string match_id;
-        }
-
-        [Serializable]
-        private sealed class WsMatchLeaveEnvelope
-        {
-            public string cid;
-            public WsMatchLeave match_leave;
-        }
-
-        [Serializable]
-        private sealed class WsMatchLeave
-        {
-            public string match_id;
-        }
-
-        [Serializable]
-        private sealed class WsMatchDataEnvelope
-        {
-            public string cid;
-            public WsMatchDataSend match_data_send;
-        }
-
-        [Serializable]
-        private sealed class WsMatchDataSend
-        {
-            public string match_id;
-            public long op_code;
-            public string data;
-            public bool reliable;
-        }
     }
 }

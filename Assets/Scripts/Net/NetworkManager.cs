@@ -31,13 +31,9 @@ namespace ChangPai.Net
         /// <summary>PC / 编辑器使用的 WebSocket 地址（Nakama 的 /ws 需要携带登录得到的 token）。</summary>
         public const string PcServerUrl = "ws://192.168.0.23:7350/ws";
 
-        /// <summary>微信小游戏使用的裸 TCP 地址，必须是手机能访问的公网 IP/域名 + 端口。</summary>
-        public const string MiniGameServerUrl = "tcp://203.0.113.10:9000";
+        /// <summary>微信小游戏使用的 Nakama 地址：与 PC 一样走 HTTP 认证 + WebSocket。</summary>
+        public const string MiniGameServerUrl = "http://192.168.0.23:7350";
         // ======================================================================
-
-        [Header("连接配置")]
-        [Tooltip("开启后走本地模拟服务端，不连真实服务器；接入自己的服务器时在 GameRoot 的 NetworkManager 上取消勾选。")]
-        [SerializeField] private bool useMockServer = false;
 
         [Header("心跳")]
         [SerializeField] private float heartbeatInterval = 5f;
@@ -55,12 +51,11 @@ namespace ChangPai.Net
 
         public ConnectionState State { get; private set; } = ConnectionState.Disconnected;
         public bool IsConnected => State == ConnectionState.Connected;
-        public bool UseMockServer => useMockServer;
 
         /// <summary>当前平台实际使用的服务器地址。</summary>
         public string ServerUrl => IsMiniGameRuntime ? MiniGameServerUrl : PcServerUrl;
 
-        /// <summary>微信小游戏运行时（真机/开发者工具）走裸 TCP，编辑器与其他平台走 WebSocket。</summary>
+        /// <summary>微信小游戏运行时（真机/开发者工具）走 Nakama HTTP + WS，编辑器与其他平台走 NakamaTransport。</summary>
         private static bool IsMiniGameRuntime
         {
             get
@@ -138,19 +133,28 @@ namespace ChangPai.Net
             if (s_instance == this) s_instance = null;
         }
 
-        /// <summary>按平台选择传输层：微信小游戏走 WX SDK 的 TCPSocket，编辑器/PC 走 Nakama 桥接。</summary>
+        /// <summary>按平台选择传输层：微信小游戏走 Nakama HTTP+WS 实现，编辑器/PC 走 Nakama 桥接。</summary>
         private ITransport CreateTransport()
         {
-            if (useMockServer) return new MockTransport();
 #if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
-            return new WxSocketTransport();
+            return new WxNakamaTransport();
 #else
             return new NakamaTransport();
 #endif
         }
 
         /// <summary>Nakama 需要先做 HTTP 设备认证再连 WebSocket，留出更长的连接时间。</summary>
-        private bool IsNakamaTransport => _transport is NakamaTransport;
+        private bool IsNakamaTransport
+        {
+            get
+            {
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+                return _transport is WxNakamaTransport;
+#else
+                return _transport is NakamaTransport;
+#endif
+            }
+        }
 
         private float ConnectTimeout => IsNakamaTransport ? Mathf.Max(connectTimeout, 20f) : connectTimeout;
 

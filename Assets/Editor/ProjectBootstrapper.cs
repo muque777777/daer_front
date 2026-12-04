@@ -5,9 +5,9 @@ using UnityEngine;
 namespace ChangPai.EditorTools
 {
     /// <summary>
-    /// 一键生成项目框架内容：UI 弹窗预制件、牌/座位预制件、单场景 Main，并写入 Build Settings。
-    /// 菜单：长牌 / 生成全部场景与预制件
-    /// 命令行：Tuanjie.exe -batchmode -quit -projectPath &lt;项目&gt; -executeMethod ChangPai.EditorTools.ProjectBootstrapper.GenerateAll
+    /// 生成项目框架内容：UI 弹窗预制件、牌/座位预制件、单场景 Main，并写入 Build Settings。
+    /// 已移除菜单入口：界面统一由人工手拼或用面板脚本生成器创建，不再一键全量生成。
+    /// 仅保留命令行入口：Tuanjie.exe -batchmode -quit -projectPath &lt;项目&gt; -executeMethod ChangPai.EditorTools.ProjectBootstrapper.GenerateAll
     /// </summary>
     public static class ProjectBootstrapper
     {
@@ -16,7 +16,6 @@ namespace ChangPai.EditorTools
         public const string TablePrefabFolder = "Assets/Prefabs/Table";
         public const string SceneFolder = "Assets/Scenes";
 
-        [MenuItem("长牌/生成全部场景与预制件", false, 1)]
         public static void GenerateAll()
         {
             AssetDatabase.Refresh();
@@ -31,9 +30,19 @@ namespace ChangPai.EditorTools
             var card = PrefabFactory.BuildCard(TablePrefabFolder + "/Card.prefab");
             var seat = PrefabFactory.BuildSeat(TablePrefabFolder + "/Seat.prefab");
 
-            Debug.Log("[生成器] 生成大厅 / 牌桌界面预制件（Resources）...");
+            Debug.Log("[生成器] 生成大厅界面预制件（Resources）...");
             SceneFactory.BuildLobbyUIPrefab(panels);
-            SceneFactory.BuildTableUIPrefab(panels, card, seat);
+
+            // Panel_Table 的控件位置是人工调好的，已存在时不再重建，避免覆盖手动布局。
+            string tablePrefab = LoginPrefabFolder + "/Panel_Table.prefab";
+            if (System.IO.File.Exists(tablePrefab))
+            {
+                Debug.Log("[生成器] 已存在 Panel_Table.prefab，跳过牌桌界面重建（保留手动调整的位置）。");
+            }
+            else
+            {
+                SceneFactory.BuildTableUIPrefab(panels, card, seat);
+            }
 
             Debug.Log("[生成器] 生成单场景 Main...");
             SceneFactory.BuildMain(SceneFolder);

@@ -44,6 +44,9 @@ namespace ChangPai.Game
 
         public bool Selected { get; private set; }
 
+        /// <summary>手牌按槽位宽度缩放时的基础倍率；选中/拖拽放大仍在其基础上叠加。</summary>
+        public float BaseScale { get; set; } = 1f;
+
         public RectTransform Rect =>
             rectTransform != null ? rectTransform : (rectTransform = transform as RectTransform);
 
@@ -77,7 +80,8 @@ namespace ChangPai.Game
             if (card != null && ChangPaiCard.TryFrom(card, out var model))
             {
                 var sprite = LoadFaceSprite(model);
-                bool hasArt = sprite != null;
+                // 预制件没有牌面 Image 时必须回退到牌框+文字，否则整张牌没有任何可见内容
+                bool hasArt = sprite != null && faceImage != null;
 
                 if (faceImage != null)
                 {
@@ -142,7 +146,7 @@ namespace ChangPai.Game
         public void SetScale(float scale)
         {
             _scale = scale;
-            if (Rect != null) Rect.localScale = Vector3.one * scale;
+            if (Rect != null) Rect.localScale = Vector3.one * (scale * BaseScale);
         }
 
         public void SetAlpha(float alpha)
@@ -188,13 +192,13 @@ namespace ChangPai.Game
             if (dragging)
             {
                 _scale = scale;
-                if (Rect != null) Rect.localScale = Vector3.one * _scale;
+                if (Rect != null) Rect.localScale = Vector3.one * (_scale * BaseScale);
                 if (canvasGroup != null) canvasGroup.alpha = 1f;
             }
             else
             {
                 _scale = 1f;
-                if (Rect != null) Rect.localScale = Vector3.one;
+                if (Rect != null) Rect.localScale = Vector3.one * BaseScale;
                 if (canvasGroup != null) canvasGroup.alpha = 1f;
                 if (frameImage != null) frameImage.color = Selected ? FrameSelected : FrameNormal;
             }
@@ -277,7 +281,7 @@ namespace ChangPai.Game
 
             if (!_dragging) Rect.anchoredPosition = _homePosition + SelectionLift;
             Rect.localRotation = Quaternion.Euler(0f, 0f, _homeRotation);
-            Rect.localScale = Vector3.one * _scale;
+            Rect.localScale = Vector3.one * (_scale * BaseScale);
         }
 
         private void StopMove()

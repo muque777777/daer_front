@@ -120,6 +120,7 @@ namespace ChangPai.Game
 
         public void ApplyCards(IList<CardInfo> cards)
         {
+            Debug.Log($"[Hand] ApplyCards count={(cards != null ? cards.Count : -1)} root={(Root != null)} prefab={(cardPrefab != null)} views={_views.Count} active={gameObject.activeInHierarchy}");
             if (Root == null || cardPrefab == null) return;
             if (cards == null) cards = Array.Empty<CardInfo>();
 
@@ -151,7 +152,12 @@ namespace ChangPai.Game
 
             RebuildSlotsFromScratch();
             LayoutAll(true);
-            if (created.Count > 0) StartCoroutine(DealRoutine(created));
+            if (created.Count > 0)
+            {
+                var probe = created[0];
+                Debug.Log($"[Hand] created={created.Count} firstSize={probe.Rect.sizeDelta} baseScale={probe.BaseScale:0.000} pos={probe.Rect.anchoredPosition} rootScale={Root.localScale} rootRect={Root.rect}");
+                StartCoroutine(DealRoutine(created));
+            }
         }
 
         public void SortCards()
@@ -314,6 +320,7 @@ namespace ChangPai.Game
         {
             var view = Instantiate(cardPrefab, Root);
             view.name = $"Card_{info.Id}";
+            view.BaseScale = cardWidth / Mathf.Max(1f, view.Rect.sizeDelta.x);
             view.Bind(info);
             view.DragStarted += OnDragStarted;
             view.Dragging += OnDragging;

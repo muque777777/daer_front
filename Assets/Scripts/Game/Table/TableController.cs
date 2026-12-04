@@ -10,8 +10,8 @@ using LocationService = ChangPai.Core.LocationService;
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 牌桌界面：座位、牌堆、手牌拖拽、理牌、倒计时、出牌与玩家距离弹窗。
-    /// 请求通过 TableManager 发送，回包与推送由 TableManager 处理后以事件通知本界面。
+    /// 牌桌界面：按 H5 牌桌布局展示房间条、对手卡、中间牌局信息和底部自己的手牌区。
+    /// 手牌拖拽/理牌沿用 HandView，所有行牌请求仍由 TableManager 发送。
     /// </summary>
     public class TableController : MonoBehaviour
     {
@@ -20,6 +20,8 @@ namespace ChangPai.Game
         [SerializeField] private HandView handView;
         [SerializeField] private SeatView[] seatViews = new SeatView[3];
         [SerializeField] private RectTransform[] playAreaRoots = new RectTransform[3];
+        [SerializeField] private RectTransform[] meldRoots = new RectTransform[3];
+        [SerializeField] private RectTransform lastDiscardRoot;
         [SerializeField] private CardView cardPrefab;
 
         [Header("按钮")]
@@ -29,6 +31,7 @@ namespace ChangPai.Game
         [SerializeField] private Button sortButton;
         [SerializeField] private Button distanceButton;
         [SerializeField] private Button exitButton;
+        [SerializeField] private Button rulesButton;
 
         [Header("准备")]
         [Tooltip("可选；预制件未配置时会在运行时自动创建")]
@@ -39,10 +42,12 @@ namespace ChangPai.Game
         [SerializeField] private Text roomInfoText;
         [SerializeField] private Text potText;
         [SerializeField] private Text countdownText;
-        [SerializeField] private Text scoreText;
         [SerializeField] private Text stateText;
-        [SerializeField] private Text myNameText;
-        [SerializeField] private Text myGoldText;
+        [SerializeField] private Text myScoreText;
+        [SerializeField] private Text myHandCountText;
+        [SerializeField] private Text exposedText;
+        [SerializeField] private Text circleText;
+        [SerializeField] private Text lastDiscardText;
 
         private float _countdownSeconds;
         private bool _gameStarted;
@@ -55,6 +60,7 @@ namespace ChangPai.Game
             if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
             if (sortButton != null) sortButton.onClick.AddListener(OnSortClicked);
             if (distanceButton != null) distanceButton.onClick.AddListener(OnDistanceClicked);
+            if (rulesButton != null) rulesButton.onClick.AddListener(OnRulesClicked);
 
             EnsureReadyButton();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
@@ -76,7 +82,7 @@ namespace ChangPai.Game
                 TableManager.SetRoom(room);
                 RequestRoomSync(room);
             }
-            // 没有房间数据时保持空牌桌，等待服务端推送；不再本地模拟牌局
+            // 没有房间数据时保持空牌桌，等待服务端推送
         }
 
         protected virtual void OnDestroy()
@@ -113,18 +119,21 @@ namespace ChangPai.Game
 
         private void RenderRoomInternal(RoomState room)
         {
+            Debug.Log($"[Table] render state={room.State} gameStarted={_gameStarted} phase={room.Phase} hand={room.MyCards.Count} seats={room.Seats.Count} handView={(handView != null)}");
             // 行牌阶段必须已收到 GameStartEvent；等待/局间则重置，下一局重新等待服务器推送
             if (room.State != 2) _gameStarted = false;
 
             // 只有行牌阶段才倒计时；等待准备/局间不显示读秒
             _countdownSeconds = room.State == 2 ? room.CountdownMs / 1000f : 0f;
-            if (countdownText != null && _countdownSeconds <= 0f)
-                countdownText.text = string.Empty;
+            if (countdownText != null)
+                countdownText.text = _countdownSeconds > 0f
+                    ? Mathf.CeilToInt(_countdownSeconds).ToString()
+                    : string.Empty;
 
             if (roomInfoText != null)
-                roomInfoText.text = $"房间 {room.RoomId}   {room.BaseScore} 豆/分   第 {room.RoundIndex}/{room.TotalRounds} 局";
+                roomInfoText.text = $"房间 {room.RoomId} · 底分 {room.BaseScore} · 第 {room.RoundIndex}/{room.TotalRounds} 局";
             if (potText != null)
-                potText.text = $"奖池 {NumberFormat.Compact(room.Pot)}";
+                potText.text = room.WallRemain > 0 ? $"余牌 {room.WallRemain}" : string.Empty;
 
             for (int i = 0; i < seatViews.Length; i++)
             {
@@ -142,24 +151,47 @@ namespace ChangPai.Game
                 else seatViews[i].SetEmpty();
             }
 
-            RefreshProfileText();
+            RefreshProfileText(room);
 
             if (handView != null) handView.ApplyCards(room.MyCards);
 
-            if (scoreText != null)
-                scoreText.text = "头道  0\n中道  0\n尾道  0\n总分  0";
-
             if (stateText != null)
-            {
-                if (room.State == 1) stateText.text = "等待玩家准备";
-                else if (room.State == 3) stateText.text = "本局结束，等待准备下一局";
-                else if (!_gameStarted) stateText.text = "等待开局...";
-                else stateText.text = room.CurrentSeat == 0 ? "轮到你出牌" : "等待其他玩家出牌";
-            }
+                stateText.text = BuildStateText(room);
+
+            if (exposedText != null)
+                exposedText.text = room.ExposedCard != null ? $"翻墙  {CardText(room.ExposedCard)}" : "翻墙  —";
+            if (circleText != null)
+                circleText.text = room.CircleCard != null ? $"圈牌  {CardText(room.CircleCard)}" : "圈牌  —";
 
             RefreshReadyButton(room);
 
             RenderPlayAreas(room);
+            RenderMelds(room);
+            RenderLastDiscard(room);
+        }
+
+        private string BuildStateText(RoomState room)
+        {
+            if (room.State == 1) return "等待玩家准备";
+            if (room.State == 3) return "本局结束，等待准备下一局";
+            if (!_gameStarted) return "等待开局...";
+
+            string phase = room.Phase;
+            if (phase == "claiming") return "等待回应";
+            if (phase == "finished") return "本局结束";
+
+            return room.CurrentSeat == FindSelfSeat(room) ? "轮到你出牌" : "等待其他玩家出牌";
+        }
+
+        private static int FindSelfSeat(RoomState room)
+        {
+            long myId = PlayerData.Info != null ? PlayerData.Info.PlayerId : 0;
+            if (myId != 0)
+            {
+                var self = room.Seats.Find(s => s.PlayerId == myId);
+                if (self != null) return self.Seat;
+            }
+            return 0;
         }
 
         /// <summary>收到服务器推送的 GameStartEvent 后，才进入本局行牌阶段。</summary>
@@ -176,32 +208,19 @@ namespace ChangPai.Game
         {
             if (room == null || cardPrefab == null) return;
 
-            // 先清空 3 个 PlayArea 容器里已有的牌（保留背景图层）
-            for (int i = 0; i < playAreaRoots.Length; i++)
-            {
-                if (playAreaRoots[i] == null) continue;
-                for (int j = playAreaRoots[i].childCount - 1; j >= 0; j--)
-                {
-                    var child = playAreaRoots[i].GetChild(j);
-                    if (child == null) continue;
-                    if (child.GetComponent<CardView>() == null) continue;
-                    Destroy(child.gameObject);
-                }
-            }
+            ClearCards(playAreaRoots);
 
-            // 按座位分组
-            var bySeat = new List<int>[3];
-            for (int i = 0; i < 3; i++) bySeat[i] = new List<int>();
+            var bySeat = new List<int>[playAreaRoots.Length];
+            for (int i = 0; i < bySeat.Length; i++) bySeat[i] = new List<int>();
 
             foreach (var cardId in room.TableCards)
             {
                 if (cardId <= 0) continue;
-                if (room.GetPlayedSeatMap().TryGetValue(cardId, out int seat) && seat >= 0 && seat < 3)
+                if (room.GetPlayedSeatMap().TryGetValue(cardId, out int seat) && seat >= 0 && seat < bySeat.Length)
                     bySeat[seat].Add(cardId);
             }
 
-            // 每个座位横向排列
-            for (int seat = 0; seat < 3; seat++)
+            for (int seat = 0; seat < playAreaRoots.Length; seat++)
             {
                 var root = playAreaRoots[seat];
                 if (root == null) continue;
@@ -221,14 +240,7 @@ namespace ChangPai.Game
                     var clone = Instantiate(cardPrefab, root);
                     clone.name = $"PlayedCard_{info.Id}";
                     clone.Bind(info);
-
-                    // 牌河的牌不可拖拽/点击，禁用交互
-                    var col = clone.GetComponent<CanvasGroup>();
-                    if (col != null)
-                    {
-                        col.blocksRaycasts = false;
-                        col.interactable = false;
-                    }
+                    DisableInteraction(clone);
 
                     var rect = clone.Rect;
                     rect.pivot = new Vector2(0.5f, 0.5f);
@@ -239,13 +251,139 @@ namespace ChangPai.Game
             }
         }
 
-        private void RefreshProfileText()
+        /// <summary>渲染每个座位已亮出的副露，缩小的牌面横向排列。</summary>
+        private void RenderMelds(RoomState room)
+        {
+            if (room == null || cardPrefab == null) return;
+            ClearCards(meldRoots);
+
+            for (int seat = 0; seat < meldRoots.Length; seat++)
+            {
+                var root = meldRoots[seat];
+                if (root == null) continue;
+
+                var seatInfo = room.Seats.Find(s => s.Seat == seat);
+                if (seatInfo == null || seatInfo.Melds.Count == 0) continue;
+
+                var cards = new List<CardInfo>();
+                foreach (var meld in seatInfo.Melds)
+                    cards.AddRange(meld.Cards);
+                if (cards.Count == 0) continue;
+
+                float containerWidth = root.rect.width > 10f ? root.rect.width : 380f;
+                float spacing = cards.Count <= 1
+                    ? 0f
+                    : Mathf.Min(50f, (containerWidth - 46f) / (cards.Count - 1f));
+                float totalWidth = (cards.Count - 1) * spacing;
+                float startX = -totalWidth * 0.5f;
+
+                for (int i = 0; i < cards.Count; i++)
+                {
+                    var clone = Instantiate(cardPrefab, root);
+                    clone.name = $"MeldCard_{seat}_{i}";
+                    clone.Bind(cards[i]);
+                    DisableInteraction(clone);
+
+                    var rect = clone.Rect;
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    rect.anchorMin = new Vector2(0.5f, 0.5f);
+                    rect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rect.anchoredPosition = new Vector2(startX + i * spacing, 0f);
+                    rect.localScale = Vector3.one * 0.36f;
+                }
+            }
+        }
+
+        /// <summary>渲染中间最后出牌/翻牌。</summary>
+        private void RenderLastDiscard(RoomState room)
+        {
+            if (room == null || cardPrefab == null || lastDiscardRoot == null) return;
+
+            for (int i = lastDiscardRoot.childCount - 1; i >= 0; i--)
+            {
+                var child = lastDiscardRoot.GetChild(i);
+                if (child.GetComponent<CardView>() != null) Destroy(child.gameObject);
+            }
+
+            var cards = room.LastDiscard;
+            if (lastDiscardText != null)
+            {
+                if (cards == null || cards.Count == 0)
+                {
+                    lastDiscardText.text = string.Empty;
+                }
+                else
+                {
+                    var player = room.Seats.Find(s => s.Seat == room.LastDiscardSeat);
+                    lastDiscardText.text = player != null
+                        ? $"最后出牌 · {player.Nickname}"
+                        : "最后出牌";
+                }
+            }
+            if (cards == null || cards.Count == 0) return;
+
+            const float spacing = 74f;
+            float totalWidth = (cards.Count - 1) * spacing;
+            float startX = -totalWidth * 0.5f;
+
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] == null) continue;
+                var clone = Instantiate(cardPrefab, lastDiscardRoot);
+                clone.name = $"LastDiscard_{i}";
+                clone.Bind(cards[i]);
+                DisableInteraction(clone);
+
+                var rect = clone.Rect;
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = new Vector2(startX + i * spacing, 0f);
+                rect.localScale = Vector3.one * 0.55f;
+            }
+        }
+
+        private static void ClearCards(RectTransform[] roots)
+        {
+            if (roots == null) return;
+            for (int i = 0; i < roots.Length; i++)
+            {
+                var root = roots[i];
+                if (root == null) continue;
+                for (int j = root.childCount - 1; j >= 0; j--)
+                {
+                    var child = root.GetChild(j);
+                    if (child.GetComponent<CardView>() == null) continue;
+                    Destroy(child.gameObject);
+                }
+            }
+        }
+
+        private static void DisableInteraction(CardView view)
+        {
+            var group = view.GetComponent<CanvasGroup>();
+            if (group != null)
+            {
+                group.blocksRaycasts = false;
+                group.interactable = false;
+            }
+        }
+
+        private static string CardText(CardInfo card)
+        {
+            return ChangPaiCard.TryFrom(card, out var model) ? model.Text : "?";
+        }
+
+        private void RefreshProfileText(RoomState room)
         {
             var info = PlayerData.Info;
-            if (myNameText != null)
-                myNameText.text = info != null ? info.Nickname : "游客";
-            if (myGoldText != null)
-                myGoldText.text = info != null ? $"金币 {NumberFormat.Compact(info.Gold)}" : "金币 0";
+            int selfSeat = FindSelfSeat(room);
+            var seat = room.Seats.Find(s => s.Seat == selfSeat);
+
+            if (myScoreText != null)
+                myScoreText.text = seat != null ? $"累计 {seat.Score:+#;-#;0}" : "累计 0";
+            if (myHandCountText != null)
+                myHandCountText.text = $"手牌 {(seat != null && seat.CardCount > 0 ? seat.CardCount : room.MyCards.Count)} 张";
         }
 
         // ============================== 准备 ==============================
@@ -258,14 +396,17 @@ namespace ChangPai.Game
             var go = new GameObject("_btnReady", typeof(RectTransform), typeof(Image));
             var rect = (RectTransform)go.transform;
             rect.SetParent(transform, false);
+            // 排到 UI 弹窗层之前，避免准备按钮盖在规则/退出等弹窗上面
+            var uiRoot = transform.Find("UI");
+            if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, -40f);
-            rect.sizeDelta = new Vector2(300f, 110f);
+            rect.anchoredPosition = new Vector2(0f, -180f);
+            rect.sizeDelta = new Vector2(320f, 110f);
 
             var image = go.GetComponent<Image>();
-            image.color = new Color32(0xF2, 0xC1, 0x4C, 0xFF);
+            image.color = new Color32(0xDE, 0xBE, 0x69, 0xFF);
             image.raycastTarget = true;
 
             readyButton = go.AddComponent<Button>();
@@ -351,7 +492,7 @@ namespace ChangPai.Game
             AppBootstrap.ShowToast("请拖拽牌过线出牌");
         }
 
-        /// <summary>手牌拖到出牌区松手后出牌（支持多张一起拖）。</summary>
+        /// <summary>手牌拖到出牌区松手后出牌。</summary>
         private void OnCardDraggedToPlay(List<CardInfo> cards)
         {
             if (cards == null || cards.Count == 0) return;
@@ -387,7 +528,14 @@ namespace ChangPai.Game
 
         private void OnHintClicked()
         {
-            AppBootstrap.ShowToast("提示功能开发中");
+            AppBootstrap.ShowToast("开发中，尽情期待");
+        }
+
+        private void OnRulesClicked()
+        {
+            if (uiManager == null) return;
+            var room = TableManager.Room;
+            uiManager.Show<RulesPanel>(room != null ? room.RulesText : null);
         }
 
         /// <summary>点击「距离」：用房内下发的经纬度本地计算并弹出距离示意图。</summary>

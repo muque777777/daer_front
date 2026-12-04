@@ -48,6 +48,35 @@ namespace ChangPai.Net
 
         private static int NextCardId() => ++s_nextCardId;
 
+        private static CardInfo ToDomainCard(Daer.Api.Card card)
+        {
+            if (card == null) return null;
+            return new CardInfo { Id = NextCardId(), Rank = card.Rank, Suit = SuitToDomain(card.Suit) };
+        }
+
+        /// <summary>规则摘要，供牌桌规则弹窗展示。</summary>
+        public static string BuildRulesText(Daer.Api.GameRuleConfig rules)
+        {
+            if (rules == null) return "默认规则";
+
+            string baseMode = rules.BaseMode == Daer.Api.BaseMode.Plain ? "不加底" : "加底";
+            string qiaLuan;
+            switch (rules.QiaLuanMode)
+            {
+                case Daer.Api.QiaLuanMode.QiaLuan56: qiaLuan = "恰5/乱6"; break;
+                case Daer.Api.QiaLuanMode.QiaLuan88: qiaLuan = "恰8/乱8"; break;
+                case Daer.Api.QiaLuanMode.QiaLuan810: qiaLuan = "恰8/乱10"; break;
+                default: qiaLuan = "恰2/乱2"; break;
+            }
+
+            var text = $"{baseMode} {rules.BaseScore} · 封顶 {rules.ScoreCap} · {qiaLuan}";
+            if (rules.SelfDrawDouble) text += " · 自摸翻倍";
+            if (rules.DiscardPayAll) text += " · 放炮包赔";
+            if (rules.SpecialPlays != null && rules.SpecialPlays.Count > 0)
+                text += $" · 特殊玩法 {rules.SpecialPlays.Count} 项";
+            return text;
+        }
+
         /// <summary>把牌面映射成标准 80 张牌里的一个确定性 Id，供牌河按 Id 取牌面。</summary>
         public static int FaceDeckId(int rank, int suit, int copy)
         {
@@ -119,8 +148,14 @@ namespace ChangPai.Net
             target.State = StatusToState(src.Status);
             if (target.CountdownMs <= 0) target.CountdownMs = 20000;
             if (target.Pot <= 0) target.Pot = (long)src.BaseScore * 5;
+            target.RulesText = BuildRulesText(src.Rules);
 
             ApplyPlayers(src.Players, target);
+            for (int i = 0; i < src.TotalDeltas.Count && i < target.Seats.Count; i++)
+            {
+                var seat = target.Seats.Find(s => s.Seat == i);
+                if (seat != null) seat.Score = src.TotalDeltas[i];
+            }
             return target;
         }
 
@@ -136,6 +171,7 @@ namespace ChangPai.Net
             target.State = StatusToState(src.Status);
             if (target.CountdownMs <= 0) target.CountdownMs = 20000;
             if (target.Pot <= 0) target.Pot = (long)target.BaseScore * 5;
+            target.RulesText = BuildRulesText(src.Rules);
 
             return target;
         }
@@ -152,8 +188,14 @@ namespace ChangPai.Net
             target.State = 2;
             if (target.CountdownMs <= 0) target.CountdownMs = 20000;
             if (target.Pot <= 0) target.Pot = (long)src.BaseScore * 5;
+            target.RulesText = BuildRulesText(src.Rules);
 
             ApplyPlayers(src.Players, target);
+            for (int i = 0; i < src.TotalDeltas.Count && i < target.Seats.Count; i++)
+            {
+                var seat = target.Seats.Find(s => s.Seat == i);
+                if (seat != null) seat.Score = src.TotalDeltas[i];
+            }
             return target;
         }
 
@@ -191,9 +233,24 @@ namespace ChangPai.Net
             target.RoomId = ParseRoomId(src.RoomId);
             target.CurrentSeat = src.CurrentSeat;
             target.State = src.Phase == "finished" ? 3 : 2;
+            target.Phase = src.Phase;
+            target.WallRemain = src.WallRemain;
+            target.DealerSeat = src.DealerSeat;
+            target.LastDiscardSeat = src.LastDiscardSeat;
+            target.LastCardIsDraw = src.LastCardIsDraw;
             target.CountdownMs = src.ClaimDeadlineMs > 0
                 ? Math.Max(0, (int)(src.ClaimDeadlineMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
                 : 20000;
+
+            target.LastDiscard.Clear();
+            foreach (var card in src.LastDiscard)
+            {
+                var info = ToDomainCard(card);
+                if (info != null) target.LastDiscard.Add(info);
+            }
+
+            target.ExposedCard = ToDomainCard(src.ExposedWallCard);
+            target.CircleCard = ToDomainCard(src.CircleCard);
 
             foreach (var player in src.Players)
             {
@@ -204,6 +261,21 @@ namespace ChangPai.Net
                     target.Seats.Add(seat);
                 }
                 seat.CardCount = player.HandCount;
+                seat.IsDealer = player.IsDealer;
+                seat.Out = player.Out;
+                seat.ZhaoCount = player.ZhaoCount;
+
+                seat.Melds.Clear();
+                foreach (var meld in player.Melds)
+                {
+                    var info = new MeldInfo { Kind = (int)meld.Kind };
+                    foreach (var card in meld.Cards)
+                    {
+                        var cardInfo = ToDomainCard(card);
+                        if (cardInfo != null) info.Cards.Add(cardInfo);
+                    }
+                    if (info.Cards.Count > 0) seat.Melds.Add(info);
+                }
             }
 
             ApplyHand(src.SelfHand, target);

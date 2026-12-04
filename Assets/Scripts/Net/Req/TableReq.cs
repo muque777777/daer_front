@@ -11,6 +11,18 @@ namespace ChangPai.Net
     /// </summary>
     public static class TableReq
     {
+        /// <summary>准备 / 取消准备。</summary>
+        public static void Ready(bool ready, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.ReadyReq, new Api.ReadyRequest { Ready = ready });
+        }
+
         /// <summary>出牌。</summary>
         public static void PlayCards(RoomState room, IList<int> cardIds, Action<string> onError = null)
         {

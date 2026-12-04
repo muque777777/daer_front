@@ -30,6 +30,11 @@ namespace ChangPai.Game
         [SerializeField] private Button distanceButton;
         [SerializeField] private Button exitButton;
 
+        [Header("准备")]
+        [Tooltip("可选；预制件未配置时会在运行时自动创建")]
+        [SerializeField] private Button readyButton;
+        private Text _readyButtonText;
+
         [Header("文本")]
         [SerializeField] private Text roomInfoText;
         [SerializeField] private Text potText;
@@ -39,8 +44,8 @@ namespace ChangPai.Game
         [SerializeField] private Text myNameText;
         [SerializeField] private Text myGoldText;
 
-        private RoomState _demoRoom;
         private float _countdownSeconds;
+        private bool _gameStarted;
 
         protected virtual void Awake()
         {
@@ -50,22 +55,28 @@ namespace ChangPai.Game
             if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
             if (sortButton != null) sortButton.onClick.AddListener(OnSortClicked);
             if (distanceButton != null) distanceButton.onClick.AddListener(OnDistanceClicked);
+
+            EnsureReadyButton();
+            if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
         }
 
         protected virtual void Start()
         {
             TableManager.Init();
             TableManager.RoomUpdated += RenderRoom;
+            TableManager.GameStarted += OnGameStarted;
             TableManager.ActionFailed += OnActionFailed;
             TableManager.LeftRoom += BackToLobby;
 
             if (handView != null) handView.PlayRequested += OnCardDraggedToPlay;
 
             var room = PlayerData.PendingRoom;
-            if (room != null && room.Seats.Count > 0)
+            if (room != null)
+            {
                 TableManager.SetRoom(room);
-            else
-                RenderDemoRoom();
+                RequestRoomSync(room);
+            }
+            // 没有房间数据时保持空牌桌，等待服务端推送；不再本地模拟牌局
         }
 
         protected virtual void OnDestroy()
@@ -73,6 +84,7 @@ namespace ChangPai.Game
             if (handView != null) handView.PlayRequested -= OnCardDraggedToPlay;
 
             TableManager.RoomUpdated -= RenderRoom;
+            TableManager.GameStarted -= OnGameStarted;
             TableManager.ActionFailed -= OnActionFailed;
             TableManager.LeftRoom -= BackToLobby;
             TableManager.Dispose();
@@ -96,19 +108,18 @@ namespace ChangPai.Game
 
         private void RenderRoom(RoomState room)
         {
-            _demoRoom = null;
-            RenderRoomInternal(room);
-        }
-
-        private void RenderDemoRoom(RoomState room)
-        {
-            _demoRoom = room;
             RenderRoomInternal(room);
         }
 
         private void RenderRoomInternal(RoomState room)
         {
-            _countdownSeconds = room.CountdownMs / 1000f;
+            // 行牌阶段必须已收到 GameStartEvent；等待/局间则重置，下一局重新等待服务器推送
+            if (room.State != 2) _gameStarted = false;
+
+            // 只有行牌阶段才倒计时；等待准备/局间不显示读秒
+            _countdownSeconds = room.State == 2 ? room.CountdownMs / 1000f : 0f;
+            if (countdownText != null && _countdownSeconds <= 0f)
+                countdownText.text = string.Empty;
 
             if (roomInfoText != null)
                 roomInfoText.text = $"房间 {room.RoomId}   {room.BaseScore} 豆/分   第 {room.RoundIndex}/{room.TotalRounds} 局";
@@ -139,11 +150,22 @@ namespace ChangPai.Game
                 scoreText.text = "头道  0\n中道  0\n尾道  0\n总分  0";
 
             if (stateText != null)
-                stateText.text = room.State == 3
-                    ? "本局结算中..."
-                    : (room.CurrentSeat == 0 ? "轮到你出牌" : "等待其他玩家出牌");
+            {
+                if (room.State == 1) stateText.text = "等待玩家准备";
+                else if (room.State == 3) stateText.text = "本局结束，等待准备下一局";
+                else if (!_gameStarted) stateText.text = "等待开局...";
+                else stateText.text = room.CurrentSeat == 0 ? "轮到你出牌" : "等待其他玩家出牌";
+            }
+
+            RefreshReadyButton(room);
 
             RenderPlayAreas(room);
+        }
+
+        /// <summary>收到服务器推送的 GameStartEvent 后，才进入本局行牌阶段。</summary>
+        private void OnGameStarted(RoomState room)
+        {
+            _gameStarted = true;
         }
 
         private const float PlayAreaCardWidth = 128f;
@@ -226,57 +248,92 @@ namespace ChangPai.Game
                 myGoldText.text = info != null ? $"金币 {NumberFormat.Compact(info.Gold)}" : "金币 0";
         }
 
-        private void RenderDemoRoom()
+        // ============================== 准备 ==============================
+
+        /// <summary>预制件没有准备按钮时，运行时创建一个（等待开局阶段显示）。</summary>
+        private void EnsureReadyButton()
         {
-            var room = new RoomState
-            {
-                RoomId = 10086,
-                BaseScore = 1200,
-                RoundIndex = 1,
-                TotalRounds = 8,
-                State = 2,
-                CurrentSeat = 0,
-                CountdownMs = 20000,
-                Pot = 6000,
-            };
+            if (readyButton != null) return;
 
-            var me = PlayerData.Info;
-            room.Seats.Add(new SeatInfo
-            {
-                Seat = 0,
-                PlayerId = me?.PlayerId ?? 23868232,
-                Nickname = me?.Nickname ?? "游客23868232",
-                Gold = me?.Gold ?? 11100,
-                Ready = true,
-                Online = true,
-                CardCount = 13,
-                Latitude = LocationService.DemoLatitude,
-                Longitude = LocationService.DemoLongitude,
-            });
+            var go = new GameObject("_btnReady", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, -40f);
+            rect.sizeDelta = new Vector2(300f, 110f);
 
-            string[] botNames = { "牌友甲", "牌友乙" };
-            for (int i = 0; i < 2; i++)
+            var image = go.GetComponent<Image>();
+            image.color = new Color32(0xF2, 0xC1, 0x4C, 0xFF);
+            image.raycastTarget = true;
+
+            readyButton = go.AddComponent<Button>();
+            readyButton.targetGraphic = image;
+            readyButton.transition = Selectable.Transition.ColorTint;
+
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            var textRect = (RectTransform)textGo.transform;
+            textRect.SetParent(rect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+
+            _readyButtonText = textGo.GetComponent<Text>();
+            _readyButtonText.font = UiFont.Default;
+            _readyButtonText.text = "准备";
+            _readyButtonText.fontSize = 40;
+            _readyButtonText.fontStyle = FontStyle.Bold;
+            _readyButtonText.color = new Color32(0x3A, 0x2E, 0x10, 0xFF);
+            _readyButtonText.alignment = TextAnchor.MiddleCenter;
+            _readyButtonText.raycastTarget = false;
+
+            go.SetActive(false);
+        }
+
+        private void RefreshReadyButton(RoomState room)
+        {
+            if (readyButton == null) return;
+
+            // 等待开局 / 局间等待准备时显示；行牌中隐藏
+            bool show = room != null && (room.State == 1 || room.State == 3);
+            readyButton.gameObject.SetActive(show);
+            if (!show) return;
+
+            bool ready = IsSelfReady(room);
+            readyButton.interactable = !ready;
+            if (_readyButtonText != null) _readyButtonText.text = ready ? "已准备" : "准备";
+        }
+
+        private static bool IsSelfReady(RoomState room)
+        {
+            long myId = PlayerData.Info != null ? PlayerData.Info.PlayerId : 0;
+
+            SeatInfo seat = myId != 0 ? room.Seats.Find(s => s.PlayerId == myId) : null;
+            if (seat == null) seat = room.Seats.Find(s => s.Seat == 0);
+            return seat != null && seat.Ready;
+        }
+
+        private void OnReadyClicked()
+        {
+            if (!GameNet.IsConnected)
             {
-                room.Seats.Add(new SeatInfo
-                {
-                    Seat = i + 1,
-                    PlayerId = 900000 + i,
-                    Nickname = botNames[i],
-                    Gold = 19800 + i * 30000,
-                    Ready = true,
-                    Online = true,
-                    CardCount = 13,
-                    Latitude = LocationService.DemoLatitude + 0.45d,
-                    Longitude = LocationService.DemoLongitude + (i == 1 ? 0.0001d : 0d),
-                });
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
             }
 
-            var deck = ChangPaiCard.CreateDeck();
-            ChangPaiCard.Shuffle(deck, new System.Random(20261201));
-            for (int i = 0; i < 13 && i < deck.Count; i++)
-                room.MyCards.Add(deck[i]);
+            if (readyButton != null) readyButton.interactable = false;
+            if (_readyButtonText != null) _readyButtonText.text = "已准备";
+            TableReq.Ready(true, OnActionFailed);
+        }
 
-            RenderDemoRoom(room);
+        /// <summary>进入牌桌后同步一次房间信息；玩家列表由随后的 RoomState 推送刷新。</summary>
+        private void RequestRoomSync(RoomState room)
+        {
+            if (room == null || room.RoomId <= 0 || !GameNet.IsConnected) return;
+            if (room.State == 2) return; // 行牌中由服务端推送恢复，不重复加入
+            LobbyReq.JoinRoom(room.RoomId.ToString());
         }
 
         // ============================== 交互 ==============================
@@ -307,55 +364,20 @@ namespace ChangPai.Game
         {
             if (ids == null || ids.Count == 0) return;
 
-            if (GameNet.IsConnected && TableManager.Room != null)
+            if (!GameNet.IsConnected || TableManager.Room == null)
             {
-                TableReq.PlayCards(TableManager.Room, ids, OnActionFailed);
+                AppBootstrap.ShowToast("未连接服务器");
                 return;
             }
 
-            if (_demoRoom != null)
-            {
-                RemoveDemoCards(ids);
-                RenderDemoRoom(_demoRoom);
-                return;
-            }
-
-            AppBootstrap.ShowToast("演示模式：未连接服务器");
-        }
-
-        private void RemoveDemoCards(IList<int> ids)
-        {
-            if (_demoRoom == null) return;
-
-            // 从手牌移除的同时，追加到桌面已出牌并登记归属（自己的座位 0）。
-            for (int i = _demoRoom.MyCards.Count - 1; i >= 0; i--)
-            {
-                if (!Contains(ids, _demoRoom.MyCards[i].Id)) continue;
-                _demoRoom.MyCards.RemoveAt(i);
-            }
-
-            for (int i = 0; i < ids.Count; i++)
-            {
-                if (ids[i] > 0) _demoRoom.TableCards.Add(ids[i]);
-            }
-
-            _demoRoom.AppendPlayed(0, ids);
-        }
-
-        private static bool Contains(IList<int> ids, int id)
-        {
-            for (int i = 0; i < ids.Count; i++)
-            {
-                if (ids[i] == id) return true;
-            }
-            return false;
+            TableReq.PlayCards(TableManager.Room, ids, OnActionFailed);
         }
 
         private void OnPassClicked()
         {
             if (!GameNet.IsConnected)
             {
-                AppBootstrap.ShowToast("演示模式：未连接服务器");
+                AppBootstrap.ShowToast("未连接服务器");
                 return;
             }
 
@@ -373,7 +395,7 @@ namespace ChangPai.Game
         {
             if (uiManager == null) return;
 
-            var room = TableManager.Room ?? _demoRoom;
+            var room = TableManager.Room;
             if (room == null || room.Seats.Count == 0)
             {
                 AppBootstrap.ShowToast("暂无玩家位置信息");

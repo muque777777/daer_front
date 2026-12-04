@@ -28,8 +28,8 @@ namespace ChangPai.Net
     public sealed class NetworkManager : MonoBehaviour
     {
         // ==================== 服务器地址（后期只改这两行） ====================
-        /// <summary>PC / 编辑器使用的 WebSocket 地址。</summary>
-        public const string PcServerUrl = "http://192.168.0.23:7350";
+        /// <summary>PC / 编辑器使用的 WebSocket 地址（Nakama 的 /ws 需要携带登录得到的 token）。</summary>
+        public const string PcServerUrl = "ws://192.168.0.23:7350/ws";
 
         /// <summary>微信小游戏使用的裸 TCP 地址，必须是手机能访问的公网 IP/域名 + 端口。</summary>
         public const string MiniGameServerUrl = "tcp://203.0.113.10:9000";
@@ -138,16 +138,21 @@ namespace ChangPai.Net
             if (s_instance == this) s_instance = null;
         }
 
-        /// <summary>按平台选择传输层：微信小游戏走 WX SDK 的 TCPSocket，编辑器/PC 走 WebSocket。</summary>
+        /// <summary>按平台选择传输层：微信小游戏走 WX SDK 的 TCPSocket，编辑器/PC 走 Nakama 桥接。</summary>
         private ITransport CreateTransport()
         {
             if (useMockServer) return new MockTransport();
 #if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
             return new WxSocketTransport();
 #else
-            return new WebSocketTransport();
+            return new NakamaTransport();
 #endif
         }
+
+        /// <summary>Nakama 需要先做 HTTP 设备认证再连 WebSocket，留出更长的连接时间。</summary>
+        private bool IsNakamaTransport => _transport is NakamaTransport;
+
+        private float ConnectTimeout => IsNakamaTransport ? Mathf.Max(connectTimeout, 20f) : connectTimeout;
 
         private void OnApplicationPause(bool pause)
         {
@@ -182,7 +187,7 @@ namespace ChangPai.Net
             _manualClose = false;
             StopReconnectRoutine();
             SetState(ConnectionState.Connecting);
-            _connectDeadline = Time.unscaledTime + connectTimeout;
+            _connectDeadline = Time.unscaledTime + ConnectTimeout;
             _transport.Connect(ServerUrl);
         }
 
@@ -227,11 +232,30 @@ namespace ChangPai.Net
             _transport.Send(FrameCodec.Pack(payload));
         }
 
-        /// <summary>打印发出消息的模板（心跳除外），便于对照 proto 字段。</summary>
+        /// <summary>打印所有发出消息的内容，便于对照 proto 字段。</summary>
         private static void LogOutgoing(uint cmd, uint seq, IMessage body, int byteCount)
         {
-            if (cmd == MessageIds.HeartbeatReq) return;
             Debug.Log($"[Net][SEND] cmd={cmd} seq={seq} bytes={byteCount}\n{ProtocolCodec.ToJson(body)}");
+        }
+
+        /// <summary>打印收到消息的内容，并标明是否被业务层处理。</summary>
+        private static void LogIncoming(Api.Envelope envelope, bool handled)
+        {
+            string tag = handled ? "[Net][RECV][已处理]" : "[Net][RECV][未处理]";
+            Debug.Log($"{tag} cmd={envelope.Cmd} seq={envelope.Seq} code={envelope.Code} msg={envelope.Msg}\n{DescribeBody(envelope)}");
+        }
+
+        /// <summary>已注册的消息解析为 JSON；未注册的推送原样打印 base64，保证内容不丢。</summary>
+        private static string DescribeBody(Api.Envelope envelope)
+        {
+            if (envelope.Body == null || envelope.Body.Length == 0) return "{}";
+
+            if (MessageRegistry.TryGetParser(envelope.Cmd, out var parser))
+            {
+                try { return ProtocolCodec.ToJson(parser.ParseFrom(envelope.Body)); }
+                catch { }
+            }
+            return envelope.Body.ToBase64();
         }
 
         /// <summary>
@@ -353,6 +377,10 @@ namespace ChangPai.Net
             LastReceiveTick = Time.unscaledTime;
             if (envelope.Seq > LastReceiveSeq) LastReceiveSeq = envelope.Seq;
 
+            bool handled = (envelope.Seq != 0 && _pending.ContainsKey(envelope.Seq))
+                || _handlers.ContainsKey(envelope.Cmd);
+            LogIncoming(envelope, handled);
+
             if (envelope.Seq != 0 && _pending.TryGetValue(envelope.Seq, out var pending))
             {
                 _pending.Remove(envelope.Seq);
@@ -392,6 +420,9 @@ namespace ChangPai.Net
         private void UpdateHeartbeat(float now)
         {
             if (State != ConnectionState.Connected) return;
+
+            // Nakama 自带 WebSocket 心跳，不能发送自定义 HeartbeatReq 信封。
+            if (IsNakamaTransport) return;
 
             if (now - LastReceiveTick > heartbeatTimeout)
             {
@@ -479,11 +510,12 @@ namespace ChangPai.Net
                 if (_manualClose) break;
 
                 SetState(ConnectionState.Reconnecting);
-                _connectDeadline = Time.unscaledTime + connectTimeout;
+                float timeout = ConnectTimeout;
+                _connectDeadline = Time.unscaledTime + timeout;
                 _transport.Connect(ServerUrl);
 
                 float waited = 0f;
-                while (waited < connectTimeout && State != ConnectionState.Connected && !_manualClose)
+                while (waited < timeout && State != ConnectionState.Connected && !_manualClose)
                 {
                     waited += Time.unscaledDeltaTime;
                     yield return null;

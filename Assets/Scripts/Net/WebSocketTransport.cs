@@ -44,7 +44,7 @@ namespace ChangPai.Net
         {
             try
             {
-                await _socket.ConnectAsync(new Uri(url), _cts.Token).ConfigureAwait(false);
+                await _socket.ConnectAsync(ToWebSocketUri(url), _cts.Token).ConfigureAwait(false);
                 _connected = true;
                 OnConnected?.Invoke();
                 _ = SendLoopAsync();
@@ -54,6 +54,21 @@ namespace ChangPai.Net
             {
                 RaiseClosed(e.Message);
             }
+        }
+
+        /// <summary>把 http(s):// 配置地址转换成 ClientWebSocket 要求的 ws(s):// 地址。</summary>
+        private static Uri ToWebSocketUri(string url)
+        {
+            var uri = new Uri(url);
+            if (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            {
+                var builder = new UriBuilder(uri)
+                {
+                    Scheme = uri.Scheme == Uri.UriSchemeHttps ? "wss" : "ws",
+                };
+                return builder.Uri;
+            }
+            return uri;
         }
 
         private async Task SendLoopAsync()

@@ -4,7 +4,7 @@ package daer.api;
 
 option go_package = "github.com/muque777777/daer_code/api;api";
 
-import "game.proto";
+import "api/proto/game.proto";
 
 // ============================================================================
 // 牌局历史

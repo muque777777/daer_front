@@ -75,31 +75,23 @@ namespace ChangPai.Game
 
         private static void OnCreateRoomResponse(Api.CreateRoomResponse resp)
         {
-            int baseScore = LobbyReq.PendingBaseScore;
-            int rounds = LobbyReq.PendingRounds;
+            int baseScore = resp.Rules != null && resp.Rules.BaseScore > 0
+                ? resp.Rules.BaseScore
+                : LobbyReq.PendingBaseScore;
+            int state = resp.Status == "playing" ? 2 : resp.Status == "between_rounds" ? 3 : 1;
 
+            // 创建成功后只进入等待房间，不本地伪造玩家；房间与玩家列表以服务端推送为准
             var room = new RoomState
             {
                 RoomId = ProtoMapper.ParseRoomId(resp.RoomId),
                 BaseScore = baseScore,
                 RoundIndex = 1,
-                TotalRounds = rounds,
-                State = 2,
-                CurrentSeat = 0,
-                CountdownMs = 20000,
-                Pot = (long)baseScore * 5,
+                TotalRounds = Math.Max(1, LobbyReq.PendingRounds),
+                State = state,
+                CurrentSeat = -1,
+                CountdownMs = 0,
+                Pot = 0,
             };
-
-            var me = PlayerData.Info;
-            room.Seats.Add(new SeatInfo
-            {
-                Seat = 0,
-                PlayerId = me != null ? me.PlayerId : 0,
-                Nickname = me != null ? me.Nickname : "游客",
-                Gold = me != null ? me.Gold : 11100,
-                Ready = true,
-                Online = true,
-            });
 
             Room = room;
             PlayerData.PendingRoom = room;

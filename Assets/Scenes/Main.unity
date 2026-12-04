@@ -236,7 +236,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: faa9840772f2ebc45a0468f1d59a0fb6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useMockServer: 1
+  useMockServer: 0
   heartbeatInterval: 5
   heartbeatTimeout: 12
   reconnectBaseDelay: 1

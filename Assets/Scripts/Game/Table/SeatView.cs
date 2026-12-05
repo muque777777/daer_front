@@ -54,8 +54,15 @@ namespace ChangPai.Game
             {
                 if (!seat.Online) stateText.text = "离线";
                 else if (seat.Out) stateText.text = "已胡";
-                else if (seat.IsDealer) stateText.text = "庄";
-                else stateText.text = seat.Ready ? "已准备" : string.Empty;
+                else
+                {
+                    // 庄 / 爆牌 / 已准备 可同时存在，用「·」拼接展示。
+                    string tags = string.Empty;
+                    if (seat.IsDealer) tags = "庄";
+                    if (seat.Bao) tags = tags.Length == 0 ? "爆" : tags + "·爆";
+                    if (tags.Length == 0 && seat.Ready) tags = "已准备";
+                    stateText.text = tags;
+                }
             }
             if (offlineMask != null) offlineMask.SetActive(!seat.Online);
             SetActive(cardCountText != null ? cardCountText.gameObject : null, seat.CardCount > 0);

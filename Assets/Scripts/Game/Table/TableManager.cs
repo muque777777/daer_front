@@ -21,6 +21,12 @@ namespace ChangPai.Game
         /// <summary>收到服务器推送的 GameStartEvent，此时才允许开始本局行牌。</summary>
         public static event Action<RoomState> GameStarted;
 
+        /// <summary>收到位置相近冲突事件。</summary>
+        public static event Action<Api.LocationConflictEvent> LocationConflict;
+
+        /// <summary>收到快捷语音。</summary>
+        public static event Action<Api.VoiceEvent> VoiceReceived;
+
         /// <summary>操作失败，参数为可直接展示的错误文案。</summary>
         public static event Action<string> ActionFailed;
 
@@ -109,6 +115,12 @@ namespace ChangPai.Game
 
             GameNet.Resp<Api.DissolveRoomResponse>(MessageIds.LeaveRoomResp,
                 _ => LeftRoom?.Invoke(), _ => LeftRoom?.Invoke());
+
+            GameNet.Resp<Api.LocationConflictEvent>(MessageIds.LocationConflictPush,
+                push => LocationConflict?.Invoke(push));
+
+            GameNet.Resp<Api.VoiceEvent>(MessageIds.VoicePush,
+                push => VoiceReceived?.Invoke(push));
         }
 
         /// <summary>注销接收消息并清空缓存，由牌桌界面在销毁时调用。</summary>
@@ -122,10 +134,14 @@ namespace ChangPai.Game
             GameNet.Unregister(MessageIds.GameStartPush);
             GameNet.Unregister(MessageIds.GameStatePush);
             GameNet.Unregister(MessageIds.LeaveRoomResp);
+            GameNet.Unregister(MessageIds.LocationConflictPush);
+            GameNet.Unregister(MessageIds.VoicePush);
 
             Room = null;
             RoomUpdated = null;
             GameStarted = null;
+            LocationConflict = null;
+            VoiceReceived = null;
             ActionFailed = null;
             LeftRoom = null;
             _gameStarted = false;

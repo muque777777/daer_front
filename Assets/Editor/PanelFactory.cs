@@ -30,6 +30,8 @@ namespace ChangPai.EditorTools
                 { typeof(RulesPanel), BuildRules(folder + "/Panel_Rules.prefab") },
                 { typeof(JoinRoomPanel), BuildJoinRoom(folder + "/Panel_JoinRoom.prefab") },
                 { typeof(CreateRoomPanel), BuildCreateRoom(folder + "/Panel_CreateRoom.prefab") },
+                { typeof(LocationConfirmPanel), BuildLocationConfirm(folder + "/Panel_LocationConfirm.prefab") },
+                { typeof(VoicePanel), BuildVoice(folder + "/Panel_Voice.prefab") },
             };
             return result;
         }
@@ -634,6 +636,55 @@ namespace ChangPai.EditorTools
                 new Vector2(0f, 10f), new Vector2(880f, 46f));
 
             root.gameObject.AddComponent<PlayerDistancePanel>();
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>位置相近提醒弹窗：冲突说明 + 确认继续 / 退出房间。</summary>
+        public static GameObject BuildLocationConfirm(string path)
+        {
+            var root = UIKit.CreatePopupFrame("位置相近提醒", new Vector2(900f, 780f),
+                out _, out _, out _, out var panelRect);
+            var content = CreateContent(panelRect);
+
+            var warning = UIKit.AddText(content, "_txtWarning",
+                "检测到以下玩家与你的位置相近（100 米内）：", 32, UIKit.White, TextAnchor.UpperLeft);
+            UIKit.Place((RectTransform)warning.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -10f), new Vector2(760f, 430f));
+
+            var confirm = UIKit.AddButton(content, "_btnConfirm", "确认继续", UIKit.Green, 36);
+            UIKit.Place((RectTransform)confirm.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-180f, 40f), new Vector2(300f, 110f));
+
+            var leave = UIKit.AddButton(content, "_btnLeave", "退出房间", UIKit.Red, 36);
+            UIKit.Place((RectTransform)leave.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(180f, 40f), new Vector2(300f, 110f));
+
+            root.gameObject.AddComponent<LocationConfirmPanel>();
+            ApplyCjkFont(root.gameObject);
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>快捷语音弹窗：8 条预设语音按钮。</summary>
+        public static GameObject BuildVoice(string path)
+        {
+            var root = UIKit.CreatePopupFrame("快捷语音", new Vector2(1000f, 980f),
+                out _, out _, out _, out var panelRect);
+            var content = CreateContent(panelRect);
+
+            for (int i = 0; i < VoicePanel.Presets.Length; i++)
+            {
+                int row = i / 2;
+                int column = i % 2;
+                var button = UIKit.AddButton(content, "_btnVoice" + (i + 1), VoicePanel.Presets[i],
+                    UIKit.PanelBgLight, 28);
+                UIKit.Place((RectTransform)button.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(column == 0 ? -240f : 240f, -20f - row * 150f), new Vector2(440f, 120f));
+            }
+
+            root.gameObject.AddComponent<VoicePanel>();
+            ApplyCjkFont(root.gameObject);
 
             return UIKit.SavePrefab(root.gameObject, path);
         }

@@ -5,6 +5,7 @@ using ChangPai.Proto;
 using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using Api = Daer.Api;
 using LocationService = ChangPai.Core.LocationService;
 
 namespace ChangPai.Game
@@ -32,6 +33,7 @@ namespace ChangPai.Game
         [SerializeField] private Button distanceButton;
         [SerializeField] private Button exitButton;
         [SerializeField] private Button rulesButton;
+        [SerializeField] private Button voiceButton;
 
         [Header("准备")]
         [Tooltip("可选；预制件未配置时会在运行时自动创建")]
@@ -52,6 +54,9 @@ namespace ChangPai.Game
         private float _countdownSeconds;
         private bool _gameStarted;
 
+        private Text _playButtonText;
+        private bool _locationConfirmShown;
+
         protected virtual void Awake()
         {
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
@@ -61,6 +66,9 @@ namespace ChangPai.Game
             if (sortButton != null) sortButton.onClick.AddListener(OnSortClicked);
             if (distanceButton != null) distanceButton.onClick.AddListener(OnDistanceClicked);
             if (rulesButton != null) rulesButton.onClick.AddListener(OnRulesClicked);
+            if (voiceButton != null) voiceButton.onClick.AddListener(OnVoiceClicked);
+
+            _playButtonText = playButton != null ? playButton.GetComponentInChildren<Text>() : null;
 
             EnsureReadyButton();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
@@ -73,6 +81,8 @@ namespace ChangPai.Game
             TableManager.GameStarted += OnGameStarted;
             TableManager.ActionFailed += OnActionFailed;
             TableManager.LeftRoom += BackToLobby;
+            TableManager.LocationConflict += OnLocationConflict;
+            TableManager.VoiceReceived += OnVoiceReceived;
 
             if (handView != null) handView.PlayRequested += OnCardDraggedToPlay;
 
@@ -93,6 +103,8 @@ namespace ChangPai.Game
             TableManager.GameStarted -= OnGameStarted;
             TableManager.ActionFailed -= OnActionFailed;
             TableManager.LeftRoom -= BackToLobby;
+            TableManager.LocationConflict -= OnLocationConflict;
+            TableManager.VoiceReceived -= OnVoiceReceived;
             TableManager.Dispose();
         }
 
@@ -164,6 +176,8 @@ namespace ChangPai.Game
                 circleText.text = room.CircleCard != null ? $"圈牌  {CardText(room.CircleCard)}" : "圈牌  —";
 
             RefreshReadyButton(room);
+            RefreshDeclareButton(room);
+            RefreshLocationConfirm(room);
 
             RenderPlayAreas(room);
             RenderMelds(room);
@@ -177,6 +191,15 @@ namespace ChangPai.Game
             if (!_gameStarted) return "等待开局...";
 
             string phase = room.Phase;
+            if (room.Declaring)
+            {
+                int selfSeat = FindSelfSeat(room);
+                var self = room.Seats.Find(s => s.Seat == selfSeat);
+                if (room.SelfCanDeclareBao && (self == null || !self.DeclareResponded))
+                    return "可以爆牌：点「爆牌」，不爆点「过」";
+                return "等待其他玩家声明爆牌";
+            }
+
             if (phase == "claiming") return "等待回应";
             if (phase == "finished") return "本局结束";
 
@@ -456,6 +479,157 @@ namespace ChangPai.Game
             return seat != null && seat.Ready;
         }
 
+        // ============================== 爆牌声明 ==============================
+
+        /// <summary>声明阶段把「出牌」按钮切换为「爆牌」，并限制非本人操作。</summary>
+        private void RefreshDeclareButton(RoomState room)
+        {
+            bool declaring = room != null && room.Declaring;
+
+            int selfSeat = FindSelfSeat(room);
+            var self = room.Seats.Find(s => s.Seat == selfSeat);
+            bool responded = self != null && self.DeclareResponded;
+            bool canDeclare = declaring && room.SelfCanDeclareBao && !responded;
+
+            if (_playButtonText != null) _playButtonText.text = declaring ? "爆牌" : "出牌";
+            if (playButton != null) playButton.interactable = !declaring || canDeclare;
+            if (passButton != null) passButton.interactable = !declaring || !responded;
+        }
+
+        // ============================== 位置相近 ==============================
+
+        /// <summary>冲突未确认且自己参与冲突时弹出确认窗；确认/退出后按钮各自处理。</summary>
+        private void RefreshLocationConfirm(RoomState room)
+        {
+            if (room == null) return;
+
+            string selfId = SelfUserId(room);
+            // 只有自己卷入了位置相近冲突才需要确认；其他玩家之间的冲突不打扰本端。
+            bool involved = string.IsNullOrEmpty(selfId)
+                ? room.LocationConflicts.Count > 0
+                : IsUserInConflict(room, selfId);
+            bool need = involved && room.LocationConfirmPending > 0 && !IsSelfLocationConfirmed(room);
+            if (!need)
+            {
+                _locationConfirmShown = false;
+                return;
+            }
+
+            if (_locationConfirmShown || uiManager == null) return;
+            _locationConfirmShown = true;
+
+            var args = new LocationConfirmPanel.Args
+            {
+                Warning = BuildLocationWarning(room),
+                OnConfirm = () => TableReq.ConfirmLocation(OnActionFailed),
+                OnLeave = () =>
+                {
+                    TableReq.LeaveRoom(room.RoomId.ToString());
+                    PlayerData.PendingRoom = null;
+                    SceneFlow.LoadLobby();
+                },
+            };
+
+            uiManager.Show<LocationConfirmPanel>(args);
+        }
+
+        /// <summary>服务端 user_id（字符串）；座位模型里保存的就是原始 id。</summary>
+        private static string SelfUserId(RoomState room)
+        {
+            int selfSeat = FindSelfSeat(room);
+            var seat = room.Seats.Find(s => s.Seat == selfSeat);
+            return seat != null ? seat.UserId : string.Empty;
+        }
+
+        private static bool IsUserInConflict(RoomState room, string userId)
+        {
+            foreach (var pair in room.LocationConflicts)
+            {
+                if (pair.UserIdA == userId || pair.UserIdB == userId) return true;
+            }
+            return false;
+        }
+
+        private static bool IsSelfLocationConfirmed(RoomState room)
+        {
+            var seat = room.Seats.Find(s => s.Seat == FindSelfSeat(room));
+            return seat != null && seat.LocationConfirmed;
+        }
+
+        /// <summary>列出与自己位置相近的玩家及大致距离。</summary>
+        private static string BuildLocationWarning(RoomState room)
+        {
+            string myUserId = SelfUserId(room);
+            var myLocation = room.ConflictLocations.Find(l => l.UserId == myUserId);
+
+            var lines = new List<string>();
+            foreach (var pair in room.LocationConflicts)
+            {
+                string otherId;
+                if (pair.UserIdA == myUserId) otherId = pair.UserIdB;
+                else if (pair.UserIdB == myUserId) otherId = pair.UserIdA;
+                else continue;
+
+                var otherSeat = room.Seats.Find(s => s.UserId == otherId);
+                string name = otherSeat != null ? otherSeat.Nickname : "玩家";
+
+                string distance = "位置相近";
+                if (myLocation != null)
+                {
+                    var otherLocation = room.ConflictLocations.Find(l => l.UserId == otherId);
+                    if (otherLocation != null &&
+                        LocationService.IsValid(myLocation.Latitude, myLocation.Longitude) &&
+                        LocationService.IsValid(otherLocation.Latitude, otherLocation.Longitude))
+                    {
+                        double meters = LocationService.DistanceMeters(
+                            myLocation.Latitude, myLocation.Longitude,
+                            otherLocation.Latitude, otherLocation.Longitude);
+                        distance = "约 " + LocationService.FormatDistance(meters);
+                    }
+                }
+
+                lines.Add($"· {name}（{distance}）");
+            }
+
+            if (lines.Count == 0) lines.Add("· 检测到同房间玩家位置相近");
+
+            return "检测到以下玩家与你的位置相近（500 米内），请确认是否继续游戏：\n\n" +
+                   string.Join("\n", lines);
+        }
+
+        private void OnLocationConflict(Api.LocationConflictEvent push)
+        {
+            if (TableManager.Room != null) RenderRoom(TableManager.Room);
+        }
+
+        // ============================== 语音 ==============================
+
+        private void OnVoiceClicked()
+        {
+            if (uiManager == null) return;
+            uiManager.Show<VoicePanel>();
+        }
+
+        private void OnVoiceReceived(Api.VoiceEvent push)
+        {
+            Debug.Log($"[Table] 收到语音 seat={push.Seat} nickname={push.Nickname} voiceId={push.VoiceId} text={push.Text}");
+            // 服务端下发的 text 为准，缺失时回退本地预设，保证字幕一致。
+            string text = !string.IsNullOrEmpty(push.Text)
+                ? push.Text
+                : push.VoiceId >= 1 && push.VoiceId <= VoicePanel.Presets.Length
+                    ? VoicePanel.Presets[push.VoiceId - 1]
+                    : "（快捷语音）";
+            string who = push.Nickname;
+            if (string.IsNullOrEmpty(who))
+            {
+                var speaker = TableManager.Room != null
+                    ? TableManager.Room.Seats.Find(s => s.Seat == push.Seat)
+                    : null;
+                who = speaker != null ? speaker.Nickname : "玩家";
+            }
+            AppBootstrap.ShowToast($"{who}：{text}");
+        }
+
         private void OnReadyClicked()
         {
             if (!GameNet.IsConnected)
@@ -489,6 +663,20 @@ namespace ChangPai.Game
 
         private void OnPlayClicked()
         {
+            var room = TableManager.Room;
+            if (room != null && room.Declaring)
+            {
+                var self = room.Seats.Find(s => s.Seat == FindSelfSeat(room));
+                if (room.SelfCanDeclareBao && (self == null || !self.DeclareResponded))
+                {
+                    TableReq.DeclareBao(OnActionFailed);
+                    return;
+                }
+
+                AppBootstrap.ShowToast("已声明，等待其他玩家");
+                return;
+            }
+
             AppBootstrap.ShowToast("请拖拽牌过线出牌");
         }
 
@@ -496,6 +684,14 @@ namespace ChangPai.Game
         private void OnCardDraggedToPlay(List<CardInfo> cards)
         {
             if (cards == null || cards.Count == 0) return;
+
+            var room = TableManager.Room;
+            if (room != null && room.Declaring)
+            {
+                AppBootstrap.ShowToast("请先完成爆牌声明");
+                return;
+            }
+
             var ids = new List<int>(cards.Count);
             foreach (var c in cards) if (c != null) ids.Add(c.Id);
             PlayCards(ids);
@@ -514,6 +710,7 @@ namespace ChangPai.Game
             TableReq.PlayCards(TableManager.Room, ids, OnActionFailed);
         }
 
+        /// <summary>「过」按钮：放弃本次响应。</summary>
         private void OnPassClicked()
         {
             if (!GameNet.IsConnected)
@@ -544,31 +741,41 @@ namespace ChangPai.Game
             if (uiManager == null) return;
 
             var room = TableManager.Room;
-            if (room == null || room.Seats.Count == 0)
+            if (room == null)
             {
                 AppBootstrap.ShowToast("暂无玩家位置信息");
                 return;
             }
 
-            var seats = new List<SeatInfo>(room.Seats);
-            seats.Sort((a, b) => a.Seat.CompareTo(b.Seat));
+            var pairs = room.LocationConflicts;
+            if (pairs.Count == 0)
+            {
+                AppBootstrap.ShowToast("暂未检测到位置相近的玩家（需授权定位）");
+                return;
+            }
 
-            long myId = PlayerData.Info != null ? PlayerData.Info.PlayerId : 0;
-            var self = seats.Find(s => myId != 0 && s.PlayerId == myId);
-            if (self == null) self = seats[0];
+            string myUserId = SelfUserId(room);
+            var pair = pairs.Find(p => p.UserIdA == myUserId || p.UserIdB == myUserId);
+            if (pair == null)
+            {
+                AppBootstrap.ShowToast("你与其他玩家的位置不相近");
+                return;
+            }
 
-            var others = seats.FindAll(s => s != self);
-            var player1 = others.Count > 0 ? others[0] : null;
-            var player2 = others.Count > 1 ? others[1] : null;
+            var seatA = room.Seats.Find(s => s.UserId == pair.UserIdA);
+            var seatB = room.Seats.Find(s => s.UserId == pair.UserIdB);
+
+            var self = pair.UserIdA == myUserId ? seatA : seatB;
+            var other = self == seatA ? seatB : seatA;
 
             var args = new PlayerDistancePanel.Args
             {
-                Player1Name = player1 != null ? player1.Nickname : "玩家1",
-                Player2Name = player2 != null ? player2.Nickname : "玩家2",
-                SelfName = self.Nickname,
-                Distance12 = FormatDistance(player1, player2),
-                DistanceSelf1 = FormatDistance(self, player1),
-                DistanceSelf2 = FormatDistance(self, player2),
+                SelfName = self != null ? self.Nickname : "我",
+                Player1Name = other != null ? other.Nickname : "玩家",
+                Player2Name = "—",
+                DistanceSelf1 = FormatDistance(self, other),
+                Distance12 = "—",
+                DistanceSelf2 = "—",
             };
 
             uiManager.Show<PlayerDistancePanel>(args);

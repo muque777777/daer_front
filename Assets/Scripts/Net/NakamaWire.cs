@@ -64,6 +64,15 @@ namespace ChangPai.Net
     internal sealed class WsMatchJoin
     {
         public string match_id;
+        public WsMatchMetadata metadata;
+    }
+
+    /// <summary>match_join 的 metadata：服务端用于位置相近检测（字符串经纬度）。</summary>
+    [Serializable]
+    internal sealed class WsMatchMetadata
+    {
+        public string lat;
+        public string lng;
     }
 
     [Serializable]

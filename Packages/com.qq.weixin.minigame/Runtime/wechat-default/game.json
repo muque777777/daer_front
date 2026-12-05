@@ -50,5 +50,8 @@
       ]
     }
   },
-  "workers": "workers"
+  "workers": "workers",
+  "requiredPrivateInfos": [
+    "getLocation"
+  ]
 }

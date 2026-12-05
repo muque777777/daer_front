@@ -21,15 +21,20 @@ namespace ChangPai.Net
         public const uint JoinRoomResp = 1204;
         public const uint LeaveRoomReq = 1205;
         public const uint LeaveRoomResp = 1206;
+        public const uint LocationConfirmReq = 1207;
 
         // 牌局（game.proto）
         public const uint ReadyReq = 1301;
         public const uint PlayCardsReq = 1302;
         public const uint PassReq = 1304;
+        public const uint DeclareBaoReq = 1305;
+        public const uint VoiceReq = 1306;
 
         // 服务端推送（room.proto / game.proto）
         public const uint RoomStatePush = 2001;
         public const uint GameStartPush = 2002;
+        public const uint LocationConflictPush = 2003;
+        public const uint VoicePush = 2004;
         public const uint GameStatePush = 2005;
         public const uint GameResultPush = 2006;
 

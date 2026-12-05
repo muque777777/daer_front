@@ -63,6 +63,29 @@ namespace ChangPai.Proto
         public double Latitude;
         /// <summary>最近上报的定位经度（gcj02）。</summary>
         public double Longitude;
+        /// <summary>服务端用户 id（定位冲突按字符串 id 匹配）。</summary>
+        public string UserId = string.Empty;
+        /// <summary>位置相近冲突中是否已点「确认继续」。</summary>
+        public bool LocationConfirmed;
+        /// <summary>本局是否已声明爆牌。</summary>
+        public bool Bao;
+        /// <summary>本轮声明阶段是否已响应（爆牌或过）。</summary>
+        public bool DeclareResponded;
+    }
+
+    /// <summary>两个座位的位置相近冲突（无向）。</summary>
+    public sealed class LocationConflictPair
+    {
+        public string UserIdA = string.Empty;
+        public string UserIdB = string.Empty;
+    }
+
+    /// <summary>冲突参与者坐标（服务端只下发冲突者）。</summary>
+    public sealed class PlayerLocationInfo
+    {
+        public string UserId = string.Empty;
+        public double Latitude;
+        public double Longitude;
     }
 
     /// <summary>牌桌/房间视图模型。</summary>
@@ -91,6 +114,20 @@ namespace ChangPai.Proto
         public readonly List<SeatInfo> Seats = new List<SeatInfo>();
         public readonly List<CardInfo> MyCards = new List<CardInfo>();
         public readonly List<int> TableCards = new List<int>();
+
+        /// <summary>位置相近但尚未确认的在线玩家数；&gt;0 时不能开局。</summary>
+        public int LocationConfirmPending;
+        /// <summary>位置相近的座位对（无向）。</summary>
+        public readonly List<LocationConflictPair> LocationConflicts = new List<LocationConflictPair>();
+        /// <summary>冲突参与者坐标，供确认弹窗展示大致位置。</summary>
+        public readonly List<PlayerLocationInfo> ConflictLocations = new List<PlayerLocationInfo>();
+
+        /// <summary>是否处于爆牌声明阶段。</summary>
+        public bool Declaring;
+        /// <summary>自己当前是否可以先爆牌。</summary>
+        public bool SelfCanDeclareBao;
+        /// <summary>本次声明截止时间（客户端本地毫秒时间戳）。</summary>
+        public long DeclareDeadlineMs;
     }
 
     /// <summary>大厅推荐房间。</summary>

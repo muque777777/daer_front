@@ -16,6 +16,8 @@ namespace ChangPai.Net
             { MessageIds.LeaveRoomResp, DissolveRoomResponse.Parser },
             { MessageIds.RoomStatePush, RoomState.Parser },
             { MessageIds.GameStartPush, GameStartEvent.Parser },
+            { MessageIds.LocationConflictPush, LocationConflictEvent.Parser },
+            { MessageIds.VoicePush, VoiceEvent.Parser },
             { MessageIds.GameStatePush, GameState.Parser },
             { MessageIds.GameResultPush, GameResult.Parser },
             { MessageIds.HeartbeatResp, HeartbeatResp.Parser },

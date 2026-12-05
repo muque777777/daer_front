@@ -186,6 +186,14 @@ namespace ChangPai.UI
 
             if (prefab == null)
             {
+                // 预制件没挂到面板列表时，按约定到 Resources/UI 下找：XxxPanel -> UI/Panel_Xxx
+                string typeName = panelType.Name;
+                string shortName = typeName.EndsWith("Panel") ? typeName.Substring(0, typeName.Length - 5) : typeName;
+                prefab = Resources.Load<UIPanel>("UI/Panel_" + shortName);
+            }
+
+            if (prefab == null)
+            {
                 // 代码构建的面板（如创建房间）没有预制件：运行时创建空节点，由面板自行搭建界面
                 var runtimePanel = CreateRuntimePanel(panelType);
                 if (runtimePanel == null) return null;

@@ -151,6 +151,7 @@ namespace ChangPai.Net
             target.RulesText = BuildRulesText(src.Rules);
 
             ApplyPlayers(src.Players, target);
+            ApplyLocations(src, target);
             for (int i = 0; i < src.TotalDeltas.Count && i < target.Seats.Count; i++)
             {
                 var seat = target.Seats.Find(s => s.Seat == i);
@@ -211,9 +212,11 @@ namespace ChangPai.Net
                 {
                     Seat = player.Seat,
                     PlayerId = ParseUserId(player.UserId),
+                    UserId = player.UserId,
                     Nickname = ResolveNickname(player.Nickname, player.Username),
                     Ready = player.Ready,
                     Online = true,
+                    LocationConfirmed = player.LocationConfirmed,
                     Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
                 };
                 if (previous.TryGetValue(player.Seat, out var old))
@@ -222,6 +225,38 @@ namespace ChangPai.Net
                     seat.Score = old.Score;
                 }
                 target.Seats.Add(seat);
+            }
+        }
+
+        /// <summary>映射位置相近冲突：待确认人数、冲突座位对与冲突者坐标。</summary>
+        private static void ApplyLocations(Daer.Api.RoomState src, RoomState target)
+        {
+            target.LocationConfirmPending = src.LocationConfirmPending;
+
+            target.LocationConflicts.Clear();
+            foreach (var pair in src.LocationConflicts)
+            {
+                target.LocationConflicts.Add(new LocationConflictPair
+                {
+                    UserIdA = pair.UserIdA,
+                    UserIdB = pair.UserIdB,
+                });
+            }
+
+            target.ConflictLocations.Clear();
+            foreach (var location in src.ConflictLocations)
+            {
+                target.ConflictLocations.Add(new PlayerLocationInfo
+                {
+                    UserId = location.UserId,
+                    Latitude = location.Lat,
+                    Longitude = location.Lng,
+                });
+
+                var seat = target.Seats.Find(s => s.UserId == location.UserId);
+                if (seat == null) continue;
+                seat.Latitude = location.Lat;
+                seat.Longitude = location.Lng;
             }
         }
 
@@ -238,9 +273,14 @@ namespace ChangPai.Net
             target.DealerSeat = src.DealerSeat;
             target.LastDiscardSeat = src.LastDiscardSeat;
             target.LastCardIsDraw = src.LastCardIsDraw;
-            target.CountdownMs = src.ClaimDeadlineMs > 0
-                ? Math.Max(0, (int)(src.ClaimDeadlineMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
-                : 20000;
+            target.Declaring = src.Phase == "declaring";
+            target.SelfCanDeclareBao = src.SelfCanDeclareBao;
+            target.DeclareDeadlineMs = src.DeclareDeadlineMs;
+            target.CountdownMs = target.Declaring && src.DeclareDeadlineMs > 0
+                ? Math.Max(0, (int)(src.DeclareDeadlineMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
+                : src.ClaimDeadlineMs > 0
+                    ? Math.Max(0, (int)(src.ClaimDeadlineMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
+                    : 20000;
 
             target.LastDiscard.Clear();
             foreach (var card in src.LastDiscard)
@@ -264,9 +304,15 @@ namespace ChangPai.Net
                 seat.IsDealer = player.IsDealer;
                 seat.Out = player.Out;
                 seat.ZhaoCount = player.ZhaoCount;
+                seat.Bao = player.Bao;
+                seat.DeclareResponded = player.DeclareResponded;
+
+                // v3：座位手牌/副露/弃牌都在 table.seats 下；旧服务端仍读 players。
+                var tableSeat = FindTableSeat(src.Table, player.Seat);
+                var melds = tableSeat != null ? tableSeat.Melds : player.Melds;
 
                 seat.Melds.Clear();
-                foreach (var meld in player.Melds)
+                foreach (var meld in melds)
                 {
                     var info = new MeldInfo { Kind = (int)meld.Kind };
                     foreach (var card in meld.Cards)
@@ -309,6 +355,14 @@ namespace ChangPai.Net
             target.MyCards.AddRange(result);
         }
 
+        private static Daer.Api.GameSeatTable FindTableSeat(Daer.Api.GameTable table, int seat)
+        {
+            if (table == null) return null;
+            foreach (var tableSeat in table.Seats)
+                if (tableSeat.Seat == seat) return tableSeat;
+            return null;
+        }
+
         private static void ApplyTableCards(Daer.Api.GameState src, RoomState target)
         {
             target.TableCards.Clear();
@@ -316,21 +370,36 @@ namespace ChangPai.Net
             seatMap?.Clear();
 
             var copies = new Dictionary<int, int>();
+
+            if (src.Table != null && src.Table.Seats.Count > 0)
+            {
+                foreach (var tableSeat in src.Table.Seats)
+                {
+                    foreach (var card in tableSeat.Discards)
+                        AddTableCard(card, tableSeat.Seat, target, seatMap, copies);
+                }
+                return;
+            }
+
             foreach (var player in src.Players)
             {
                 foreach (var card in player.Discards)
-                {
-                    int faceKey = ((int)card.Suit * 16) + card.Rank;
-                    copies.TryGetValue(faceKey, out int copy);
-                    copies[faceKey] = copy + 1;
-
-                    int id = FaceDeckId(card.Rank, SuitToDomain(card.Suit), copy);
-                    if (id <= 0) continue;
-
-                    target.TableCards.Add(id);
-                    if (seatMap != null) seatMap[id] = player.Seat;
-                }
+                    AddTableCard(card, player.Seat, target, seatMap, copies);
             }
+        }
+
+        private static void AddTableCard(Daer.Api.Card card, int seat, RoomState target,
+            Dictionary<int, int> seatMap, Dictionary<int, int> copies)
+        {
+            int faceKey = ((int)card.Suit * 16) + card.Rank;
+            copies.TryGetValue(faceKey, out int copy);
+            copies[faceKey] = copy + 1;
+
+            int id = FaceDeckId(card.Rank, SuitToDomain(card.Suit), copy);
+            if (id <= 0) return;
+
+            target.TableCards.Add(id);
+            if (seatMap != null) seatMap[id] = seat;
         }
 
         /// <summary>transport.proto 的 ReconnectResp -> 界面视图模型。</summary>

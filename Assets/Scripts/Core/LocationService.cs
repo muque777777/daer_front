@@ -29,9 +29,17 @@ namespace ChangPai.Core
                     type = "gcj02",
                     isHighAccuracy = true,
                     highAccuracyExpireTime = 3000,
-                    success = result => onSuccess(result.latitude, result.longitude),
-                    fail = result => onFail?.Invoke(
-                        string.IsNullOrEmpty(result.errMsg) ? "定位失败" : result.errMsg),
+                    success = result =>
+                    {
+                        Debug.Log($"[Location] 定位成功 lat={result.latitude} lng={result.longitude} accuracy={result.accuracy}");
+                        onSuccess(result.latitude, result.longitude);
+                    },
+                    fail = result =>
+                    {
+                        string err = string.IsNullOrEmpty(result.errMsg) ? "定位失败" : result.errMsg;
+                        Debug.LogWarning("[Location] 定位失败: " + err);
+                        onFail?.Invoke(err);
+                    },
                 });
             }
             catch (Exception e)

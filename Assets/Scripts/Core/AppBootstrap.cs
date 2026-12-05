@@ -268,8 +268,9 @@ namespace ChangPai.Core
 
         private IEnumerator ToastRoutine()
         {
-            // 出现即向上漂移，同时逐渐消失
-            const float duration = 0.9f;
+            // 先完整显示一段时间，最后 30% 再向上漂移淡出，避免文字一闪而过
+            const float duration = 2.4f;
+            const float fadeRatio = 0.3f;
             const float distance = 140f;
             Vector2 start = _toastRect != null ? _toastRect.anchoredPosition : Vector2.zero;
             _toastGroup.alpha = 1f;
@@ -278,7 +279,8 @@ namespace ChangPai.Core
             while (time < duration)
             {
                 time += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(time / duration);
+                float fadeStart = duration * (1f - fadeRatio);
+                float t = time <= fadeStart ? 0f : Mathf.Clamp01((time - fadeStart) / (duration - fadeStart));
                 _toastGroup.alpha = 1f - t;
                 if (_toastRect != null)
                     _toastRect.anchoredPosition = start + new Vector2(0f, distance * t);

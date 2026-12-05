@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Daer.Api;
+using ChangPai.Core;
 using Google.Protobuf;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -199,7 +200,7 @@ namespace ChangPai.Net
             _connected = true;
             Debug.Log($"[WxNakama] 已连接 {_httpBase}，账号 {_authId}，用户 {_userId}");
 
-            if (!string.IsNullOrEmpty(_matchId)) SendMatchJoin(_matchId);
+            if (!string.IsNullOrEmpty(_matchId)) JoinMatchWithLocation(_matchId);
 
             var callback = _onOpen;
             _onOpen = null;
@@ -269,6 +270,9 @@ namespace ChangPai.Net
                 case 101: // ROOM_EVENT_GAME_START
                     EmitPush(MessageIds.GameStartPush, bytes);
                     return true;
+                case 102: // ROOM_EVENT_LOCATION_CONFLICT
+                    EmitPush(MessageIds.LocationConflictPush, bytes);
+                    return true;
                 case 103: // ROOM_EVENT_SNAPSHOT
                     HandleSnapshot(bytes);
                     return true;
@@ -277,6 +281,9 @@ namespace ChangPai.Net
                     return true;
                 case 201: // GAME_EVENT_RESULT
                     EmitPush(MessageIds.GameResultPush, bytes);
+                    return true;
+                case 202: // GAME_EVENT_VOICE
+                    EmitPush(MessageIds.VoicePush, bytes);
                     return true;
                 default:
                     return false;
@@ -347,6 +354,15 @@ namespace ChangPai.Net
                         break;
                     case MessageIds.PassReq:
                         SendMatchOp(request, 16);
+                        break;
+                    case MessageIds.LocationConfirmReq:
+                        SendMatchOp(request, 2);
+                        break;
+                    case MessageIds.DeclareBaoReq:
+                        SendMatchOp(request, 19);
+                        break;
+                    case MessageIds.VoiceReq:
+                        SendMatchOp(request, 20);
                         break;
                     case MessageIds.ReconnectReq:
                         HandleReconnect(request);
@@ -467,7 +483,7 @@ namespace ChangPai.Net
                     CompetitionId = response.CompetitionId,
                 }.ToByteArray();
 
-                if (!string.IsNullOrEmpty(response.MatchId)) SendMatchJoin(response.MatchId);
+                if (!string.IsNullOrEmpty(response.MatchId)) JoinMatchWithLocation(response.MatchId);
 
                 Reply(request, MessageIds.CreateRoomResp, response);
             });
@@ -516,7 +532,7 @@ namespace ChangPai.Net
                 if (!string.IsNullOrEmpty(previousMatch) && previousMatch != response.MatchId)
                     SendMatchLeave(previousMatch);
 
-                if (!string.IsNullOrEmpty(response.MatchId)) SendMatchJoin(response.MatchId);
+                if (!string.IsNullOrEmpty(response.MatchId)) JoinMatchWithLocation(response.MatchId);
 
                 Reply(request, MessageIds.JoinRoomResp, response);
             });
@@ -590,12 +606,40 @@ namespace ChangPai.Net
 
         // ============================== WebSocket 发送 ==============================
 
-        private void SendMatchJoin(string matchId)
+        /// <summary>进房前取定位并随 match_join.metadata 上报；编辑器不报，避免演示坐标造成误判。</summary>
+        private void JoinMatchWithLocation(string matchId)
         {
+            if (Application.isEditor)
+            {
+                SendMatchJoin(matchId, 0d, 0d);
+                return;
+            }
+
+            ChangPai.Core.LocationService.Get(
+                (latitude, longitude) => SendMatchJoin(matchId, latitude, longitude),
+                _ => SendMatchJoin(matchId, 0d, 0d));
+        }
+
+        private void SendMatchJoin(string matchId, double latitude, double longitude)
+        {
+            var join = new WsMatchJoin { match_id = matchId };
+            if (ChangPai.Core.LocationService.IsValid(latitude, longitude))
+            {
+                join.metadata = new WsMatchMetadata
+                {
+                    lat = latitude.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+                    lng = longitude.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+                };
+            }
+            else
+            {
+                Debug.LogWarning("[WxNakama] 未取得有效定位，match_join 不带 metadata");
+            }
+
             string json = JsonUtility.ToJson(new WsMatchJoinEnvelope
             {
                 cid = NextCid(),
-                match_join = new WsMatchJoin { match_id = matchId },
+                match_join = join,
             });
             SendWsJson(json);
         }

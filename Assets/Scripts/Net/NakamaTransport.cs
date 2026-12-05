@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Daer.Api;
+using ChangPai.Core;
 using Google.Protobuf;
 using UnityEngine;
 
@@ -123,7 +124,7 @@ namespace ChangPai.Net
             Debug.Log($"[Nakama] 已连接 {_httpBase}，账号 {_authId}，用户 {_userId}");
 
             if (!string.IsNullOrEmpty(_matchId))
-                await SendMatchJoinAsync(_matchId).ConfigureAwait(false);
+                JoinMatchWithLocation(_matchId);
 
             if (generation == _generation) OnConnected?.Invoke();
         }
@@ -139,7 +140,7 @@ namespace ChangPai.Net
             if (generation != _generation) return false;
 
             if (!string.IsNullOrEmpty(_matchId))
-                await SendMatchJoinAsync(_matchId).ConfigureAwait(false);
+                JoinMatchWithLocation(_matchId);
 
             return true;
         }
@@ -293,6 +294,9 @@ namespace ChangPai.Net
                 case 101: // ROOM_EVENT_GAME_START
                     EmitPush(MessageIds.GameStartPush, bytes);
                     return true;
+                case 102: // ROOM_EVENT_LOCATION_CONFLICT
+                    EmitPush(MessageIds.LocationConflictPush, bytes);
+                    return true;
                 case 103: // ROOM_EVENT_SNAPSHOT
                     HandleSnapshot(bytes);
                     return true;
@@ -301,6 +305,9 @@ namespace ChangPai.Net
                     return true;
                 case 201: // GAME_EVENT_RESULT
                     EmitPush(MessageIds.GameResultPush, bytes);
+                    return true;
+                case 202: // GAME_EVENT_VOICE
+                    EmitPush(MessageIds.VoicePush, bytes);
                     return true;
                 default:
                     return false;
@@ -371,6 +378,15 @@ namespace ChangPai.Net
                         break;
                     case MessageIds.PassReq:
                         await SendMatchOpAsync(request, 16).ConfigureAwait(false);
+                        break;
+                    case MessageIds.LocationConfirmReq:
+                        await SendMatchOpAsync(request, 2).ConfigureAwait(false);
+                        break;
+                    case MessageIds.DeclareBaoReq:
+                        await SendMatchOpAsync(request, 19).ConfigureAwait(false);
+                        break;
+                    case MessageIds.VoiceReq:
+                        await SendMatchOpAsync(request, 20).ConfigureAwait(false);
                         break;
                     case MessageIds.ReconnectReq:
                         HandleReconnect(request);
@@ -474,7 +490,7 @@ namespace ChangPai.Net
             }.ToByteArray();
 
             if (!string.IsNullOrEmpty(response.MatchId))
-                await SendMatchJoinAsync(response.MatchId).ConfigureAwait(false);
+                JoinMatchWithLocation(response.MatchId);
 
             Reply(request, MessageIds.CreateRoomResp, response);
         }
@@ -522,7 +538,7 @@ namespace ChangPai.Net
                 await SendMatchLeaveAsync(previousMatch).ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(response.MatchId))
-                await SendMatchJoinAsync(response.MatchId).ConfigureAwait(false);
+                JoinMatchWithLocation(response.MatchId);
 
             Reply(request, MessageIds.JoinRoomResp, response);
         }
@@ -594,12 +610,36 @@ namespace ChangPai.Net
 
         // ============================== WebSocket 发送 ==============================
 
-        private async Task SendMatchJoinAsync(string matchId)
+        /// <summary>进房前取定位并随 match_join.metadata 上报；编辑器不报，避免演示坐标造成误判。</summary>
+        private void JoinMatchWithLocation(string matchId)
         {
+            if (Application.isEditor)
+            {
+                SendMatchJoinAsync(matchId, 0d, 0d);
+                return;
+            }
+
+            ChangPai.Core.LocationService.Get(
+                (latitude, longitude) => { SendMatchJoinAsync(matchId, latitude, longitude); },
+                error => { SendMatchJoinAsync(matchId, 0d, 0d); });
+        }
+
+        private async Task SendMatchJoinAsync(string matchId, double latitude, double longitude)
+        {
+            var join = new WsMatchJoin { match_id = matchId };
+            if (ChangPai.Core.LocationService.IsValid(latitude, longitude))
+            {
+                join.metadata = new WsMatchMetadata
+                {
+                    lat = latitude.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+                    lng = longitude.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+                };
+            }
+
             string json = JsonUtility.ToJson(new WsMatchJoinEnvelope
             {
                 cid = NextCid(),
-                match_join = new WsMatchJoin { match_id = matchId },
+                match_join = join,
             });
             await SendWsJsonAsync(json).ConfigureAwait(false);
         }

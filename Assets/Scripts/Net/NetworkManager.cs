@@ -101,6 +101,7 @@ namespace ChangPai.Net
         private readonly ConcurrentQueue<byte[]> _inbox = new ConcurrentQueue<byte[]>();
         private readonly ConcurrentQueue<Signal> _signals = new ConcurrentQueue<Signal>();
         private readonly Dictionary<uint, Action<Api.Envelope>> _handlers = new Dictionary<uint, Action<Api.Envelope>>();
+        private Api.Envelope _pendingRoomState;
         private readonly Dictionary<uint, PendingRequest> _pending = new Dictionary<uint, PendingRequest>();
 
         private uint _seq;
@@ -199,6 +200,7 @@ namespace ChangPai.Net
         public void Disconnect()
         {
             _manualClose = true;
+            _pendingRoomState = null;
             StopReconnectRoutine();
             FailAllPending("连接已关闭");
             _transport?.Close();
@@ -211,6 +213,7 @@ namespace ChangPai.Net
             SessionToken = null;
             PlayerId = 0;
             LastReceiveSeq = 0;
+            _pendingRoomState = null;
             PlayerData.Clear();
         }
 
@@ -293,6 +296,15 @@ namespace ChangPai.Net
                 try { handler(ProtocolCodec.ParseBody<T>(envelope)); }
                 catch (Exception e) { Debug.LogError($"[Net] 解析消息失败 cmd={cmd}: {e}"); }
             };
+
+            // 大厅切到牌桌时房间推送可能早于牌桌注册处理器的瞬间到达，补投递一次，避免玩家列表丢失。
+            if (cmd == MessageIds.RoomStatePush && _pendingRoomState != null)
+            {
+                var pending = _pendingRoomState;
+                _pendingRoomState = null;
+                Debug.Log("[Net] 补投递暂存的房间状态推送");
+                _handlers[cmd](pending);
+            }
         }
 
         public void RegisterRaw(uint cmd, Action<Api.Envelope> handler)
@@ -396,6 +408,11 @@ namespace ChangPai.Net
             {
                 try { handler(envelope); }
                 catch (Exception e) { Debug.LogError($"[Net] 消息处理异常 cmd={envelope.Cmd}: {e}"); }
+            }
+            else if (envelope.Cmd == MessageIds.RoomStatePush && envelope.Code == 0)
+            {
+                // 场景切换期间暂时没有处理者，先暂存最新房间状态，等牌桌注册时补投递。
+                _pendingRoomState = envelope;
             }
 
             MessageReceived?.Invoke(envelope);

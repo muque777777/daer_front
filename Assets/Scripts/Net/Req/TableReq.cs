@@ -66,6 +66,42 @@ namespace ChangPai.Net
             GameNet.Req(MessageIds.PassReq, new Api.PassRequest());
         }
 
+        /// <summary>位置相近确认：继续游戏。</summary>
+        public static void ConfirmLocation(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.LocationConfirmReq, new Api.LocationConfirmRequest());
+        }
+
+        /// <summary>爆牌声明阶段：声明爆牌（不爆请发 Pass）。</summary>
+        public static void DeclareBao(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.DeclareBaoReq, new Api.DeclareBaoRequest());
+        }
+
+        /// <summary>发送预设快捷语音。</summary>
+        public static void SendVoice(int voiceId, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.VoiceReq, new Api.VoiceRequest { VoiceId = voiceId });
+        }
+
         /// <summary>退出房间；返回 false 表示当前未连接（调用方可直接本地返回大厅）。</summary>
         public static bool LeaveRoom(string roomId)
         {

@@ -24,6 +24,13 @@ namespace ChangPai.Net
         public bool created;
     }
 
+    /// <summary>Nakama 会话刷新请求体（/v2/account/session/refresh）。</summary>
+    [Serializable]
+    internal sealed class RefreshSessionRequest
+    {
+        public string token;
+    }
+
     [Serializable]
     internal sealed class JwtPayload
     {

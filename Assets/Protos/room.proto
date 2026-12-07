@@ -219,7 +219,7 @@ message RoomState {
   string competition_id = 13;      // 所属比赛 ID；空字符串表示不归属比赛。
   repeated LocationConflict location_conflicts = 14; // 当前在线玩家之间的位置相近关系。
   int32 location_confirm_pending = 15;              // 仍需确认的在线玩家数；>0 时所有人确认后才允许开局。
-  repeated PlayerLocation conflict_locations = 16;  // 冲突参与者的坐标，供确认弹窗展示大致位置。
+  repeated PlayerLocation conflict_locations = 16;  // 在线玩家坐标（含非冲突玩家），供距离面板与确认弹窗展示；未取到定位的玩家不下发。
   // 协议版本号，见 api.ProtocolVersion（当前为 3）。
   int32 protocol_version = 17;
 }

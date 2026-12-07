@@ -9,7 +9,8 @@ using UnityEngine.UI;
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 登录界面（预制件 UI/Panel_Login）：账号/游客/微信（占位）登录，成功后进入大厅。
+    /// 登录界面（预制件 UI/Panel_Login）：只保留「微信登录」入口。
+    /// 编辑器/PC 下没有微信环境，点击后按设备登录兜底，方便本地联调。
     /// 控件字段与获取代码由 PanelScriptGenerator 按 _btn / _txt / _input 前缀生成，
     /// 放在「自动生成」区域中，可直接用 Inspector 的「刷新组件获取」重新生成。
     /// </summary>
@@ -48,12 +49,17 @@ namespace ChangPai.Game
             _versionText = this.FindComponent<Text>("_txtVersion");
             #endregion
 
-            if (_loginButton != null) _loginButton.onClick.AddListener(() => Submit(LoginType.Account));
-            if (_guestButton != null) _guestButton.onClick.AddListener(() => Submit(LoginType.Guest));
+            // 小游戏只保留微信登录：隐藏账号、密码、账号登录和游客登录入口。
+            HideControl(_accountInput);
+            HideControl(_passwordInput);
+            HideControl(_loginButton);
+            HideControl(_guestButton);
+            CenterWechatButton();
+
             if (_wechatButton != null) _wechatButton.onClick.AddListener(OnWechatClicked);
 
             if (_versionText != null) _versionText.text = "v1.0.0  Demo";
-            SetStatus("输入账号或直接游客登录");
+            SetStatus("点击「微信登录」进入游戏");
 
             LoginManager.Init();
             LoginManager.LoginSucceeded += OnLoginSucceeded;
@@ -78,6 +84,7 @@ namespace ChangPai.Game
 
         protected override void OnDestroy()
         {
+            WxUserAuth.CancelPending();
             LoginManager.LoginSucceeded -= OnLoginSucceeded;
             LoginManager.LoginFailed -= OnLoginFailed;
             LoginManager.Dispose();
@@ -85,27 +92,11 @@ namespace ChangPai.Game
 
         private void OnWechatClicked()
         {
-            AppBootstrap.ShowToast("微信授权需接入 WX SDK，先用游客登录");
-            Submit(LoginType.Guest);
-        }
-
-        private void Submit(LoginType type)
-        {
             if (_busy) return;
-
-            string account = _accountInput != null ? _accountInput.text.Trim() : string.Empty;
-            string password = _passwordInput != null ? _passwordInput.text : string.Empty;
-
-            if (type == LoginType.Account && string.IsNullOrEmpty(account))
-            {
-                SetStatus("请输入账号");
-                return;
-            }
-
-            StartCoroutine(ConnectThenLogin(type, account, password));
+            StartCoroutine(WechatLoginRoutine());
         }
 
-        private IEnumerator ConnectThenLogin(LoginType type, string account, string password)
+        private IEnumerator WechatLoginRoutine()
         {
             _busy = true;
             SetButtons(false);
@@ -114,8 +105,7 @@ namespace ChangPai.Game
             if (net == null)
             {
                 SetStatus("网络未初始化");
-                _busy = false;
-                SetButtons(true);
+                ResetBusy();
                 yield break;
             }
 
@@ -135,13 +125,52 @@ namespace ChangPai.Game
             if (!net.IsConnected)
             {
                 SetStatus("连接服务器失败，请稍后重试");
-                _busy = false;
-                SetButtons(true);
+                ResetBusy();
                 yield break;
             }
 
+            // 微信授权的昵称/头像；未授权或失败时为空，不影响登录。
+            WxUserProfile profile = null;
+            if (WxUserAuth.IsMiniGameRuntime)
+            {
+                SetStatus("正在获取微信授权...");
+                bool profileDone = false;
+                WxUserAuth.GetUserProfile(GetWechatButtonRect(), result =>
+                {
+                    profile = result;
+                    profileDone = true;
+                }, () => SetStatus("请再次点击「微信登录」完成授权"));
+                while (!profileDone) yield return null;
+            }
+
+            string code = string.Empty;
+            string codeError = null;
+            if (WxUserAuth.IsMiniGameRuntime)
+            {
+                SetStatus("正在微信登录...");
+                bool codeDone = false;
+                WxUserAuth.Login(result =>
+                {
+                    code = result;
+                    codeDone = true;
+                }, error =>
+                {
+                    codeError = error;
+                    codeDone = true;
+                });
+                while (!codeDone) yield return null;
+
+                if (string.IsNullOrEmpty(code))
+                {
+                    SetStatus(string.IsNullOrEmpty(codeError) ? "微信登录失败，请重试" : codeError);
+                    ResetBusy();
+                    yield break;
+                }
+            }
+
             SetStatus("登录中...");
-            LoginReq.Login(type, account, password);
+            LoginReq.LoginWithWechat(code, profile != null ? profile.Nickname : string.Empty,
+                profile != null ? profile.AvatarUrl : string.Empty);
         }
 
         private void OnLoginSucceeded(LoginResp resp)
@@ -153,20 +182,55 @@ namespace ChangPai.Game
         private void OnLoginFailed(string error)
         {
             SetStatus(error);
+            ResetBusy();
+        }
+
+        private void ResetBusy()
+        {
             _busy = false;
             SetButtons(true);
         }
 
         private void SetButtons(bool interactable)
         {
-            if (_loginButton != null) _loginButton.interactable = interactable;
-            if (_guestButton != null) _guestButton.interactable = interactable;
             if (_wechatButton != null) _wechatButton.interactable = interactable;
         }
 
         private void SetStatus(string message)
         {
             if (_statusText != null) _statusText.text = message;
+        }
+
+        private static void HideControl(Component control)
+        {
+            if (control != null) control.gameObject.SetActive(false);
+        }
+
+        /// <summary>其余入口隐藏后，把微信登录按钮移到卡片中间（卡片高 920，按钮高 118）。</summary>
+        private void CenterWechatButton()
+        {
+            var rect = _wechatButton != null ? _wechatButton.transform as RectTransform : null;
+            if (rect != null) rect.anchoredPosition = new Vector2(0f, -400f);
+        }
+
+        /// <summary>微信透明授权按钮需要覆盖在 Unity 登录按钮上，这里换算成屏幕坐标区域。</summary>
+        private Rect GetWechatButtonRect()
+        {
+            var rect = _wechatButton != null ? _wechatButton.transform as RectTransform : null;
+            if (rect == null)
+                return new Rect(Screen.width * 0.5f - 200f, Screen.height * 0.35f, 400f, 96f);
+
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+
+            var canvas = rect.GetComponentInParent<Canvas>();
+            var camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.worldCamera
+                : null;
+
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            Vector2 max = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
     }
 }

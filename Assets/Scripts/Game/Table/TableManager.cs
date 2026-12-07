@@ -27,6 +27,9 @@ namespace ChangPai.Game
         /// <summary>收到快捷语音。</summary>
         public static event Action<Api.VoiceEvent> VoiceReceived;
 
+        /// <summary>收到本局结算推送。</summary>
+        public static event Action<Api.GameResult> GameResultReceived;
+
         /// <summary>操作失败，参数为可直接展示的错误文案。</summary>
         public static event Action<string> ActionFailed;
 
@@ -121,6 +124,10 @@ namespace ChangPai.Game
 
             GameNet.Resp<Api.VoiceEvent>(MessageIds.VoicePush,
                 push => VoiceReceived?.Invoke(push));
+
+            GameNet.Resp<Api.GameResult>(MessageIds.GameResultPush,
+                push => GameResultReceived?.Invoke(push),
+                message => Debug.LogWarning($"[Table] 结算推送处理失败: {message}"));
         }
 
         /// <summary>注销接收消息并清空缓存，由牌桌界面在销毁时调用。</summary>
@@ -136,12 +143,14 @@ namespace ChangPai.Game
             GameNet.Unregister(MessageIds.LeaveRoomResp);
             GameNet.Unregister(MessageIds.LocationConflictPush);
             GameNet.Unregister(MessageIds.VoicePush);
+            GameNet.Unregister(MessageIds.GameResultPush);
 
             Room = null;
             RoomUpdated = null;
             GameStarted = null;
             LocationConflict = null;
             VoiceReceived = null;
+            GameResultReceived = null;
             ActionFailed = null;
             LeftRoom = null;
             _gameStarted = false;

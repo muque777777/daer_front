@@ -1,14 +1,22 @@
+using System;
 using ChangPai.Core;
 using ChangPai.UI;
-using UnityEngine;
 using UnityEngine.UI;
 
 namespace ChangPai.Game
 {
+    /// <summary>购买确认参数：标题文案与确认后的实际购买动作。</summary>
+    public sealed class BuyConfirmArgs
+    {
+        public string Title;
+        public Action OnConfirm;
+    }
+
     /// <summary>二级界面：购买确认。关闭后回到商城（一级界面）。</summary>
     public sealed class BuyConfirmPanel : UIPanel
     {
         private Text _tipText;
+        private BuyConfirmArgs _args;
 
         protected override void Awake()
         {
@@ -21,8 +29,9 @@ namespace ChangPai.Game
             {
                 confirm.onClick.AddListener(() =>
                 {
-                    AppBootstrap.ShowToast("购买成功（占位）");
+                    var action = _args?.OnConfirm;
                     Close();
+                    action?.Invoke();
                 });
             }
 
@@ -32,10 +41,12 @@ namespace ChangPai.Game
 
         protected override void OnOpen(object args)
         {
+            _args = args as BuyConfirmArgs;
             if (_tipText == null) return;
 
-            var goods = args as string;
-            _tipText.text = string.IsNullOrEmpty(goods) ? "确定购买该商品吗？" : $"确定购买「{goods}」吗？";
+            _tipText.text = _args == null || string.IsNullOrEmpty(_args.Title)
+                ? "确定购买该商品吗？"
+                : $"确定购买吗？\n{_args.Title}";
         }
     }
 }

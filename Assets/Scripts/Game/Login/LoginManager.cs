@@ -34,6 +34,8 @@ namespace ChangPai.Game
         {
             long playerId = ProtoMapper.ParseUserId(resp.UserId);
             var info = ProtoMapper.ToPlayer(resp, LoginReq.PendingNickname, PlayerData.Info);
+            if (!string.IsNullOrEmpty(LoginReq.PendingAvatarUrl))
+                info.AvatarUrl = LoginReq.PendingAvatarUrl;
 
             PlayerData.SetSession(resp.Token, playerId);
             PlayerData.Apply(info);

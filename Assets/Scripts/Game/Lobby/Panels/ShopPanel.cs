@@ -1,196 +1,291 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using ChangPai.Core;
+using ChangPai.Net;
 using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using Api = Daer.Api;
 
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 商城弹窗：ScrollView + 3 列网格循环列表。
-    /// 商品数量完全由 Resources/Config/ShopGoods.json 决定，预制件内只保留一个基础 item 作为模板。
+    /// 商城弹窗：充值档位与钻石道具两个页签，数据全部来自服务器 shop_* RPC。
+    /// 面板沿用 Panel_Shop 预制件的遮罩与关闭按钮，内部列表在运行时构建，避免改动预制件布局。
     /// </summary>
     public sealed class ShopPanel : UIPanel
     {
-        private const int Columns = 3;
-        private const float CellGap = 16f;
-        private const float ContentPadding = 10f;
-        private const string ConfigPath = "Config/ShopGoods";
+        private const float RowHeight = 116f;
+        private const float RowGap = 8f;
 
-        [SerializeField] private ScrollRect scrollRect;
-        [SerializeField] private RectTransform viewport;
-        [SerializeField] private RectTransform content;
-        [SerializeField] private ShopItemView itemTemplate;
-
+        private RectTransform _content;
         private Text _balanceText;
-        private ShopGoodsEntry[] _goods;
-        private readonly Dictionary<int, ShopItemView> _activeItems = new Dictionary<int, ShopItemView>();
-        private readonly Stack<ShopItemView> _pool = new Stack<ShopItemView>();
-        private Vector2 _cellSize = new Vector2(248f, 420f);
-        private int _rowCount;
+        private Button _rechargeTab;
+        private Button _itemsTab;
+        private ScrollRect _scroll;
+        private RectTransform _listContent;
+
+        private readonly List<Api.ShopProduct> _allProducts = new List<Api.ShopProduct>();
+        private readonly Dictionary<string, long> _inventory = new Dictionary<string, long>();
+        private string _kind = "recharge";
 
         protected override void Awake()
         {
             base.Awake();
 
-            _balanceText = this.FindComponent<Text>("Panel/Content/_txtBalance");
-            if (scrollRect == null) scrollRect = this.FindComponent<ScrollRect>("Panel/Content/ScrollView");
-            if (viewport == null && scrollRect != null) viewport = scrollRect.viewport;
-            if (content == null && scrollRect != null) content = scrollRect.content;
-            if (itemTemplate == null && content != null)
-                itemTemplate = content.GetComponentInChildren<ShopItemView>(true);
+            var prefabContent = transform.Find("Panel/Content");
+            if (prefabContent != null) prefabContent.gameObject.SetActive(false);
 
-            if (scrollRect != null) scrollRect.onValueChanged.AddListener(OnScrolled);
-            if (itemTemplate != null) itemTemplate.gameObject.SetActive(false);
+            BuildUi();
         }
 
         protected override void OnOpen(object args)
         {
-            var info = PlayerData.Info;
-            if (_balanceText != null)
-            {
-                _balanceText.text = info == null
-                    ? "金币 0   钻石 0"
-                    : $"金币 {NumberFormat.Compact(info.Gold)}   钻石 {NumberFormat.Compact(info.Diamond)}";
-            }
-
-            if (_goods == null) _goods = LoadGoods();
-            Rebuild();
+            _kind = "recharge";
+            RefreshAll();
         }
 
-        /// <summary>读取配置表；配置多少条就生成多少项。</summary>
-        private static ShopGoodsEntry[] LoadGoods()
+        private void BuildUi()
         {
-            var asset = Resources.Load<TextAsset>(ConfigPath);
-            if (asset == null)
-            {
-                Debug.LogWarning("[商城] 未找到配置表 Resources/" + ConfigPath + ".json");
-                return Array.Empty<ShopGoodsEntry>();
-            }
+            var panel = transform.Find("Panel") as RectTransform;
+            if (panel == null) return;
 
-            var table = JsonUtility.FromJson<ShopGoodsTable>(asset.text);
-            return table != null && table.goods != null ? table.goods : Array.Empty<ShopGoodsEntry>();
+            RuntimeUi.CreateText("RuntimeTitle", panel, "商城", 42, RuntimeUi.ButtonAccent,
+                TextAnchor.MiddleCenter, new Vector2(600f, 60f), new Vector2(0f, 520f));
+
+            _balanceText = RuntimeUi.CreateText("RuntimeBalance", panel, "钻石 0", 30, RuntimeUi.TextColor,
+                TextAnchor.MiddleCenter, new Vector2(760f, 50f), new Vector2(0f, 455f));
+
+            _rechargeTab = RuntimeUi.CreateButton("TabRecharge", panel, "充值套餐", 28,
+                new Vector2(240f, 62f), new Vector2(-130f, 382f), () => SwitchTab("recharge"));
+            _itemsTab = RuntimeUi.CreateButton("TabItems", panel, "钻石道具", 28,
+                new Vector2(240f, 62f), new Vector2(130f, 382f), () => SwitchTab("item"));
+
+            _scroll = RuntimeUi.CreateScrollView("RuntimeScroll", panel, new Vector2(800f, 860f),
+                new Vector2(0f, -82f), out _listContent);
         }
 
-        /// <summary>重建列表：计算内容高度并刷新可见项。</summary>
-        private void Rebuild()
+        private void RefreshAll()
         {
-            ReleaseAll();
-            if (scrollRect == null || content == null || itemTemplate == null) return;
+            SetBalance();
+            ApplyTabVisual();
 
-            var templateRect = (RectTransform)itemTemplate.transform;
-            if (templateRect.sizeDelta.x > 1f) _cellSize.x = templateRect.sizeDelta.x;
-            if (templateRect.sizeDelta.y > 1f) _cellSize.y = templateRect.sizeDelta.y;
-            templateRect.anchorMin = new Vector2(0f, 1f);
-            templateRect.anchorMax = new Vector2(0f, 1f);
-            templateRect.pivot = new Vector2(0f, 1f);
-            templateRect.anchoredPosition = Vector2.zero;
-
-            int count = _goods != null ? _goods.Length : 0;
-            _rowCount = count > 0 ? Mathf.CeilToInt(count / (float)Columns) : 0;
-
-            Canvas.ForceUpdateCanvases();
-            float viewportHeight = viewport != null ? viewport.rect.height : 0f;
-            float height = ContentPadding * 2f + _rowCount * _cellSize.y + Mathf.Max(0, _rowCount - 1) * CellGap;
-            content.sizeDelta = new Vector2(0f, Mathf.Max(height, viewportHeight));
-            content.anchoredPosition = Vector2.zero;
-            Canvas.ForceUpdateCanvases();
-
-            scrollRect.verticalNormalizedPosition = 1f;
-            Refresh();
-        }
-
-        private void OnScrolled(Vector2 _)
-        {
-            Refresh();
-        }
-
-        /// <summary>按当前滚动位置只保留可见行附近的 item，移出范围的回收进池。</summary>
-        private void Refresh()
-        {
-            if (_goods == null || scrollRect == null || content == null || itemTemplate == null) return;
-            if (_goods.Length == 0 || _rowCount == 0) return;
-
-            float viewportHeight = viewport != null ? viewport.rect.height : 0f;
-            float scrollY = Mathf.Max(0f, content.anchoredPosition.y);
-            float stride = _cellSize.y + CellGap;
-
-            int firstRow = Mathf.Max(0, Mathf.FloorToInt((scrollY - ContentPadding) / stride));
-            int lastRow = Mathf.Min(_rowCount - 1, Mathf.FloorToInt((scrollY + viewportHeight - ContentPadding) / stride));
-            int firstIndex = firstRow * Columns;
-            int lastIndex = Mathf.Min(_goods.Length - 1, (lastRow + 1) * Columns - 1);
-
-            List<int> expired = null;
-            foreach (var pair in _activeItems)
-            {
-                if (pair.Key >= firstIndex && pair.Key <= lastIndex) continue;
-                if (expired == null) expired = new List<int>();
-                expired.Add(pair.Key);
-            }
-            if (expired != null)
-            {
-                foreach (int index in expired) Release(index);
-            }
-
-            float width = content.rect.width;
-            if (width <= 1f && viewport != null) width = viewport.rect.width;
-            float gridWidth = Columns * _cellSize.x + (Columns - 1) * CellGap;
-            float startX = (width - gridWidth) * 0.5f;
-
-            for (int i = firstIndex; i <= lastIndex; i++)
-            {
-                if (!_activeItems.TryGetValue(i, out var item))
+            ShopReq.ListProducts(string.Empty,
+                resp =>
                 {
-                    item = _pool.Count > 0 ? _pool.Pop() : Instantiate(itemTemplate, content);
-                    item.transform.SetParent(content, false);
-                    _activeItems[i] = item;
-                }
+                    _allProducts.Clear();
+                    _allProducts.AddRange(resp.Products);
+                    RebuildList();
+                },
+                OnError);
 
-                item.gameObject.SetActive(true);
-                var rect = (RectTransform)item.transform;
-                rect.anchorMin = new Vector2(0f, 1f);
-                rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 1f);
-                rect.sizeDelta = _cellSize;
+            ShopReq.ListInventory(
+                resp =>
+                {
+                    _inventory.Clear();
+                    foreach (var item in resp.Items)
+                        _inventory[item.ProductId] = item.Quantity;
+                    RebuildList();
+                },
+                OnError);
 
-                int row = i / Columns;
-                int column = i % Columns;
-                rect.anchoredPosition = new Vector2(
-                    startX + column * (_cellSize.x + CellGap),
-                    -(ContentPadding + row * stride));
+            ShopReq.GetWallet(resp => ApplyWallet(resp.Wallet), OnError);
+        }
 
-                item.Bind(_goods[i], OpenBuyConfirm);
+        private void SwitchTab(string kind)
+        {
+            if (_kind == kind) return;
+            _kind = kind;
+            ApplyTabVisual();
+            RebuildList();
+        }
+
+        private void ApplyTabVisual()
+        {
+            SetTabColor(_rechargeTab, _kind == "recharge");
+            SetTabColor(_itemsTab, _kind == "item");
+        }
+
+        private static void SetTabColor(Button button, bool active)
+        {
+            if (button == null) return;
+            var image = button.GetComponent<Image>();
+            if (image != null) image.color = active ? RuntimeUi.ButtonAccent : RuntimeUi.ButtonColor;
+        }
+
+        private void SetBalance()
+        {
+            var info = PlayerData.Info;
+            long diamonds = info != null ? info.Diamond : 0;
+            if (_balanceText != null)
+                _balanceText.text = $"钻石 {NumberFormat.Compact(diamonds)}";
+        }
+
+        private void ApplyWallet(Api.DiamondWallet wallet)
+        {
+            if (wallet == null) return;
+            PlayerData.SetDiamond(wallet.Diamonds);
+            SetBalance();
+        }
+
+        private void RebuildList()
+        {
+            if (_listContent == null) return;
+
+            for (int i = _listContent.childCount - 1; i >= 0; i--)
+                RuntimeUi.Destroy(_listContent.GetChild(i).gameObject);
+
+            var visible = new List<Api.ShopProduct>();
+            foreach (var product in _allProducts)
+            {
+                if (string.Equals(product.Kind, _kind, StringComparison.OrdinalIgnoreCase))
+                    visible.Add(product);
+            }
+            visible.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+
+            float stride = RowHeight + RowGap;
+            _listContent.sizeDelta = new Vector2(0f, Mathf.Max(1f, visible.Count * stride));
+            if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
+
+            for (int i = 0; i < visible.Count; i++)
+            {
+                var product = visible[i];
+                float y = -(i * stride);
+                CreateRow(product, y - RowHeight * 0.5f);
+            }
+
+            if (visible.Count == 0)
+            {
+                RuntimeUi.CreateText("Empty", _listContent,
+                    _kind == "recharge" ? "暂无充值档位" : "暂无道具商品",
+                    30, RuntimeUi.MutedColor, TextAnchor.MiddleCenter,
+                    new Vector2(700f, 80f), new Vector2(0f, -60f));
             }
         }
 
-        private void Release(int index)
+        private void CreateRow(Api.ShopProduct product, float y)
         {
-            if (!_activeItems.TryGetValue(index, out var item)) return;
-            _activeItems.Remove(index);
-            item.gameObject.SetActive(false);
-            _pool.Push(item);
+            var row = RuntimeUi.CreateImage("Row_" + product.ProductId, _listContent,
+                new Color(1f, 1f, 1f, 0.06f), new Vector2(780f, RowHeight), new Vector2(0f, y));
+            row.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            row.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            row.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            string title = product.Name;
+            if (product.Kind == "item" && _inventory.TryGetValue(product.ProductId, out long owned) && owned > 0)
+                title += $"  (已拥有 {owned})";
+
+            RuntimeUi.CreateText("Name", row.transform, title, 30, RuntimeUi.TextColor,
+                TextAnchor.MiddleLeft, new Vector2(430f, 44f), new Vector2(-150f, 26f));
+            RuntimeUi.CreateText("Desc", row.transform, product.Description, 22, RuntimeUi.MutedColor,
+                TextAnchor.MiddleLeft, new Vector2(470f, 36f), new Vector2(-130f, -24f), true);
+
+            string price = product.Kind == "recharge"
+                ? $"¥{product.PriceFen / 100f:0.##}  /  {product.Diamonds + product.BonusDiamonds}钻"
+                : $"{product.Diamonds} 钻";
+            RuntimeUi.CreateText("Price", row.transform, price, 26, RuntimeUi.ButtonAccent,
+                TextAnchor.MiddleRight, new Vector2(240f, 44f), new Vector2(140f, 26f));
+
+            RuntimeUi.CreateButton("Buy", row.transform, product.Kind == "recharge" ? "充值" : "购买", 26,
+                new Vector2(150f, 58f), new Vector2(310f, -24f), () => OnBuyClicked(product));
         }
 
-        private void ReleaseAll()
+        private void OnBuyClicked(Api.ShopProduct product)
         {
-            if (_activeItems.Count == 0) return;
-            var indices = new List<int>(_activeItems.Keys);
-            foreach (int index in indices) Release(index);
-        }
+            if (product == null) return;
 
-        private static void OpenBuyConfirm(ShopGoodsEntry entry)
-        {
-            if (entry == null) return;
-
-            var manager = UIManager.Instance;
-            if (manager == null)
+            if (product.Kind == "item")
             {
-                AppBootstrap.ShowToast("界面管理器未就绪");
+                var manager = UIManager.Instance;
+                if (manager == null) return;
+
+                var confirm = manager.Show<BuyConfirmPanel>(new BuyConfirmArgs
+                {
+                    Title = $"{product.Name}\n消耗 {product.Diamonds} 钻石",
+                    OnConfirm = () => PurchaseItem(product),
+                });
+                if (confirm == null) PurchaseItem(product);
                 return;
             }
 
-            manager.Show<BuyConfirmPanel>(entry.name);
+            CreateRechargeOrder(product);
+        }
+
+        private void CreateRechargeOrder(Api.ShopProduct product)
+        {
+            ShopReq.CreateRecharge(product.ProductId, resp =>
+            {
+                if (resp.Mock)
+                {
+                    AppBootstrap.ShowToast($"充值成功 +{resp.Diamonds + resp.BonusDiamonds} 钻石");
+                    ShopReq.GetWallet(w => ApplyWallet(w.Wallet), OnError);
+                    return;
+                }
+
+                var payParams = resp.PayParams;
+                if (payParams == null)
+                {
+                    AppBootstrap.ShowToast("下单失败：缺少支付参数");
+                    return;
+                }
+
+                WxPayBridge.RequestPayment(payParams.TimeStamp, payParams.NonceStr, payParams.Package,
+                    payParams.SignType, payParams.PaySign, result =>
+                    {
+                        if (result != null && result.StartsWith("ok", StringComparison.OrdinalIgnoreCase))
+                        {
+                            AppBootstrap.ShowToast("支付成功，正在到账");
+                            StartCoroutine(PollRechargeOrder(resp.OrderId));
+                        }
+                        else
+                        {
+                            AppBootstrap.ShowToast(result ?? "支付未完成");
+                        }
+                    });
+            }, OnError);
+        }
+
+        private IEnumerator PollRechargeOrder(string orderId)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                yield return new WaitForSeconds(1.5f);
+
+                bool done = false;
+                ShopReq.GetRecharge(orderId, resp =>
+                {
+                    done = true;
+                    if (resp.Order != null && resp.Order.Status == "paid")
+                    {
+                        AppBootstrap.ShowToast("充值到账");
+                        ShopReq.GetWallet(w => ApplyWallet(w.Wallet), OnError);
+                    }
+                }, _ => done = true);
+
+                while (!done) yield return null;
+            }
+        }
+
+        private void PurchaseItem(Api.ShopProduct product)
+        {
+            ShopReq.PurchaseItem(product.ProductId, 1, resp =>
+            {
+                PlayerData.SetDiamond(resp.BalanceAfter);
+                SetBalance();
+                if (_inventory.TryGetValue(resp.ProductId, out long owned))
+                    _inventory[resp.ProductId] = owned + resp.Quantity;
+                else
+                    _inventory[resp.ProductId] = resp.Quantity;
+
+                AppBootstrap.ShowToast($"购买成功：{resp.ProductName} ×{resp.Quantity}");
+                RebuildList();
+            }, OnError);
+        }
+
+        private static void OnError(string message)
+        {
+            AppBootstrap.ShowToast(string.IsNullOrEmpty(message) ? "请求失败" : message);
         }
     }
 }

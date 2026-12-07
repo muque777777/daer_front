@@ -53,6 +53,7 @@ namespace ChangPai.Game
 
         private float _countdownSeconds;
         private bool _gameStarted;
+        private int _lastResultSeq = -1;
 
         private Text _playButtonText;
         private bool _locationConfirmShown;
@@ -83,6 +84,7 @@ namespace ChangPai.Game
             TableManager.LeftRoom += BackToLobby;
             TableManager.LocationConflict += OnLocationConflict;
             TableManager.VoiceReceived += OnVoiceReceived;
+            TableManager.GameResultReceived += OnGameResultReceived;
 
             if (handView != null) handView.PlayRequested += OnCardDraggedToPlay;
 
@@ -105,6 +107,7 @@ namespace ChangPai.Game
             TableManager.LeftRoom -= BackToLobby;
             TableManager.LocationConflict -= OnLocationConflict;
             TableManager.VoiceReceived -= OnVoiceReceived;
+            TableManager.GameResultReceived -= OnGameResultReceived;
             TableManager.Dispose();
         }
 
@@ -143,7 +146,10 @@ namespace ChangPai.Game
                     : string.Empty;
 
             if (roomInfoText != null)
-                roomInfoText.text = $"房间 {room.RoomId} · 底分 {room.BaseScore} · 第 {room.RoundIndex}/{room.TotalRounds} 局";
+            {
+                string competition = string.IsNullOrEmpty(room.CompetitionId) ? string.Empty : $" · 比赛 {room.CompetitionId}";
+                roomInfoText.text = $"房间 {room.RoomId} · 底分 {room.BaseScore} · 第 {room.RoundIndex}/{room.TotalRounds} 局{competition}";
+            }
             if (potText != null)
                 potText.text = room.WallRemain > 0 ? $"余牌 {room.WallRemain}" : string.Empty;
 
@@ -613,6 +619,7 @@ namespace ChangPai.Game
         private void OnVoiceReceived(Api.VoiceEvent push)
         {
             Debug.Log($"[Table] 收到语音 seat={push.Seat} nickname={push.Nickname} voiceId={push.VoiceId} text={push.Text}");
+            VoiceAudio.Play(push.VoiceId);
             // 服务端下发的 text 为准，缺失时回退本地预设，保证字幕一致。
             string text = !string.IsNullOrEmpty(push.Text)
                 ? push.Text
@@ -628,6 +635,20 @@ namespace ChangPai.Game
                 who = speaker != null ? speaker.Nickname : "玩家";
             }
             AppBootstrap.ShowToast($"{who}：{text}");
+        }
+
+        // ============================== 结算 ==============================
+
+        private void OnGameResultReceived(Api.GameResult result)
+        {
+            if (result == null) return;
+            if (result.ResultSeq <= _lastResultSeq) return;
+            _lastResultSeq = result.ResultSeq;
+
+            Debug.Log($"[Table] 收到结算：reason={result.Reason} round={result.Round} final={result.FinalRound} " +
+                      $"bao={result.BaoType} special={result.Special} patterns={string.Join(",", result.Patterns)}");
+
+            if (uiManager != null) uiManager.Show<GameResultPanel>(result);
         }
 
         private void OnReadyClicked()
@@ -735,7 +756,7 @@ namespace ChangPai.Game
             uiManager.Show<RulesPanel>(room != null ? room.RulesText : null);
         }
 
-        /// <summary>点击「距离」：用房内下发的经纬度本地计算并弹出距离示意图。</summary>
+        /// <summary>点击「距离」：用房内下发的经纬度本地计算并弹出三名玩家的距离示意图。</summary>
         private void OnDistanceClicked()
         {
             if (uiManager == null) return;
@@ -747,35 +768,19 @@ namespace ChangPai.Game
                 return;
             }
 
-            var pairs = room.LocationConflicts;
-            if (pairs.Count == 0)
-            {
-                AppBootstrap.ShowToast("暂未检测到位置相近的玩家（需授权定位）");
-                return;
-            }
-
-            string myUserId = SelfUserId(room);
-            var pair = pairs.Find(p => p.UserIdA == myUserId || p.UserIdB == myUserId);
-            if (pair == null)
-            {
-                AppBootstrap.ShowToast("你与其他玩家的位置不相近");
-                return;
-            }
-
-            var seatA = room.Seats.Find(s => s.UserId == pair.UserIdA);
-            var seatB = room.Seats.Find(s => s.UserId == pair.UserIdB);
-
-            var self = pair.UserIdA == myUserId ? seatA : seatB;
-            var other = self == seatA ? seatB : seatA;
+            var self = room.Seats.Find(s => s.Seat == FindSelfSeat(room));
+            var others = room.Seats.FindAll(s => s != self);
+            var player1 = others.Count > 0 ? others[0] : null;
+            var player2 = others.Count > 1 ? others[1] : null;
 
             var args = new PlayerDistancePanel.Args
             {
                 SelfName = self != null ? self.Nickname : "我",
-                Player1Name = other != null ? other.Nickname : "玩家",
-                Player2Name = "—",
-                DistanceSelf1 = FormatDistance(self, other),
-                Distance12 = "—",
-                DistanceSelf2 = "—",
+                Player1Name = player1 != null ? player1.Nickname : "—",
+                Player2Name = player2 != null ? player2.Nickname : "—",
+                Distance12 = FormatDistance(player1, player2),
+                DistanceSelf1 = FormatDistance(self, player1),
+                DistanceSelf2 = FormatDistance(self, player2),
             };
 
             uiManager.Show<PlayerDistancePanel>(args);

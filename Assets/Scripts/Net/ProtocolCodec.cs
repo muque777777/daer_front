@@ -27,13 +27,11 @@ namespace ChangPai.Net
             return Envelope.Parser.ParseFrom(payload);
         }
 
-        /// <summary>按命令号解析业务消息体，类型不匹配时抛异常。</summary>
+        /// <summary>按调用方指定的泛型解析业务消息体，不再依赖命令号注册表。</summary>
         public static T ParseBody<T>(Envelope envelope) where T : class, IMessage<T>, new()
         {
-            if (!MessageRegistry.TryGetParser(envelope.Cmd, out MessageParser parser))
-                throw new InvalidOperationException($"未注册的消息命令号: {envelope.Cmd}");
-            if (!(parser.ParseFrom(envelope.Body) is T message))
-                throw new InvalidOperationException($"命令号 {envelope.Cmd} 的消息体不是 {typeof(T).Name}");
+            var message = new T();
+            message.MergeFrom(envelope.Body);
             return message;
         }
 

@@ -69,6 +69,8 @@ namespace ChangPai.Game
         private RoomRuleSettings _rules;
         private RectTransform _window;
         private Field _baseScoreField;
+        private Field _competitionField;
+        private string[] _competitionIds = Array.Empty<string>();
         private Field _openField;
         private GameObject _dropdownBlocker;
         private GameObject _dropdownList;
@@ -97,9 +99,40 @@ namespace ChangPai.Game
             RefreshBaseScore();
         }
 
+        protected override void Start()
+        {
+            base.Start();
+            LoadCompetitions();
+        }
+
         protected override void OnClose()
         {
             CloseDropdown();
+        }
+
+        /// <summary>拉取当前用户可用的比赛（拥有者/成员），填充「比赛归属」下拉。</summary>
+        private void LoadCompetitions()
+        {
+            if (_competitionField == null) return;
+
+            CompetitionReq.List(resp =>
+            {
+                var ids = new System.Collections.Generic.List<string>();
+                var labels = new System.Collections.Generic.List<string> { CompetitionLabels[0] };
+
+                foreach (var item in resp.Competitions)
+                {
+                    if (item.MyRole != "owner" && item.MyRole != "member") continue;
+                    ids.Add(item.CompetitionId);
+                    labels.Add($"比赛 {item.CompetitionId}");
+                }
+
+                _competitionIds = ids.ToArray();
+                _competitionField.Options = labels.ToArray();
+                _competitionField.Index = 0;
+                if (_competitionField.ValueText != null)
+                    _competitionField.ValueText.text = labels[0];
+            });
         }
 
         // ============================== 控件绑定 ==============================
@@ -108,8 +141,10 @@ namespace ChangPai.Game
         {
             AddField("RoundsField", RoundsLabels, 0,
                 index => _rules.Rounds = RoomRuleSettings.RoundsOptions[index]);
-            AddField("CompetitionField", CompetitionLabels, 0,
-                index => _rules.CompetitionId = string.Empty);
+            _competitionField = AddField("CompetitionField", CompetitionLabels, 0,
+                index => _rules.CompetitionId = index > 0 && index - 1 < _competitionIds.Length
+                    ? _competitionIds[index - 1]
+                    : string.Empty);
             AddField("BaseModeField", BaseModeLabels, 1, OnBaseModeChanged);
             _baseScoreField = AddField("BaseScoreField", BuildBaseScoreLabels(), 2, OnBaseScoreChanged);
             AddField("ScoreCapField", ScoreCapLabels, 1,

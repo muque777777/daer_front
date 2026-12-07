@@ -22,6 +22,30 @@ namespace ChangPai.Net
             { MessageIds.GameResultPush, GameResult.Parser },
             { MessageIds.HeartbeatResp, HeartbeatResp.Parser },
             { MessageIds.ReconnectResp, ReconnectResp.Parser },
+
+            // 商城
+            { MessageIds.ShopWalletResp, GetWalletResponse.Parser },
+            { MessageIds.ShopProductsResp, ListShopProductsResponse.Parser },
+            { MessageIds.ShopRechargeCreateResp, CreateRechargeOrderResponse.Parser },
+            { MessageIds.ShopRechargeGetResp, GetRechargeOrderResponse.Parser },
+            { MessageIds.ShopRechargeListResp, ListRechargeOrdersResponse.Parser },
+            { MessageIds.ShopInventoryResp, ListInventoryResponse.Parser },
+            { MessageIds.ShopItemPurchaseResp, PurchaseItemResponse.Parser },
+
+            // 比赛
+            { MessageIds.CompetitionListResp, ListCompetitionsResponse.Parser },
+            { MessageIds.CompetitionCreateResp, CreateCompetitionResponse.Parser },
+            { MessageIds.CompetitionDetailResp, GetCompetitionResponse.Parser },
+            { MessageIds.CompetitionApplyResp, ApplyCompetitionResponse.Parser },
+            { MessageIds.CompetitionReviewResp, ReviewCompetitionResponse.Parser },
+            { MessageIds.CompetitionLeaveResp, LeaveCompetitionResponse.Parser },
+            { MessageIds.CompetitionRemoveMemberResp, RemoveCompetitionMemberResponse.Parser },
+            { MessageIds.CompetitionEndResp, EndCompetitionResponse.Parser },
+            { MessageIds.CompetitionLeaderboardResp, CompetitionLeaderboardResponse.Parser },
+
+            // 战绩
+            { MessageIds.HistoryListResp, GameHistoryListResponse.Parser },
+            { MessageIds.HistoryGetResp, GameHistoryGetResponse.Parser },
         };
 
         public static bool TryGetParser(uint cmd, out MessageParser parser)

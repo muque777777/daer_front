@@ -117,6 +117,9 @@ namespace ChangPai.Net
             var info = fallback ?? new PlayerInfo();
             info.PlayerId = ParseUserId(profile.UserId);
             info.Nickname = ResolveNickname(profile.Nickname, profile.Username);
+            info.AvatarUrl = !string.IsNullOrEmpty(profile.AvatarUrl)
+                ? profile.AvatarUrl
+                : (fallback != null ? fallback.AvatarUrl : string.Empty);
             if (info.Gold <= 0) info.Gold = 11100;
             if (info.Diamond <= 0) info.Diamond = 18;
             if (info.Level <= 0) info.Level = 1;
@@ -142,6 +145,7 @@ namespace ChangPai.Net
             target ??= new RoomState();
 
             target.RoomId = ParseRoomId(src.RoomId);
+            target.CompetitionId = src.CompetitionId ?? string.Empty;
             target.BaseScore = src.BaseScore;
             target.RoundIndex = Math.Max(1, src.CurrentRound);
             target.TotalRounds = Math.Max(1, src.Rounds);
@@ -166,6 +170,7 @@ namespace ChangPai.Net
             target ??= new RoomState();
 
             target.RoomId = ParseRoomId(src.RoomId);
+            target.CompetitionId = src.CompetitionId ?? string.Empty;
             if (src.Rules != null && src.Rules.BaseScore > 0) target.BaseScore = src.Rules.BaseScore;
             target.RoundIndex = Math.Max(1, target.RoundIndex);
             target.TotalRounds = Math.Max(1, target.TotalRounds);
@@ -219,6 +224,8 @@ namespace ChangPai.Net
                     LocationConfirmed = player.LocationConfirmed,
                     Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
                 };
+                if (PlayerData.Info != null && PlayerData.Info.PlayerId == seat.PlayerId)
+                    seat.AvatarUrl = PlayerData.Info.AvatarUrl;
                 if (previous.TryGetValue(player.Seat, out var old))
                 {
                     seat.CardCount = old.CardCount;
@@ -409,6 +416,7 @@ namespace ChangPai.Net
             {
                 PlayerId = ParseUserId(src.UserId),
                 Nickname = string.IsNullOrEmpty(src.Nickname) ? "玩家" : src.Nickname,
+                AvatarUrl = src.AvatarUrl ?? string.Empty,
                 Level = 1,
                 Star = 1,
                 Gold = src.Gold > 0 ? src.Gold : 11100,
@@ -433,6 +441,7 @@ namespace ChangPai.Net
                     Seat = 0,
                     PlayerId = player.PlayerId,
                     Nickname = player.Nickname,
+                    AvatarUrl = player.AvatarUrl,
                     Gold = player.Gold,
                     Ready = true,
                     Online = true,

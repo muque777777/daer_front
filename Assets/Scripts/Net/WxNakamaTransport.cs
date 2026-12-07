@@ -30,6 +30,8 @@ namespace ChangPai.Net
         private string _refreshToken;
         private string _userId;
         private string _username;
+        private string _displayNickname;
+        private string _avatarUrl;
         private string _authId;
         private string _matchId;
         private string _roomId;
@@ -38,6 +40,7 @@ namespace ChangPai.Net
         private bool _connected;
         private bool _closing;
         private bool _closedNotified;
+        private bool _wechatSession;
         private int _generation;
 
         private WxWsBridge _bridge;
@@ -63,7 +66,37 @@ namespace ChangPai.Net
             _onOpenFailed = null;
 
             int generation = ++_generation;
-            // 重连时沿用上次登录使用的账号标识，避免切回默认设备账号。
+
+            // 微信登录后重连：沿用微信会话，不能再用设备认证换账号。
+            if (_wechatSession)
+            {
+                if (string.IsNullOrEmpty(_refreshToken))
+                {
+                    OpenSocket(BuildWsUrl(_token), generation,
+                        () => { if (generation == _generation) OnConnected?.Invoke(); },
+                        () => { if (generation == _generation) RaiseClosed("WebSocket 连接失败"); });
+                    return;
+                }
+
+                RefreshSession(ok =>
+                {
+                    if (generation != _generation) return;
+                    if (!ok)
+                    {
+                        _wechatSession = false;
+                        RaiseClosed("登录会话已过期，请重新登录");
+                        return;
+                    }
+
+                    Debug.Log("[WxNakama] 会话刷新成功，开始连接 WebSocket");
+                    OpenSocket(BuildWsUrl(_token), generation,
+                        () => { if (generation == _generation) OnConnected?.Invoke(); },
+                        () => { if (generation == _generation) RaiseClosed("WebSocket 连接失败"); });
+                });
+                return;
+            }
+
+            // 首次连接：设备认证，拿到临时会话后才能调用登录 RPC。
             string authId = string.IsNullOrEmpty(_authId) ? ResolveDeviceId() : _authId;
 
             Authenticate(authId, ok =>
@@ -232,7 +265,6 @@ namespace ChangPai.Net
             try { incoming = JsonUtility.FromJson<WsIncoming>(json); }
             catch { parsed = false; }
 
-            bool handled = false;
             string errorText = null;
 
             if (parsed && incoming != null)
@@ -249,14 +281,13 @@ namespace ChangPai.Net
                         try
                         {
                             byte[] bytes = Convert.FromBase64String(data.data);
-                            handled = DispatchMatchData((int)data.op_code, bytes);
+                            DispatchMatchData((int)data.op_code, bytes);
                         }
                         catch { }
                     }
                 }
             }
 
-            Debug.Log($"[WxNakama][RECV]{(handled ? "[已处理]" : "[未处理]")} {json}");
             if (errorText != null) Debug.LogWarning("[WxNakama] " + errorText);
         }
 
@@ -364,6 +395,60 @@ namespace ChangPai.Net
                     case MessageIds.VoiceReq:
                         SendMatchOp(request, 20);
                         break;
+                    case MessageIds.ShopWalletReq:
+                        HandleRpc(request, "shop_wallet_get", MessageIds.ShopWalletResp);
+                        break;
+                    case MessageIds.ShopProductsReq:
+                        HandleRpc(request, "shop_products_list", MessageIds.ShopProductsResp);
+                        break;
+                    case MessageIds.ShopRechargeCreateReq:
+                        HandleRpc(request, "shop_recharge_create", MessageIds.ShopRechargeCreateResp);
+                        break;
+                    case MessageIds.ShopRechargeGetReq:
+                        HandleRpc(request, "shop_recharge_get", MessageIds.ShopRechargeGetResp);
+                        break;
+                    case MessageIds.ShopRechargeListReq:
+                        HandleRpc(request, "shop_recharge_list", MessageIds.ShopRechargeListResp);
+                        break;
+                    case MessageIds.ShopInventoryReq:
+                        HandleRpc(request, "shop_items_list", MessageIds.ShopInventoryResp);
+                        break;
+                    case MessageIds.ShopItemPurchaseReq:
+                        HandleRpc(request, "shop_item_purchase", MessageIds.ShopItemPurchaseResp);
+                        break;
+                    case MessageIds.CompetitionListReq:
+                        HandleRpc(request, "competition_list", MessageIds.CompetitionListResp);
+                        break;
+                    case MessageIds.CompetitionCreateReq:
+                        HandleRpc(request, "competition_create", MessageIds.CompetitionCreateResp);
+                        break;
+                    case MessageIds.CompetitionDetailReq:
+                        HandleRpc(request, "competition_detail", MessageIds.CompetitionDetailResp);
+                        break;
+                    case MessageIds.CompetitionApplyReq:
+                        HandleRpc(request, "competition_apply", MessageIds.CompetitionApplyResp);
+                        break;
+                    case MessageIds.CompetitionReviewReq:
+                        HandleRpc(request, "competition_review", MessageIds.CompetitionReviewResp);
+                        break;
+                    case MessageIds.CompetitionLeaveReq:
+                        HandleRpc(request, "competition_leave", MessageIds.CompetitionLeaveResp);
+                        break;
+                    case MessageIds.CompetitionRemoveMemberReq:
+                        HandleRpc(request, "competition_remove_member", MessageIds.CompetitionRemoveMemberResp);
+                        break;
+                    case MessageIds.CompetitionEndReq:
+                        HandleRpc(request, "competition_end", MessageIds.CompetitionEndResp);
+                        break;
+                    case MessageIds.CompetitionLeaderboardReq:
+                        HandleRpc(request, "competition_leaderboard", MessageIds.CompetitionLeaderboardResp);
+                        break;
+                    case MessageIds.HistoryListReq:
+                        HandleRpc(request, "game_history_list", MessageIds.HistoryListResp);
+                        break;
+                    case MessageIds.HistoryGetReq:
+                        HandleRpc(request, "game_history_get", MessageIds.HistoryGetResp);
+                        break;
                     case MessageIds.ReconnectReq:
                         HandleReconnect(request);
                         break;
@@ -382,9 +467,73 @@ namespace ChangPai.Net
             try { body = WechatLoginRequest.Parser.ParseFrom(request.Body); }
             catch { }
 
-            string desiredId = body != null && !string.IsNullOrEmpty(body.Code)
-                ? body.Code
-                : ResolveDeviceId();
+            string code = body != null ? (body.Code ?? string.Empty).Trim() : string.Empty;
+
+            // 没有微信 code（或尚未完成设备认证）时退回设备登录。
+            if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(_token))
+            {
+                LoginWithDevice(request);
+                return;
+            }
+
+            // 用当前设备会话调用服务端微信登录，换成微信账号的会话 token。
+            Debug.Log("[WxNakama] 微信登录：auth_wechat_login");
+            CallRpc("auth_wechat_login", request.Body.ToByteArray(), result =>
+            {
+                if (!result.Ok)
+                {
+                    Debug.LogError($"[WxNakama] 微信登录失败 {result.Code}: {result.Message}");
+                    Reply(request, MessageIds.LoginResp, null, result.Code,
+                        string.IsNullOrEmpty(result.Message) ? "微信登录失败" : result.Message);
+                    return;
+                }
+
+                WechatLoginResponse login;
+                try { login = WechatLoginResponse.Parser.ParseFrom(result.Payload); }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[WxNakama] auth_wechat_login 回包解析失败: {e.Message}");
+                    Reply(request, MessageIds.LoginResp, null, 2, "微信登录回包解析失败");
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(login.Token))
+                {
+                    Reply(request, MessageIds.LoginResp, null, 1, "微信登录未返回会话");
+                    return;
+                }
+
+                _token = login.Token;
+                _refreshToken = login.RefreshToken;
+                _userId = login.UserId;
+                _username = login.Username;
+                _authId = "wx_" + (string.IsNullOrEmpty(login.UserId) ? code : login.UserId);
+                _wechatSession = true;
+                if (!string.IsNullOrEmpty(body.Nickname)) _displayNickname = body.Nickname;
+                if (!string.IsNullOrEmpty(body.AvatarUrl)) _avatarUrl = body.AvatarUrl;
+
+                // 服务端只在首次登录写入昵称/头像，这里每次登录同步一次，保证资料与微信一致。
+                SyncWechatProfile(body.Nickname, body.AvatarUrl, () =>
+                {
+                    int generation = ++_generation;
+                    RestartSocket(generation, restarted =>
+                    {
+                        if (!restarted)
+                        {
+                            Reply(request, MessageIds.LoginResp, null, 1, "WebSocket 连接失败");
+                            return;
+                        }
+
+                        Reply(request, MessageIds.LoginResp, login);
+                    });
+                });
+            });
+        }
+
+        /// <summary>设备登录兜底：编辑器/PC，或微信 code 缺失时使用。</summary>
+        private void LoginWithDevice(Envelope request)
+        {
+            string desiredId = ResolveDeviceId();
 
             if (desiredId != _authId || string.IsNullOrEmpty(_token))
             {
@@ -412,6 +561,29 @@ namespace ChangPai.Net
             }
 
             ReplyLoginOk(request);
+        }
+
+        /// <summary>把微信昵称/头像同步到服务端资料（昵称为空时跳过，服务端要求必填）。</summary>
+        private void SyncWechatProfile(string nickname, string avatarUrl, Action onDone)
+        {
+            if (string.IsNullOrEmpty(nickname))
+            {
+                onDone?.Invoke();
+                return;
+            }
+
+            var update = new UpdateProfileRequest
+            {
+                Nickname = nickname,
+                AvatarUrl = avatarUrl ?? string.Empty,
+            };
+
+            CallRpc("user_update_profile", update.ToByteArray(), result =>
+            {
+                if (!result.Ok)
+                    Debug.LogWarning($"[WxNakama] 同步微信资料失败 {result.Code}: {result.Message}");
+                onDone?.Invoke();
+            });
         }
 
         private void ReplyLoginOk(Envelope request)
@@ -447,6 +619,8 @@ namespace ChangPai.Net
                 }
 
                 if (!string.IsNullOrEmpty(profile.Username)) _username = profile.Username;
+                if (!string.IsNullOrEmpty(profile.Nickname)) _displayNickname = profile.Nickname;
+                if (!string.IsNullOrEmpty(profile.AvatarUrl)) _avatarUrl = profile.AvatarUrl;
                 Reply(request, MessageIds.LobbyInfoResp, profile);
             });
         }
@@ -573,7 +747,8 @@ namespace ChangPai.Net
             {
                 Scene = string.IsNullOrEmpty(_roomId) ? "lobby" : "table",
                 UserId = _userId ?? string.Empty,
-                Nickname = _username ?? string.Empty,
+                Nickname = string.IsNullOrEmpty(_displayNickname) ? (_username ?? string.Empty) : _displayNickname,
+                AvatarUrl = _avatarUrl ?? string.Empty,
                 RoomId = _roomId ?? string.Empty,
                 MatchId = _matchId ?? string.Empty,
             });
@@ -674,7 +849,6 @@ namespace ChangPai.Net
         {
             if (!_connected) return;
 
-            Debug.Log($"[WxNakama][SEND] {json}");
             try { WxWsBridge.WXWS_Send(json); }
             catch (Exception e) { Debug.LogWarning($"[WxNakama] 发送失败: {e.Message}"); }
         }
@@ -696,6 +870,31 @@ namespace ChangPai.Net
             public byte[] Payload;
         }
 
+        /// <summary>通用 RPC 转发：请求体原样发给 Nakama RPC，响应体原样回给业务层。</summary>
+        private void HandleRpc(Envelope request, string rpc, uint responseCmd)
+        {
+            byte[] payload = request.Body != null ? request.Body.ToByteArray() : Array.Empty<byte>();
+            CallRpc(rpc, payload, result =>
+            {
+                if (!result.Ok)
+                {
+                    Reply(request, responseCmd, null, result.Code, result.Message);
+                    return;
+                }
+
+                Emit(new Envelope
+                {
+                    Cmd = responseCmd,
+                    Seq = request.Seq,
+                    Code = 0,
+                    Msg = string.Empty,
+                    Body = result.Payload != null && result.Payload.Length > 0
+                        ? ByteString.CopyFrom(result.Payload)
+                        : ByteString.Empty,
+                });
+            });
+        }
+
         private void CallRpc(string name, byte[] payload, Action<RpcResult> onDone)
         {
             string url = _httpBase + "/v2/rpc/" + name + "?unwrap=true";
@@ -707,15 +906,12 @@ namespace ChangPai.Net
             request.SetRequestHeader("Content-Type", "text/plain");
             request.SetRequestHeader("Authorization", "Bearer " + (_token ?? string.Empty));
 
-            Debug.Log($"[WxNakama][RPC][SEND] {name} body={(string.IsNullOrEmpty(body) ? "{}" : body)}");
-
             HttpPump.Instance.Run(request, _ =>
             {
                 RpcResult result;
                 try
                 {
                     string text = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
-                    Debug.Log($"[WxNakama][RPC][RECV] {name} status={(int)request.responseCode} body={(string.IsNullOrEmpty(text) ? "{}" : text)}");
 
                     if (request.result != UnityWebRequest.Result.Success)
                     {
@@ -792,6 +988,7 @@ namespace ChangPai.Net
                             _userId = session.user_id;
                             _username = session.username;
                             _authId = deviceId;
+                            _wechatSession = false;
 
                             // Nakama 的设备认证回包只有 token，user_id / username 在 JWT 载荷里。
                             if (string.IsNullOrEmpty(_userId) || string.IsNullOrEmpty(_username))
@@ -820,6 +1017,56 @@ namespace ChangPai.Net
 
                 try { onDone?.Invoke(ok); }
                 catch (Exception e) { Debug.LogError($"[WxNakama] 认证回调异常: {e}"); }
+            });
+        }
+
+        /// <summary>用 refresh_token 换新的会话 token（微信登录后的重连走这里）。</summary>
+        private void RefreshSession(Action<bool> onDone)
+        {
+            string url = _httpBase + "/v2/account/session/refresh";
+            string json = JsonUtility.ToJson(new RefreshSessionRequest { token = _refreshToken });
+
+            var request = new UnityWebRequest(url, "POST");
+            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("Authorization",
+                "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(ServerKey + ":")));
+
+            Debug.Log("[WxNakama][REFRESH][SEND]");
+
+            HttpPump.Instance.Run(request, _ =>
+            {
+                bool ok = false;
+                try
+                {
+                    string text = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Debug.LogError($"[WxNakama] 会话刷新失败 {(int)request.responseCode}: {ParseServerError(text)}");
+                    }
+                    else
+                    {
+                        var session = JsonUtility.FromJson<NakamaSession>(text);
+                        if (session != null && !string.IsNullOrEmpty(session.token))
+                        {
+                            _token = session.token;
+                            if (!string.IsNullOrEmpty(session.refresh_token)) _refreshToken = session.refresh_token;
+                            ok = true;
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[WxNakama] 会话刷新异常: {e.Message}");
+                }
+                finally
+                {
+                    request.Dispose();
+                }
+
+                try { onDone?.Invoke(ok); }
+                catch (Exception e) { Debug.LogError($"[WxNakama] 刷新回调异常: {e}"); }
             });
         }
 

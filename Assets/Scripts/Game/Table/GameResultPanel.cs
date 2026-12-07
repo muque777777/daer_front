@@ -1,0 +1,165 @@
+using System.Text;
+using ChangPai.Game;
+using ChangPai.UI;
+using UnityEngine;
+using UnityEngine.UI;
+using Api = Daer.Api;
+
+namespace ChangPai.Game
+{
+    /// <summary>本局结算：爆牌类型、番型、各座位得失分与本场累计。</summary>
+    public sealed class GameResultPanel : UIPanel
+    {
+        private RectTransform _content;
+        private RectTransform _actionsRoot;
+        private Api.GameResult _result;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            RuntimeUi.BuildModal(this, "本局结算", new Vector2(880f, 1200f), out _content);
+
+            _actionsRoot = RuntimeUi.CreateRect("Actions", _content, Vector2.zero, Vector2.zero);
+            _actionsRoot.anchorMin = Vector2.zero;
+            _actionsRoot.anchorMax = Vector2.one;
+            _actionsRoot.offsetMin = Vector2.zero;
+            _actionsRoot.offsetMax = Vector2.zero;
+        }
+
+        protected override void OnOpen(object args)
+        {
+            _result = args as Api.GameResult;
+            Render();
+        }
+
+        private void Render()
+        {
+            for (int i = _content.childCount - 1; i >= 0; i--)
+            {
+                var child = _content.GetChild(i);
+                if (child == _actionsRoot) continue;
+                RuntimeUi.Destroy(child.gameObject);
+            }
+
+            for (int i = _actionsRoot.childCount - 1; i >= 0; i--)
+                RuntimeUi.Destroy(_actionsRoot.GetChild(i).gameObject);
+
+            float y = 460f;
+
+            if (_result == null)
+            {
+                RuntimeUi.CreateText("Empty", _content, "没有结算数据", 30, RuntimeUi.MutedColor,
+                    TextAnchor.MiddleCenter, new Vector2(700f, 60f), new Vector2(0f, y));
+                return;
+            }
+
+            string reason = ReasonName(_result.Reason);
+            string round = _result.Round > 0 ? $"第 {_result.Round} 局" : "本局";
+            RuntimeUi.CreateText("Head", _content, $"{round} · {reason}", 34, RuntimeUi.ButtonAccent,
+                TextAnchor.MiddleCenter, new Vector2(760f, 60f), new Vector2(0f, y));
+            y -= 70f;
+
+            var detail = new StringBuilder();
+            if (_result.WinnerSeat >= 0) detail.Append("胡牌座位 ").Append(_result.WinnerSeat).Append("    ");
+            if (_result.DiscarderSeat >= 0) detail.Append("点炮座位 ").Append(_result.DiscarderSeat).Append("    ");
+            if (!string.IsNullOrEmpty(_result.BaoType)) detail.Append("爆牌 ").Append(_result.BaoType).Append("    ");
+            if (!string.IsNullOrEmpty(_result.Special)) detail.Append("特殊胡 ").Append(_result.Special).Append("    ");
+            if (!string.IsNullOrEmpty(_result.Tier)) detail.Append("台数 ").Append(_result.Tier);
+            RuntimeUi.CreateText("Detail", _content, detail.ToString(), 24, RuntimeUi.TextColor,
+                TextAnchor.MiddleCenter, new Vector2(800f, 50f), new Vector2(0f, y));
+            y -= 56f;
+
+            string score = $"番数 {_result.Fan}    胡数 {_result.HuShu}    底分 {_result.Points}";
+            if (_result.RedCount > 0) score += $"    红牌 {_result.RedCount}";
+            RuntimeUi.CreateText("Score", _content, score, 24, RuntimeUi.MutedColor,
+                TextAnchor.MiddleCenter, new Vector2(800f, 44f), new Vector2(0f, y));
+            y -= 60f;
+
+            var seats = TableManager.Room != null ? TableManager.Room.Seats : null;
+            int count = Mathf.Max(_result.Deltas.Count, _result.TotalDeltas.Count);
+            for (int seat = 0; seat < count; seat++)
+            {
+                int delta = seat < _result.Deltas.Count ? _result.Deltas[seat] : 0;
+                int total = seat < _result.TotalDeltas.Count ? _result.TotalDeltas[seat] : 0;
+
+                string nickname = $"座位 {seat}";
+                if (seats != null)
+                {
+                    foreach (var item in seats)
+                    {
+                        if (item.Seat != seat || string.IsNullOrEmpty(item.Nickname)) continue;
+                        nickname = item.Nickname;
+                        break;
+                    }
+                }
+
+                var row = RuntimeUi.CreateImage("Seat" + seat, _content, new Color(1f, 1f, 1f, 0.07f),
+                    new Vector2(760f, 96f), new Vector2(0f, y));
+                RuntimeUi.CreateText("Name", row.transform, $"{seat}号位  {nickname}", 28, RuntimeUi.TextColor,
+                    TextAnchor.MiddleLeft, new Vector2(420f, 40f), new Vector2(-140f, 18f));
+                RuntimeUi.CreateText("Delta", row.transform, $"本局 {FormatDelta(delta)}", 26,
+                    delta >= 0 ? new Color32(0x86, 0xE0, 0xB8, 0xFF) : new Color32(0xE8, 0x97, 0x8C, 0xFF),
+                    TextAnchor.MiddleRight, new Vector2(240f, 40f), new Vector2(200f, 18f));
+                RuntimeUi.CreateText("Total", row.transform, $"本场累计 {FormatDelta(total)}", 22, RuntimeUi.MutedColor,
+                    TextAnchor.MiddleRight, new Vector2(260f, 34f), new Vector2(200f, -22f));
+
+                y -= 108f;
+            }
+
+            if (_result.Patterns.Count > 0)
+            {
+                var patterns = new StringBuilder("番型：");
+                for (int i = 0; i < _result.Patterns.Count; i++)
+                {
+                    if (i > 0) patterns.Append("、");
+                    patterns.Append(PatternName(_result.Patterns[i]));
+                }
+                RuntimeUi.CreateText("Patterns", _content, patterns.ToString(), 24, RuntimeUi.MutedColor,
+                    TextAnchor.MiddleCenter, new Vector2(800f, 60f), new Vector2(0f, y), true);
+                y -= 60f;
+            }
+
+            if (_result.FinalRound)
+            {
+                RuntimeUi.CreateText("Final", _content, "本场已结束", 28, RuntimeUi.ButtonAccent,
+                    TextAnchor.MiddleCenter, new Vector2(500f, 50f), new Vector2(0f, y));
+            }
+
+            RuntimeUi.CreateButton("Continue", _actionsRoot, "继续", 28, new Vector2(260f, 72f),
+                new Vector2(0f, -460f), Close, RuntimeUi.ButtonAccent);
+        }
+
+        private static string FormatDelta(int delta)
+        {
+            return delta > 0 ? "+" + delta : delta.ToString();
+        }
+
+        private static string ReasonName(string reason)
+        {
+            switch (reason)
+            {
+                case "hu": return "有人胡牌";
+                case "draw": return "黄庄/流局";
+                default: return string.IsNullOrEmpty(reason) ? "结算" : reason;
+            }
+        }
+
+        private static string PatternName(string pattern)
+        {
+            switch (pattern)
+            {
+                case "self_draw": return "自摸";
+                case "qia_hu": return "恰胡";
+                case "luan_hu": return "乱胡";
+                case "black_opening": return "黑开";
+                case "black_hu": return "黑胡";
+                case "red_bottom_follow": return "红底跟";
+                case "hall_bottom_gui": return "堂底归";
+                case "three_long_four_kan": return "三垅四坎";
+                case "three_zhao": return "三招";
+                case "air_fly": return "天飞";
+                default: return string.IsNullOrEmpty(pattern) ? "" : pattern;
+            }
+        }
+    }
+}

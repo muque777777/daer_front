@@ -24,20 +24,14 @@ namespace ChangPai.Core
 #else
             try
             {
-                WX.GetLocation(new GetLocationOption
+                // 先主动触发隐私授权弹窗；用户同意后再调用真实定位接口。
+                WX.RequirePrivacyAuthorize(new RequirePrivacyAuthorizeOption
                 {
-                    type = "gcj02",
-                    isHighAccuracy = true,
-                    highAccuracyExpireTime = 3000,
-                    success = result =>
-                    {
-                        Debug.Log($"[Location] 定位成功 lat={result.latitude} lng={result.longitude} accuracy={result.accuracy}");
-                        onSuccess(result.latitude, result.longitude);
-                    },
+                    success = _ => RequestLocation(onSuccess, onFail),
                     fail = result =>
                     {
-                        string err = string.IsNullOrEmpty(result.errMsg) ? "定位失败" : result.errMsg;
-                        Debug.LogWarning("[Location] 定位失败: " + err);
+                        string err = string.IsNullOrEmpty(result.errMsg) ? "未同意隐私授权" : result.errMsg;
+                        Debug.LogWarning("[Location] 隐私授权失败: " + err);
                         onFail?.Invoke(err);
                     },
                 });
@@ -49,6 +43,50 @@ namespace ChangPai.Core
             }
 #endif
         }
+
+#if !UNITY_EDITOR
+        private static void RequestLocation(Action<double, double> onSuccess, Action<string> onFail)
+        {
+            // 小游戏精确地理位置（wx.getLocation）受类目与后台接口权限限制，游戏类目无法开通，
+            // 官方建议改用模糊地理位置；模糊定位失败时再退回精确位置兜底。
+            WX.GetFuzzyLocation(new GetFuzzyLocationOption
+            {
+                type = "gcj02",
+                success = result =>
+                {
+                    Debug.Log($"[Location] 模糊定位成功 lat={result.latitude} lng={result.longitude}");
+                    onSuccess(result.latitude, result.longitude);
+                },
+                fail = result =>
+                {
+                    string fuzzyError = string.IsNullOrEmpty(result.errMsg) ? "模糊定位失败" : result.errMsg;
+                    Debug.LogWarning("[Location] 模糊定位失败: " + fuzzyError + "，尝试精确位置");
+                    RequestPreciseLocation(onSuccess, onFail, fuzzyError);
+                },
+            });
+        }
+
+        private static void RequestPreciseLocation(Action<double, double> onSuccess, Action<string> onFail, string fuzzyError)
+        {
+            WX.GetLocation(new GetLocationOption
+            {
+                type = "gcj02",
+                isHighAccuracy = true,
+                highAccuracyExpireTime = 3000,
+                success = result =>
+                {
+                    Debug.Log($"[Location] 定位成功 lat={result.latitude} lng={result.longitude} accuracy={result.accuracy}");
+                    onSuccess(result.latitude, result.longitude);
+                },
+                fail = result =>
+                {
+                    string err = string.IsNullOrEmpty(result.errMsg) ? "定位失败" : result.errMsg;
+                    Debug.LogWarning("[Location] 定位失败: " + err);
+                    onFail?.Invoke(err + " | 模糊定位: " + fuzzyError);
+                },
+            });
+        }
+#endif
 
         /// <summary>两个 gcj02 坐标间的球面直线距离（米）。</summary>
         public static double DistanceMeters(double latitude1, double longitude1, double latitude2, double longitude2)

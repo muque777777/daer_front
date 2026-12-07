@@ -19,6 +19,9 @@ namespace ChangPai
 
         public static string Nickname => Info?.Nickname ?? "未登录";
 
+        /// <summary>微信头像地址（未登录或未获取到时为空）。</summary>
+        public static string AvatarUrl => Info?.AvatarUrl ?? string.Empty;
+
         public static void Apply(PlayerInfo info)
         {
             if (info == null) return;

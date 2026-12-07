@@ -20,6 +20,8 @@ namespace ChangPai.Proto
     {
         public long PlayerId;
         public string Nickname = string.Empty;
+        /// <summary>微信头像地址（用于大厅顶栏等展示）。</summary>
+        public string AvatarUrl = string.Empty;
         public int Level = 1;
         public int Star = 1;
         public long Gold;
@@ -50,6 +52,8 @@ namespace ChangPai.Proto
         public int Seat;
         public long PlayerId;
         public string Nickname = string.Empty;
+        /// <summary>座位头像地址（目前仅自己使用微信头像）。</summary>
+        public string AvatarUrl = string.Empty;
         public long Gold;
         public int Score;
         public bool Ready;
@@ -92,6 +96,7 @@ namespace ChangPai.Proto
     public sealed class RoomState
     {
         public long RoomId;
+        public string CompetitionId = string.Empty;
         public int BaseScore;
         public int RoundIndex = 1;
         public int TotalRounds;

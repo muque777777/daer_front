@@ -1,5 +1,6 @@
 using ChangPai.Core;
 using ChangPai.Proto;
+using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -47,6 +48,7 @@ namespace ChangPai.Game
 
             SetActive(infoRoot, true);
             if (nameText != null) nameText.text = seat.Nickname;
+            if (avatarImage != null) AvatarLoader.Load(seat.AvatarUrl, avatarImage);
             if (goldText != null) goldText.text = seat.Gold > 0 ? $"金币 {NumberFormat.Compact(seat.Gold)}" : string.Empty;
             if (scoreText != null) scoreText.text = $"累计 {seat.Score:+#;-#;0}";
             if (cardCountText != null) cardCountText.text = seat.CardCount > 0 ? $"{seat.CardCount} 张" : string.Empty;
@@ -72,6 +74,7 @@ namespace ChangPai.Game
         {
             SetActive(infoRoot, true);
             if (nameText != null) nameText.text = tip;
+            if (avatarImage != null) AvatarLoader.Load(string.Empty, avatarImage);
             if (goldText != null) goldText.text = string.Empty;
             if (scoreText != null) scoreText.text = string.Empty;
             if (cardCountText != null) cardCountText.text = string.Empty;

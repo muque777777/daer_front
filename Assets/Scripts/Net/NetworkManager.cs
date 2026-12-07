@@ -230,7 +230,7 @@ namespace ChangPai.Net
         {
             if (!IsConnected)
             {
-                Debug.LogWarning($"[Net] 未连接，丢弃消息 cmd={cmd}");
+                Debug.LogWarning($"[Net][SEND][未连接] {MessageTypeName(body)} cmd={cmd}");
                 return;
             }
 
@@ -239,30 +239,48 @@ namespace ChangPai.Net
             _transport.Send(FrameCodec.Pack(payload));
         }
 
-        /// <summary>打印所有发出消息的内容，便于对照 proto 字段。</summary>
+        /// <summary>打印发出消息：先显示 proto 消息名（如 CreateRoomRequest），再给出 JSON 明细。</summary>
         private static void LogOutgoing(uint cmd, uint seq, IMessage body, int byteCount)
         {
-            Debug.Log($"[Net][SEND] cmd={cmd} seq={seq} bytes={byteCount}\n{ProtocolCodec.ToJson(body)}");
+            Debug.Log($"[Net][SEND] {MessageTypeName(body)} cmd={cmd} seq={seq} bytes={byteCount}\n{ProtocolCodec.ToJson(body)}");
         }
 
-        /// <summary>打印收到消息的内容，并标明是否被业务层处理。</summary>
+        /// <summary>打印收到消息：先显示 proto 消息名（如 CreateRoomResponse），错误码非 0 时用警告级别。</summary>
         private static void LogIncoming(Api.Envelope envelope, bool handled)
         {
-            string tag = handled ? "[Net][RECV][已处理]" : "[Net][RECV][未处理]";
-            Debug.Log($"{tag} cmd={envelope.Cmd} seq={envelope.Seq} code={envelope.Code} msg={envelope.Msg}\n{DescribeBody(envelope)}");
-        }
-
-        /// <summary>已注册的消息解析为 JSON；未注册的推送原样打印 base64，保证内容不丢。</summary>
-        private static string DescribeBody(Api.Envelope envelope)
-        {
-            if (envelope.Body == null || envelope.Body.Length == 0) return "{}";
+            string name = "未注册消息";
+            string detail = "{}";
 
             if (MessageRegistry.TryGetParser(envelope.Cmd, out var parser))
             {
-                try { return ProtocolCodec.ToJson(parser.ParseFrom(envelope.Body)); }
-                catch { }
+                try
+                {
+                    var message = parser.ParseFrom(envelope.Body ?? ByteString.Empty);
+                    name = message.Descriptor.Name;
+                    detail = ProtocolCodec.ToJson(message);
+                }
+                catch
+                {
+                    detail = envelope.Body == null || envelope.Body.Length == 0 ? "{}" : envelope.Body.ToBase64();
+                }
             }
-            return envelope.Body.ToBase64();
+            else if (envelope.Body != null && envelope.Body.Length > 0)
+            {
+                detail = envelope.Body.ToBase64();
+            }
+
+            string head = $"[Net][RECV] {name} cmd={envelope.Cmd} seq={envelope.Seq} code={envelope.Code}";
+            if (!string.IsNullOrEmpty(envelope.Msg)) head += $" msg={envelope.Msg}";
+            if (!handled) head += "（未处理）";
+
+            if (envelope.Code != 0) Debug.LogWarning($"{head}\n{detail}");
+            else Debug.Log($"{head}\n{detail}");
+        }
+
+        /// <summary>发送消息体对应的 proto 消息名。</summary>
+        private static string MessageTypeName(IMessage body)
+        {
+            return body == null ? "空消息体" : body.Descriptor.Name;
         }
 
         /// <summary>

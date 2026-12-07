@@ -107,10 +107,10 @@ namespace ChangPai.Game
 
             _createRoomButton.onClick.AddListener(OpenCreateRoom);
             _joinRoomButton.onClick.AddListener(OpenJoinRoom);
-            _matchButton.onClick.AddListener(() => AppBootstrap.ShowToast("开发中，尽情期待"));
-            _recordButton.onClick.AddListener(() => AppBootstrap.ShowToast("开发中，尽情期待"));
+            _matchButton.onClick.AddListener(() => uiManager.Show<CompetitionPanel>());
+            _recordButton.onClick.AddListener(() => uiManager.Show<HistoryPanel>());
 
-            _firstRechargeButton.onClick.AddListener(() => AppBootstrap.ShowToast("首购好礼开发中"));
+            _firstRechargeButton.onClick.AddListener(OpenShop);
             _activityButton.onClick.AddListener(() => AppBootstrap.ShowToast("活动中心开发中"));
             _dailyTaskButton.onClick.AddListener(() => AppBootstrap.ShowToast("每日任务开发中"));
             _noticeButton.onClick.AddListener(OpenNotice);
@@ -139,6 +139,10 @@ namespace ChangPai.Game
                 NetworkManager.Instance.ReconnectFinished += OnReconnectRefresh;
 
             LobbyReq.RequestLobbyInfo(OnRequestFailed);
+            ShopReq.GetWallet(resp =>
+            {
+                if (resp.Wallet != null) PlayerData.SetDiamond(resp.Wallet.Diamonds);
+            });
         }
 
         protected override void OnDestroy()
@@ -168,6 +172,7 @@ namespace ChangPai.Game
             if (info == null) return;
 
             if (_nicknameText != null) _nicknameText.text = info.Nickname;
+            if (_avatarImage != null) AvatarLoader.Load(info.AvatarUrl, _avatarImage);
             if (_playerIdText != null) _playerIdText.text = $"ID:{info.PlayerId}";
             if (_levelText != null) _levelText.text = $"Lv.{info.Level}";
             if (_goldText != null) _goldText.text = NumberFormat.Compact(info.Gold);

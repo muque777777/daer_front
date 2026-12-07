@@ -255,7 +255,6 @@ namespace ChangPai.Net
             try { incoming = JsonUtility.FromJson<WsIncoming>(json); }
             catch { parsed = false; }
 
-            bool handled = false;
             string errorText = null;
 
             if (parsed && incoming != null)
@@ -272,15 +271,13 @@ namespace ChangPai.Net
                         try
                         {
                             byte[] bytes = Convert.FromBase64String(data.data);
-                            handled = DispatchMatchData((int)data.op_code, bytes);
+                            DispatchMatchData((int)data.op_code, bytes);
                         }
                         catch { }
                     }
                 }
             }
 
-            // 所有服务器 WS 消息都打印，未被业务处理的也保留原文。
-            Debug.Log($"[Nakama][RECV]{(handled ? "[已处理]" : "[未处理]")} {json}");
             if (errorText != null) Debug.LogWarning("[Nakama] " + errorText);
         }
 
@@ -387,6 +384,60 @@ namespace ChangPai.Net
                         break;
                     case MessageIds.VoiceReq:
                         await SendMatchOpAsync(request, 20).ConfigureAwait(false);
+                        break;
+                    case MessageIds.ShopWalletReq:
+                        await HandleRpcAsync(request, "shop_wallet_get", MessageIds.ShopWalletResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.ShopProductsReq:
+                        await HandleRpcAsync(request, "shop_products_list", MessageIds.ShopProductsResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.ShopRechargeCreateReq:
+                        await HandleRpcAsync(request, "shop_recharge_create", MessageIds.ShopRechargeCreateResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.ShopRechargeGetReq:
+                        await HandleRpcAsync(request, "shop_recharge_get", MessageIds.ShopRechargeGetResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.ShopRechargeListReq:
+                        await HandleRpcAsync(request, "shop_recharge_list", MessageIds.ShopRechargeListResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.ShopInventoryReq:
+                        await HandleRpcAsync(request, "shop_items_list", MessageIds.ShopInventoryResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.ShopItemPurchaseReq:
+                        await HandleRpcAsync(request, "shop_item_purchase", MessageIds.ShopItemPurchaseResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionListReq:
+                        await HandleRpcAsync(request, "competition_list", MessageIds.CompetitionListResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionCreateReq:
+                        await HandleRpcAsync(request, "competition_create", MessageIds.CompetitionCreateResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionDetailReq:
+                        await HandleRpcAsync(request, "competition_detail", MessageIds.CompetitionDetailResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionApplyReq:
+                        await HandleRpcAsync(request, "competition_apply", MessageIds.CompetitionApplyResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionReviewReq:
+                        await HandleRpcAsync(request, "competition_review", MessageIds.CompetitionReviewResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionLeaveReq:
+                        await HandleRpcAsync(request, "competition_leave", MessageIds.CompetitionLeaveResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionRemoveMemberReq:
+                        await HandleRpcAsync(request, "competition_remove_member", MessageIds.CompetitionRemoveMemberResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionEndReq:
+                        await HandleRpcAsync(request, "competition_end", MessageIds.CompetitionEndResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.CompetitionLeaderboardReq:
+                        await HandleRpcAsync(request, "competition_leaderboard", MessageIds.CompetitionLeaderboardResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.HistoryListReq:
+                        await HandleRpcAsync(request, "game_history_list", MessageIds.HistoryListResp).ConfigureAwait(false);
+                        break;
+                    case MessageIds.HistoryGetReq:
+                        await HandleRpcAsync(request, "game_history_get", MessageIds.HistoryGetResp).ConfigureAwait(false);
                         break;
                     case MessageIds.ReconnectReq:
                         HandleReconnect(request);
@@ -571,6 +622,29 @@ namespace ChangPai.Net
             Reply(request, MessageIds.LeaveRoomResp, response);
         }
 
+        /// <summary>通用 RPC 转发：请求体原样发给 Nakama RPC，响应体原样回给业务层。</summary>
+        private async Task HandleRpcAsync(Envelope request, string rpc, uint responseCmd)
+        {
+            byte[] payload = request.Body != null ? request.Body.ToByteArray() : Array.Empty<byte>();
+            var result = await CallRpcAsync(rpc, payload).ConfigureAwait(false);
+            if (!result.Ok)
+            {
+                Reply(request, responseCmd, null, result.Code, result.Message);
+                return;
+            }
+
+            Emit(new Envelope
+            {
+                Cmd = responseCmd,
+                Seq = request.Seq,
+                Code = 0,
+                Msg = string.Empty,
+                Body = result.Payload != null && result.Payload.Length > 0
+                    ? ByteString.CopyFrom(result.Payload)
+                    : ByteString.Empty,
+            });
+        }
+
         private void HandleReconnect(Envelope request)
         {
             Reply(request, MessageIds.ReconnectResp, new ReconnectResp
@@ -677,7 +751,6 @@ namespace ChangPai.Net
             var cts = _cts;
             if (socket == null || cts == null || socket.State != WebSocketState.Open) return;
 
-            Debug.Log($"[Nakama][SEND] {json}");
             var bytes = Encoding.UTF8.GetBytes(json);
             await _sendLock.WaitAsync().ConfigureAwait(false);
             try
@@ -728,12 +801,9 @@ namespace ChangPai.Net
                         : string.Empty;
                     request.Content = new StringContent(body, Encoding.UTF8, "text/plain");
 
-                    Debug.Log($"[Nakama][RPC][SEND] {name} body={(string.IsNullOrEmpty(body) ? "{}" : body)}");
-
                     using (var response = await Http.SendAsync(request).ConfigureAwait(false))
                     {
                         string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                        Debug.Log($"[Nakama][RPC][RECV] {name} status={(int)response.StatusCode} body={(string.IsNullOrEmpty(text) ? "{}" : text)}");
                         if (!response.IsSuccessStatusCode)
                         {
                             return new RpcResult

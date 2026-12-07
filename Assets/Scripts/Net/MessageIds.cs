@@ -38,6 +38,48 @@ namespace ChangPai.Net
         public const uint GameStatePush = 2005;
         public const uint GameResultPush = 2006;
 
+        // 商城 / 钻石 / 充值（shop.proto）
+        public const uint ShopWalletReq = 3101;
+        public const uint ShopWalletResp = 3102;
+        public const uint ShopProductsReq = 3103;
+        public const uint ShopProductsResp = 3104;
+        public const uint ShopRechargeCreateReq = 3105;
+        public const uint ShopRechargeCreateResp = 3106;
+        public const uint ShopRechargeGetReq = 3107;
+        public const uint ShopRechargeGetResp = 3108;
+        public const uint ShopRechargeListReq = 3109;
+        public const uint ShopRechargeListResp = 3110;
+        public const uint ShopInventoryReq = 3111;
+        public const uint ShopInventoryResp = 3112;
+        public const uint ShopItemPurchaseReq = 3113;
+        public const uint ShopItemPurchaseResp = 3114;
+
+        // 比赛（competition.proto）
+        public const uint CompetitionListReq = 3201;
+        public const uint CompetitionListResp = 3202;
+        public const uint CompetitionCreateReq = 3203;
+        public const uint CompetitionCreateResp = 3204;
+        public const uint CompetitionDetailReq = 3205;
+        public const uint CompetitionDetailResp = 3206;
+        public const uint CompetitionApplyReq = 3207;
+        public const uint CompetitionApplyResp = 3208;
+        public const uint CompetitionReviewReq = 3209;
+        public const uint CompetitionReviewResp = 3210;
+        public const uint CompetitionLeaveReq = 3211;
+        public const uint CompetitionLeaveResp = 3212;
+        public const uint CompetitionRemoveMemberReq = 3213;
+        public const uint CompetitionRemoveMemberResp = 3214;
+        public const uint CompetitionEndReq = 3215;
+        public const uint CompetitionEndResp = 3216;
+        public const uint CompetitionLeaderboardReq = 3217;
+        public const uint CompetitionLeaderboardResp = 3218;
+
+        // 牌局历史（history.proto）
+        public const uint HistoryListReq = 3301;
+        public const uint HistoryListResp = 3302;
+        public const uint HistoryGetReq = 3303;
+        public const uint HistoryGetResp = 3304;
+
         // 心跳（transport.proto）
         public const uint HeartbeatReq = 9001;
         public const uint HeartbeatResp = 9002;

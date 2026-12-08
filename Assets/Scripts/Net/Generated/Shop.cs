@@ -40,34 +40,34 @@ namespace Daer.Api {
             "cFByb2R1Y3RzUmVzcG9uc2USJwoIcHJvZHVjdHMYASADKAsyFS5kYWVyLmFw",
             "aS5TaG9wUHJvZHVjdCJoCglQYXlQYXJhbXMSEgoKdGltZV9zdGFtcBgBIAEo",
             "CRIRCglub25jZV9zdHIYAiABKAkSDwoHcGFja2FnZRgDIAEoCRIRCglzaWdu",
-            "X3R5cGUYBCABKAkSEAoIcGF5X3NpZ24YBSABKAkiMAoaQ3JlYXRlUmVjaGFy",
-            "Z2VPcmRlclJlcXVlc3QSEgoKcHJvZHVjdF9pZBgBIAEoCSK0AQobQ3JlYXRl",
-            "UmVjaGFyZ2VPcmRlclJlc3BvbnNlEhAKCG9yZGVyX2lkGAEgASgJEg4KBnN0",
-            "YXR1cxgCIAEoCRIQCghkaWFtb25kcxgDIAEoAxIWCg5ib251c19kaWFtb25k",
-            "cxgEIAEoAxISCgphbW91bnRfZmVuGAUgASgDEgwKBG1vY2sYBiABKAgSJwoK",
-            "cGF5X3BhcmFtcxgHIAEoCzITLmRhZXIuYXBpLlBheVBhcmFtcyK+AQoNUmVj",
-            "aGFyZ2VPcmRlchIQCghvcmRlcl9pZBgBIAEoCRISCgpwcm9kdWN0X2lkGAIg",
-            "ASgJEhQKDHByb2R1Y3RfbmFtZRgDIAEoCRIOCgZzdGF0dXMYBCABKAkSEAoI",
-            "ZGlhbW9uZHMYBSABKAMSFgoOYm9udXNfZGlhbW9uZHMYBiABKAMSEgoKYW1v",
-            "dW50X2ZlbhgHIAEoAxISCgpjcmVhdGVkX2F0GAggASgDEg8KB3BhaWRfYXQY",
-            "CSABKAMiKwoXR2V0UmVjaGFyZ2VPcmRlclJlcXVlc3QSEAoIb3JkZXJfaWQY",
-            "ASABKAkiQgoYR2V0UmVjaGFyZ2VPcmRlclJlc3BvbnNlEiYKBW9yZGVyGAEg",
-            "ASgLMhcuZGFlci5hcGkuUmVjaGFyZ2VPcmRlciI6ChlMaXN0UmVjaGFyZ2VP",
-            "cmRlcnNSZXF1ZXN0Eg0KBWxpbWl0GAEgASgFEg4KBmN1cnNvchgCIAEoCSJa",
-            "ChpMaXN0UmVjaGFyZ2VPcmRlcnNSZXNwb25zZRInCgZvcmRlcnMYASADKAsy",
-            "Fy5kYWVyLmFwaS5SZWNoYXJnZU9yZGVyEhMKC25leHRfY3Vyc29yGAIgASgJ",
-            "ImoKDUludmVudG9yeUl0ZW0SEgoKcHJvZHVjdF9pZBgBIAEoCRIMCgRuYW1l",
-            "GAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhAKCGljb25fdXJsGAQgASgJ",
-            "EhAKCHF1YW50aXR5GAUgASgDIhYKFExpc3RJbnZlbnRvcnlSZXF1ZXN0Ij8K",
-            "FUxpc3RJbnZlbnRvcnlSZXNwb25zZRImCgVpdGVtcxgBIAMoCzIXLmRhZXIu",
-            "YXBpLkludmVudG9yeUl0ZW0iVAoTUHVyY2hhc2VJdGVtUmVxdWVzdBISCgpw",
-            "cm9kdWN0X2lkGAEgASgJEhAKCHF1YW50aXR5GAIgASgFEhcKD2NsaWVudF9v",
-            "cmRlcl9pZBgDIAEoCSKqAQoUUHVyY2hhc2VJdGVtUmVzcG9uc2USEAoIb3Jk",
-            "ZXJfaWQYASABKAkSEgoKcHJvZHVjdF9pZBgCIAEoCRIUCgxwcm9kdWN0X25h",
-            "bWUYAyABKAkSEAoIcXVhbnRpdHkYBCABKAUSFQoNdW5pdF9kaWFtb25kcxgF",
-            "IAEoAxIWCg50b3RhbF9kaWFtb25kcxgGIAEoAxIVCg1iYWxhbmNlX2FmdGVy",
-            "GAcgASgDQipaKGdpdGh1Yi5jb20vbXVxdWU3Nzc3NzcvZGFlcl9jb2RlL2Fw",
-            "aTthcGliBnByb3RvMw=="));
+            "X3R5cGUYBCABKAkSEAoIcGF5X3NpZ24YBSABKAkiSQoaQ3JlYXRlUmVjaGFy",
+            "Z2VPcmRlclJlcXVlc3QSEgoKcHJvZHVjdF9pZBgBIAEoCRIXCg9jbGllbnRf",
+            "b3JkZXJfaWQYAiABKAkitAEKG0NyZWF0ZVJlY2hhcmdlT3JkZXJSZXNwb25z",
+            "ZRIQCghvcmRlcl9pZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSEAoIZGlhbW9u",
+            "ZHMYAyABKAMSFgoOYm9udXNfZGlhbW9uZHMYBCABKAMSEgoKYW1vdW50X2Zl",
+            "bhgFIAEoAxIMCgRtb2NrGAYgASgIEicKCnBheV9wYXJhbXMYByABKAsyEy5k",
+            "YWVyLmFwaS5QYXlQYXJhbXMivgEKDVJlY2hhcmdlT3JkZXISEAoIb3JkZXJf",
+            "aWQYASABKAkSEgoKcHJvZHVjdF9pZBgCIAEoCRIUCgxwcm9kdWN0X25hbWUY",
+            "AyABKAkSDgoGc3RhdHVzGAQgASgJEhAKCGRpYW1vbmRzGAUgASgDEhYKDmJv",
+            "bnVzX2RpYW1vbmRzGAYgASgDEhIKCmFtb3VudF9mZW4YByABKAMSEgoKY3Jl",
+            "YXRlZF9hdBgIIAEoAxIPCgdwYWlkX2F0GAkgASgDIisKF0dldFJlY2hhcmdl",
+            "T3JkZXJSZXF1ZXN0EhAKCG9yZGVyX2lkGAEgASgJIkIKGEdldFJlY2hhcmdl",
+            "T3JkZXJSZXNwb25zZRImCgVvcmRlchgBIAEoCzIXLmRhZXIuYXBpLlJlY2hh",
+            "cmdlT3JkZXIiOgoZTGlzdFJlY2hhcmdlT3JkZXJzUmVxdWVzdBINCgVsaW1p",
+            "dBgBIAEoBRIOCgZjdXJzb3IYAiABKAkiWgoaTGlzdFJlY2hhcmdlT3JkZXJz",
+            "UmVzcG9uc2USJwoGb3JkZXJzGAEgAygLMhcuZGFlci5hcGkuUmVjaGFyZ2VP",
+            "cmRlchITCgtuZXh0X2N1cnNvchgCIAEoCSJqCg1JbnZlbnRvcnlJdGVtEhIK",
+            "CnByb2R1Y3RfaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlv",
+            "bhgDIAEoCRIQCghpY29uX3VybBgEIAEoCRIQCghxdWFudGl0eRgFIAEoAyIW",
+            "ChRMaXN0SW52ZW50b3J5UmVxdWVzdCI/ChVMaXN0SW52ZW50b3J5UmVzcG9u",
+            "c2USJgoFaXRlbXMYASADKAsyFy5kYWVyLmFwaS5JbnZlbnRvcnlJdGVtIlQK",
+            "E1B1cmNoYXNlSXRlbVJlcXVlc3QSEgoKcHJvZHVjdF9pZBgBIAEoCRIQCghx",
+            "dWFudGl0eRgCIAEoBRIXCg9jbGllbnRfb3JkZXJfaWQYAyABKAkiqgEKFFB1",
+            "cmNoYXNlSXRlbVJlc3BvbnNlEhAKCG9yZGVyX2lkGAEgASgJEhIKCnByb2R1",
+            "Y3RfaWQYAiABKAkSFAoMcHJvZHVjdF9uYW1lGAMgASgJEhAKCHF1YW50aXR5",
+            "GAQgASgFEhUKDXVuaXRfZGlhbW9uZHMYBSABKAMSFgoOdG90YWxfZGlhbW9u",
+            "ZHMYBiABKAMSFQoNYmFsYW5jZV9hZnRlchgHIAEoA0IqWihnaXRodWIuY29t",
+            "L211cXVlNzc3Nzc3L2RhZXJfY29kZS9hcGk7YXBpYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
@@ -79,7 +79,7 @@ namespace Daer.Api {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ListShopProductsRequest), global::Daer.Api.ListShopProductsRequest.Parser, new[]{ "Kind" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ListShopProductsResponse), global::Daer.Api.ListShopProductsResponse.Parser, new[]{ "Products" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.PayParams), global::Daer.Api.PayParams.Parser, new[]{ "TimeStamp", "NonceStr", "Package", "SignType", "PaySign" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRechargeOrderRequest), global::Daer.Api.CreateRechargeOrderRequest.Parser, new[]{ "ProductId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRechargeOrderRequest), global::Daer.Api.CreateRechargeOrderRequest.Parser, new[]{ "ProductId", "ClientOrderId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRechargeOrderResponse), global::Daer.Api.CreateRechargeOrderResponse.Parser, new[]{ "OrderId", "Status", "Diamonds", "BonusDiamonds", "AmountFen", "Mock", "PayParams" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RechargeOrder), global::Daer.Api.RechargeOrder.Parser, new[]{ "OrderId", "ProductId", "ProductName", "Status", "Diamonds", "BonusDiamonds", "AmountFen", "CreatedAt", "PaidAt" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GetRechargeOrderRequest), global::Daer.Api.GetRechargeOrderRequest.Parser, new[]{ "OrderId" }, null, null, null, null),
@@ -2471,6 +2471,7 @@ namespace Daer.Api {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public CreateRechargeOrderRequest(CreateRechargeOrderRequest other) : this() {
       productId_ = other.productId_;
+      clientOrderId_ = other.clientOrderId_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2495,6 +2496,21 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "client_order_id" field.</summary>
+    public const int ClientOrderIdFieldNumber = 2;
+    private string clientOrderId_ = "";
+    /// <summary>
+    /// 可选。客户端幂等键，最长 64 字节；相同键重复提交返回首次订单，不会重复入账。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ClientOrderId {
+      get { return clientOrderId_; }
+      set {
+        clientOrderId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2511,6 +2527,7 @@ namespace Daer.Api {
         return true;
       }
       if (ProductId != other.ProductId) return false;
+      if (ClientOrderId != other.ClientOrderId) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2519,6 +2536,7 @@ namespace Daer.Api {
     public override int GetHashCode() {
       int hash = 1;
       if (ProductId.Length != 0) hash ^= ProductId.GetHashCode();
+      if (ClientOrderId.Length != 0) hash ^= ClientOrderId.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2541,6 +2559,10 @@ namespace Daer.Api {
         output.WriteRawTag(10);
         output.WriteString(ProductId);
       }
+      if (ClientOrderId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(ClientOrderId);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2555,6 +2577,10 @@ namespace Daer.Api {
         output.WriteRawTag(10);
         output.WriteString(ProductId);
       }
+      if (ClientOrderId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(ClientOrderId);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2567,6 +2593,9 @@ namespace Daer.Api {
       int size = 0;
       if (ProductId.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(ProductId);
+      }
+      if (ClientOrderId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ClientOrderId);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2582,6 +2611,9 @@ namespace Daer.Api {
       }
       if (other.ProductId.Length != 0) {
         ProductId = other.ProductId;
+      }
+      if (other.ClientOrderId.Length != 0) {
+        ClientOrderId = other.ClientOrderId;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2606,6 +2638,10 @@ namespace Daer.Api {
             ProductId = input.ReadString();
             break;
           }
+          case 18: {
+            ClientOrderId = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -2627,6 +2663,10 @@ namespace Daer.Api {
             break;
           case 10: {
             ProductId = input.ReadString();
+            break;
+          }
+          case 18: {
+            ClientOrderId = input.ReadString();
             break;
           }
         }

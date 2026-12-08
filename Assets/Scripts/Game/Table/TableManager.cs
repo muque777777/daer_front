@@ -128,13 +128,24 @@ namespace ChangPai.Game
             GameNet.Resp<Api.GameResult>(MessageIds.GameResultPush,
                 push => GameResultReceived?.Invoke(push),
                 message => Debug.LogWarning($"[Table] 结算推送处理失败: {message}"));
+
+            if (NetworkManager.Exists) NetworkManager.Instance.WireError += OnWireError;
+        }
+
+        private static void OnWireError(int code, string message)
+        {
+            if (!string.IsNullOrEmpty(message)) ActionFailed?.Invoke(message);
         }
 
         /// <summary>注销接收消息并清空缓存，由牌桌界面在销毁时调用。</summary>
         public static void Dispose()
         {
-            if (!_initialized) return;
-            _initialized = false;
+            if (_initialized)
+            {
+                _initialized = false;
+
+                if (NetworkManager.Exists) NetworkManager.Instance.WireError -= OnWireError;
+            }
 
             GameNet.Unregister(MessageIds.RoomStatePush);
             GameNet.Unregister(MessageIds.JoinRoomResp);

@@ -75,12 +75,14 @@ message GameRuleConfig {
 // CreateRoomRequest 创建房间请求。
 // 对应 RPC：room_create。调用者自动成为房主，并占用一个座位。
 message CreateRoomRequest {
-  reserved 1;               // 原 max_players，已移入 GameRuleConfig.max_players。
+  reserved 1, 3;            // 1: 原 max_players（移入 GameRuleConfig）；3: 原 base_score（统一用 rules.base_score）。
+  reserved "max_players", "base_score";
   string game_mode = 2;     // 玩法标识，默认 "classic"；当前仅用于展示与记录。
-  int32 base_score = 3;     // 已废弃；请使用 rules.base_score，本字段仅在 rules.base_score 为 0 时作为兜底。
   int32 rounds = 4;         // 本场局数（发牌到胡牌/黄庄为一局）；<=0 时按 1 处理。
   GameRuleConfig rules = 5; // 计分与特殊玩法规则；为空时使用服务端默认规则。
   string competition_id = 6; // 可选，归属的比赛 ID；创建者必须是该比赛的有效成员。
+  double lat = 7;           // 可选，创建者纬度；服务端用于位置相近校验，0 视为未提供。
+  double lng = 8;           // 可选，创建者经度；服务端用于位置相近校验，0 视为未提供。
 }
 
 // CreateRoomResponse 创建房间响应。
@@ -99,6 +101,8 @@ message CreateRoomResponse {
 // 对应 RPC：room_join。房间归属比赛时，调用者必须是该比赛的有效成员。
 message JoinRoomRequest {
   string room_id = 1; // 必填，6 位数字房间号。
+  double lat = 2;     // 可选，加入者纬度；服务端用于位置相近校验，0 视为未提供。
+  double lng = 3;     // 可选，加入者经度；服务端用于位置相近校验，0 视为未提供。
 }
 
 // JoinRoomResponse 加入房间响应。
@@ -182,7 +186,7 @@ message RoomSnapshot {
   GameResult result = 3; // 最近一次结算；has_result=false 时无意义。
   bool has_game = 4;    // 是否存在进行中的牌局快照。
   bool has_result = 5;  // 是否包含最近一次结算。
-  // 协议版本号，见 api.ProtocolVersion（当前为 3）。
+  // 协议版本号，见 api.ProtocolVersion（当前为 4）。
   int32 protocol_version = 6;
 }
 
@@ -219,8 +223,8 @@ message RoomState {
   string competition_id = 13;      // 所属比赛 ID；空字符串表示不归属比赛。
   repeated LocationConflict location_conflicts = 14; // 当前在线玩家之间的位置相近关系。
   int32 location_confirm_pending = 15;              // 仍需确认的在线玩家数；>0 时所有人确认后才允许开局。
-  repeated PlayerLocation conflict_locations = 16;  // 在线玩家坐标（含非冲突玩家），供距离面板与确认弹窗展示；未取到定位的玩家不下发。
-  // 协议版本号，见 api.ProtocolVersion（当前为 3）。
+  repeated PlayerLocation conflict_locations = 16;  // 冲突参与者的坐标，供确认弹窗展示大致位置。
+  // 协议版本号，见 api.ProtocolVersion（当前为 4）。
   int32 protocol_version = 17;
 }
 
@@ -237,6 +241,6 @@ message GameStartEvent {
   int32 current_round = 8;  // 本场第几局，从 1 开始。
   repeated int32 total_deltas = 9; // 本局开始前（即此前各局）的累计净得分，下标为座位号。
   string round_id = 10; // 本局唯一 ID；结算后可用它调用 game_history_get 查询详情。
-  // 协议版本号，见 api.ProtocolVersion（当前为 3）。
+  // 协议版本号，见 api.ProtocolVersion（当前为 4）。
   int32 protocol_version = 11;
 }

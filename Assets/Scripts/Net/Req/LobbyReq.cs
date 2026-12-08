@@ -54,7 +54,6 @@ namespace ChangPai.Net
             var request = new Api.CreateRoomRequest
             {
                 GameMode = "classic",
-                BaseScore = settings.BaseScore,
                 Rounds = settings.Rounds,
                 CompetitionId = settings.CompetitionId ?? string.Empty,
                 Rules = settings.ToApiRuleConfig(),

@@ -314,20 +314,22 @@ namespace ChangPai.Net
                 seat.Bao = player.Bao;
                 seat.DeclareResponded = player.DeclareResponded;
 
-                // v3：座位手牌/副露/弃牌都在 table.seats 下；旧服务端仍读 players。
+                // v3：座位手牌/副露/弃牌都在 table.seats 下。
                 var tableSeat = FindTableSeat(src.Table, player.Seat);
-                var melds = tableSeat != null ? tableSeat.Melds : player.Melds;
 
                 seat.Melds.Clear();
-                foreach (var meld in melds)
+                if (tableSeat != null)
                 {
-                    var info = new MeldInfo { Kind = (int)meld.Kind };
-                    foreach (var card in meld.Cards)
+                    foreach (var meld in tableSeat.Melds)
                     {
-                        var cardInfo = ToDomainCard(card);
-                        if (cardInfo != null) info.Cards.Add(cardInfo);
+                        var info = new MeldInfo { Kind = (int)meld.Kind };
+                        foreach (var card in meld.Cards)
+                        {
+                            var cardInfo = ToDomainCard(card);
+                            if (cardInfo != null) info.Cards.Add(cardInfo);
+                        }
+                        if (info.Cards.Count > 0) seat.Melds.Add(info);
                     }
-                    if (info.Cards.Count > 0) seat.Melds.Add(info);
                 }
             }
 
@@ -378,20 +380,12 @@ namespace ChangPai.Net
 
             var copies = new Dictionary<int, int>();
 
-            if (src.Table != null && src.Table.Seats.Count > 0)
-            {
-                foreach (var tableSeat in src.Table.Seats)
-                {
-                    foreach (var card in tableSeat.Discards)
-                        AddTableCard(card, tableSeat.Seat, target, seatMap, copies);
-                }
-                return;
-            }
+            if (src.Table == null) return;
 
-            foreach (var player in src.Players)
+            foreach (var tableSeat in src.Table.Seats)
             {
-                foreach (var card in player.Discards)
-                    AddTableCard(card, player.Seat, target, seatMap, copies);
+                foreach (var card in tableSeat.Discards)
+                    AddTableCard(card, tableSeat.Seat, target, seatMap, copies);
             }
         }
 

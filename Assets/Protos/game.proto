@@ -22,7 +22,6 @@ option go_package = "github.com/muque777777/daer_code/api;api";
 //     GAME_OP_CLAIM_CHI      (15) -> ClaimChiRequest
 //     GAME_OP_PASS           (16) -> PassRequest
 //     GAME_OP_CLAIM_ZHAO     (17) -> ClaimZhaoRequest
-//     GAME_OP_KEEP_DRAW      (18) -> KeepDrawRequest（已废弃，等价于 Pass）
 //     GAME_OP_DECLARE_BAO    (19) -> DeclareBaoRequest（发牌声明阶段爆牌/叫牌）
 //     GAME_OP_VOICE          (20) -> VoiceRequest（发送预设语音）
 //
@@ -80,9 +79,11 @@ enum GameOpCode {
   GAME_OP_CLAIM_CHI = 15;      // 响应吃，payload=ClaimChiRequest。
   GAME_OP_PASS = 16;           // 放弃本次响应，payload=PassRequest。
   GAME_OP_CLAIM_ZHAO = 17;     // 响应招，payload=ClaimZhaoRequest。
-  GAME_OP_KEEP_DRAW = 18;      // 已废弃：翻牌不可保留，服务端按 PASS 处理。
   GAME_OP_DECLARE_BAO = 19;    // 发牌声明阶段宣布爆牌，payload=DeclareBaoRequest。
   GAME_OP_VOICE = 20;          // 发送预设语音，payload=VoiceRequest；任何房间阶段均可发送。
+
+  reserved 18;                 // 原 GAME_OP_KEEP_DRAW，已删除，不再兼容。
+  reserved "GAME_OP_KEEP_DRAW";
 }
 
 // GameEventCode 服务端 -> 客户端行牌消息类型。
@@ -127,9 +128,6 @@ message ClaimChiRequest {
 // PassRequest 放弃本次可选响应。
 // 注意：must_claim=true 时 Pass 会被拒绝；翻牌人 Pass 后必须打出该翻牌。
 message PassRequest {}
-
-// KeepDrawRequest 已废弃，仅兼容旧客户端；服务端按 PassRequest 处理。
-message KeepDrawRequest {}
 
 // DeclareBaoRequest 发牌声明阶段宣布爆牌（叫牌）。
 // 服务端校验 self_can_declare_bao；不爆牌时发送 PassRequest 放弃。
@@ -178,28 +176,22 @@ message ClaimOptions {
 
 // GamePlayerState 某位玩家的状态。
 // 协议 v3 起，公共牌河/副露/翻牌统一由 GameTable 下发一次，
-// 本消息只保留座位相关的数量与状态；下列字段标记为已废弃，服务端不再填充：
-//   melds(4) / discards(13) / exposed_draws(14) / discard_tags(18)
-// 旧客户端仍可读取这些字段（当前为空），新客户端请读取 GameState.table。
+// 本消息只保留座位相关的数量与状态。
 message GamePlayerState {
+  reserved 4, 13, 14, 18; // 原 melds / discards / exposed_draws / discard_tags，已删除。
+  reserved "melds", "discards", "exposed_draws", "discard_tags";
+
   int32 seat = 1;        // 座位号，0 起。
   string user_id = 2;    // 玩家唯一 ID。
   int32 hand_count = 3;  // 手牌张数；只给数量，不泄露牌面（不含 exposed_draws）。
-  repeated Meld melds = 4; // 已废弃（v3）：改由 GameState.table.seats[].melds 下发。
   bool is_dealer = 5;    // 是否庄家。
-  bool has_entered = 6;  // 闲家是否已真正进牌；决定能否示众垅。
+  bool has_entered = 6;  // 是否已真正进牌；仅用于展示，垅的示众不受此限制。
   bool no_chi = 7;       // 本局是否发生过主动过张（放弃可吃）；仅表示状态，具体禁吃哪张由服务端判定。
   bool no_peng = 8;      // 已废弃：过张不再禁止碰，恒为 false。
   int32 zhao_count = 9;  // 招（明杠）次数，用于三招胡判定。
   int32 quad_action_count = 10; // 招+垅总次数；大于 1 时触发八块免出。
   bool out = 11;         // 血战中是否已胡牌退出本局。
   repeated Card hand = 12; // 剩余手牌；仅本局结束公示时有值，行牌中为空。
-  repeated Card discards = 13; // 已废弃（v3）：改由 GameState.table.seats[].discards 下发。
-  repeated Card exposed_draws = 14; // 已废弃（v3）：改由 GameState.table.seats[].exposed_draws 下发。
-  // 已废弃（v3）：改由 GameState.table.seats[].discard_tags 下发。
-  //   discard -> 玩家主动打出的牌；
-  //   flip    -> 翻牌无人使用，由系统自动打入牌河。
-  repeated string discard_tags = 18;
   bool bao = 19; // 本局是否已爆牌（叫牌）。
   // 发牌声明阶段是否已表态（爆牌或放弃）；声明阶段结束后恒为 true。
   bool declare_responded = 20;
@@ -250,7 +242,8 @@ message ActionRecommendation {
 message GameState {
   string room_id = 1;    // 房间号。
   // 当前阶段：
-  //   declaring 发牌后的爆牌声明阶段（三家同时决定是否叫牌；无人可爆牌时跳过，直接 playing）
+  //   declaring 发牌后的开局声明阶段：三家同时决定是否爆牌，并在庄家首牌前示众所有起手垅；
+  //             无人可爆牌且无人持有起手垅时跳过，直接 playing
   //   playing   自由出牌阶段
   //   claiming  等待其他玩家响应（胡/碰/招/吃/过）
   //   finished  本局结束，等待结算/准备
@@ -274,14 +267,14 @@ message GameState {
   //   false -> 翻牌人已无响应或已过牌。
   bool draw_ack_required = 13;
   ClaimOptions claim_options = 14; // 仅当本座位有可选响应时存在。
-  repeated Card self_quad_cards = 15; // 当前可声明的招/垅牌面；不在自己回合时为空。
+  repeated Card self_quad_cards = 15; // 当前可声明的招/垅牌面；declaring 阶段为待示众的起手垅，playing 阶段仅本人回合有值。
   Card exposed_wall_card = 16; // 发牌后示众的底牌最后一张，用于红底/堂底归等结算。
   Card circle_card = 17;       // 本局圈牌，用于圈相关番型；无则为空。
   int32 result_seq = 18;       // 结算序号；每次结算/中间胡递增，可用于去重与排序。
   bool self_can_special_win = 19; // 自己当前是否可起手特殊胡（如黑开）。
   int64 action_deadline_at = 20;  // 房间无有效行动自动解散时间（Unix 秒）；0 表示暂无。
   ActionRecommendation recommendation = 21; // 当前接收者自己的行牌推荐；无建议时为空。
-  // 协议版本号，见 api.ProtocolVersion（当前为 3）。
+  // 协议版本号，见 api.ProtocolVersion（当前为 4）。
   // 客户端据此判断服务端协议能力，新增字段/语义变更时递增。
   int32 protocol_version = 22;
   // 全桌公共牌河/副露/翻牌；v3 起与 players 分离，只下发一次。
@@ -291,17 +284,13 @@ message GameState {
   int64 declare_deadline_ms = 25;
 }
 
-// GameHand 本局结束公示时某位玩家的剩余手牌。
-message GameHand {
-  int32 seat = 1;        // 座位号。
-  string user_id = 2;    // 玩家唯一 ID。
-  repeated Card cards = 3; // 该玩家剩余手牌（含翻牌）。
-}
-
 // GameResult 结算结果。
 // - 普通玩法每局一条；血战可能一局产生多条（每胡一次一条），用 result_seq 排序。
 // - 黄庄/流局 reason="draw"，winner_seat 为 -1，win_type 为空。
 message GameResult {
+  reserved 26; // 原 hands，已删除；结束态手牌统一由 GameState.players[].hand 下发。
+  reserved "hands";
+
   string room_id = 1; // 房间号。
   string reason = 2;  // "hu"=有人胡牌；"draw"=黄庄/流局（可能含查叫）。
   int32 winner_seat = 3;   // 胡牌者座位；黄庄为 -1。
@@ -333,10 +322,7 @@ message GameResult {
   bool final_round = 23;  // 是否为本场最后一局（打满局数或提前结束）。
   repeated int32 match_total_deltas = 24; // 本场累计净得分（含本局），下标为座位号。
   string round_id = 25;   // 本局唯一 ID；可用于 game_history_get 查询详情。
-  // 已废弃（v3）：内容与结束态 GameState.players[].hand + table.seats[].exposed_draws 重复，
-  // 服务端不再填充，仅为兼容保留字段编号；客户端请读取结束态 GameState。
-  repeated GameHand hands = 26;
-  // 协议版本号，见 api.ProtocolVersion（当前为 3）。
+  // 协议版本号，见 api.ProtocolVersion（当前为 4）。
   int32 protocol_version = 27;
   repeated int32 bao_seats = 28; // 本局爆牌（叫牌）的座位列表。
 }

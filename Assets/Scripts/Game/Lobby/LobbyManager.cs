@@ -49,6 +49,13 @@ namespace ChangPai.Game
             GameNet.Resp<Api.JoinRoomResponse>(MessageIds.JoinRoomResp, OnJoinRoomResponse, Fail);
             GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, OnRoomStatePush);
             GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, OnGameStartPush);
+
+            if (NetworkManager.Exists) NetworkManager.Instance.WireError += OnWireError;
+        }
+
+        private static void OnWireError(int code, string message)
+        {
+            if (!string.IsNullOrEmpty(message)) RequestFailed?.Invoke(message);
         }
 
         /// <summary>注销接收消息并清空缓存，由大厅界面在销毁时调用。</summary>
@@ -62,6 +69,8 @@ namespace ChangPai.Game
             GameNet.Unregister(MessageIds.JoinRoomResp);
             GameNet.Unregister(MessageIds.RoomStatePush);
             GameNet.Unregister(MessageIds.GameStartPush);
+
+            if (NetworkManager.Exists) NetworkManager.Instance.WireError -= OnWireError;
 
             Info = null;
             Room = null;

@@ -29,9 +29,16 @@ namespace ChangPai.Net
             where TResp : class, IMessage<TResp>, new()
         {
             var net = NetworkManager.Instance;
+            Action<string> fail = message =>
+            {
+                message = string.IsNullOrEmpty(message) ? "请求失败" : message;
+                UnityEngine.Debug.LogWarning($"[Net][ERROR] {typeof(TResp).Name} cmd={cmd}：{message}");
+                onError?.Invoke(message);
+            };
+
             if (net == null)
             {
-                onError?.Invoke("网络未初始化");
+                fail("网络未初始化");
                 return;
             }
 
@@ -39,7 +46,7 @@ namespace ChangPai.Net
             {
                 if (envelope.Code != 0)
                 {
-                    onError?.Invoke(string.IsNullOrEmpty(envelope.Msg) ? $"服务器错误({envelope.Code})" : envelope.Msg);
+                    fail(string.IsNullOrEmpty(envelope.Msg) ? $"服务器错误({envelope.Code})" : envelope.Msg);
                     return;
                 }
 
@@ -48,12 +55,12 @@ namespace ChangPai.Net
                 catch (Exception e)
                 {
                     UnityEngine.Debug.LogError($"[Net] 回包解析失败 cmd={cmd}: {e}");
-                    onError?.Invoke("消息解析失败");
+                    fail("消息解析失败");
                     return;
                 }
 
                 onSuccess?.Invoke(response);
-            }, timeout, onError);
+            }, timeout, fail);
         }
 
         /// <summary>注册接收处理器（推送或回包），相同命令号会覆盖。</summary>
@@ -69,11 +76,18 @@ namespace ChangPai.Net
         public static void Resp<T>(uint cmd, Action<T> onSuccess, Action<string> onError)
             where T : class, IMessage<T>, new()
         {
+            Action<string> fail = message =>
+            {
+                message = string.IsNullOrEmpty(message) ? "请求失败" : message;
+                UnityEngine.Debug.LogWarning($"[Net][ERROR] {typeof(T).Name} cmd={cmd}：{message}");
+                onError?.Invoke(message);
+            };
+
             NetworkManager.Instance?.RegisterRaw(cmd, envelope =>
             {
                 if (envelope.Code != 0)
                 {
-                    onError?.Invoke(string.IsNullOrEmpty(envelope.Msg)
+                    fail(string.IsNullOrEmpty(envelope.Msg)
                         ? $"服务器错误({envelope.Code})"
                         : envelope.Msg);
                     return;
@@ -84,7 +98,7 @@ namespace ChangPai.Net
                 catch (Exception e)
                 {
                     UnityEngine.Debug.LogError($"[Net] 回包解析失败 cmd={cmd}: {e}");
-                    onError?.Invoke("消息解析失败");
+                    fail("消息解析失败");
                     return;
                 }
 

@@ -160,19 +160,181 @@ namespace ChangPai.Game
             }
         }
 
-        public void SortCards()
+        /// <summary>
+        /// 本地理牌：随机选择「按牌型分组」或「按点数排序」重排手牌。
+        /// 只改变 UI 展示顺序，不与服务器交互；保证每次点击后顺序都会变化。
+        /// </summary>
+        public void ArrangeRandomly()
         {
             if (_views.Count < 2) return;
-            // 只对 _views 排序，但不重建 slot 结构——保留用户手动拖出的竖排分布
-            _views.Sort((a, b) =>
+
+            var current = new List<CardView>(_views);
+            bool usePattern = UnityEngine.Random.value < 0.5f;
+
+            var ordered = usePattern ? BuildPatternOrder(current) : BuildRankOrder(current);
+            if (SameOrder(current, ordered))
+            {
+                usePattern = !usePattern;
+                ordered = usePattern ? BuildPatternOrder(current) : BuildRankOrder(current);
+            }
+
+            // 两种顺序都与当前一致时整体轮转一位，保证界面仍有变化
+            if (SameOrder(current, ordered) && ordered.Count > 1)
+            {
+                var first = ordered[0];
+                ordered.RemoveAt(0);
+                ordered.Add(first);
+            }
+
+            _views.Clear();
+            _views.AddRange(ordered);
+            RefillSlotsInViewOrder();
+            LayoutAll(false);
+
+            Debug.Log($"[Hand] 理牌方式={(usePattern ? "牌型" : "点数")}");
+        }
+
+        private static bool SameOrder(List<CardView> a, List<CardView> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (!ReferenceEquals(a[i], b[i])) return false;
+            return true;
+        }
+
+        private static List<CardView> BuildRankOrder(List<CardView> views)
+        {
+            var ordered = new List<CardView>(views);
+            ordered.Sort((a, b) =>
             {
                 if (a?.Data == null || b?.Data == null) return 0;
                 int rankCompare = a.Data.Rank.CompareTo(b.Data.Rank);
                 return rankCompare != 0 ? rankCompare : a.Data.Suit.CompareTo(b.Data.Suit);
             });
-            // 按排序后的 _views 顺序，依次填入现有 slot（slot 数不变，只换 slot 内的牌）
-            RefillSlotsInViewOrder();
-            LayoutAll(false);
+            return ordered;
+        }
+
+        // 合法相连列：1-2-3 到 8-9-10，以及二七十
+        private static readonly int[][] RunPatterns =
+        {
+            new[] { 1, 2, 3 }, new[] { 2, 3, 4 }, new[] { 3, 4, 5 }, new[] { 4, 5, 6 },
+            new[] { 5, 6, 7 }, new[] { 6, 7, 8 }, new[] { 7, 8, 9 }, new[] { 8, 9, 10 },
+            new[] { 2, 7, 10 },
+        };
+
+        /// <summary>按牌型分组：招/垅 → 碰/坎 → 同点吃 → 顺子 → 对子 → 单张。</summary>
+        private static List<CardView> BuildPatternOrder(List<CardView> views)
+        {
+            var bucket = new List<CardView>[2, 11];
+            for (int suit = 0; suit < 2; suit++)
+                for (int rank = 1; rank <= 10; rank++)
+                    bucket[suit, rank] = new List<CardView>();
+
+            foreach (var view in views)
+            {
+                if (view?.Data == null) continue;
+                int suit = view.Data.Suit == (int)ChangPaiCase.Large ? 1 : 0;
+                int rank = Mathf.Clamp(view.Data.Rank, 1, 10);
+                bucket[suit, rank].Add(view);
+            }
+
+            var groups = new List<List<CardView>>();
+
+            Func<int, int, int, List<CardView>> take = (suit, rank, count) =>
+            {
+                var group = new List<CardView>(count);
+                var list = bucket[suit, rank];
+                for (int i = 0; i < list.Count && group.Count < count; i++)
+                {
+                    if (list[i] == null) continue;
+                    group.Add(list[i]);
+                    list[i] = null;
+                }
+                return group;
+            };
+
+            Func<int, int, int> remain = (suit, rank) =>
+            {
+                int n = 0;
+                foreach (var v in bucket[suit, rank]) if (v != null) n++;
+                return n;
+            };
+
+            // 招 / 垅：4 张相同
+            for (int suit = 0; suit < 2; suit++)
+                for (int rank = 1; rank <= 10; rank++)
+                    while (remain(suit, rank) >= 4)
+                        groups.Add(take(suit, rank, 4));
+
+            // 碰 / 坎：3 张相同
+            for (int suit = 0; suit < 2; suit++)
+                for (int rank = 1; rank <= 10; rank++)
+                    while (remain(suit, rank) >= 3)
+                        groups.Add(take(suit, rank, 3));
+
+            // 同点吃：同点数大小写组合（2 小 1 大 / 1 小 2 大）
+            for (int rank = 1; rank <= 10; rank++)
+            {
+                while (remain(0, rank) >= 2 && remain(1, rank) >= 1)
+                {
+                    var group = take(0, rank, 2);
+                    group.AddRange(take(1, rank, 1));
+                    groups.Add(group);
+                }
+                while (remain(0, rank) >= 1 && remain(1, rank) >= 2)
+                {
+                    var group = take(0, rank, 1);
+                    group.AddRange(take(1, rank, 2));
+                    groups.Add(group);
+                }
+            }
+
+            // 吃：同大小写的顺子（含二七十）
+            for (int suit = 0; suit < 2; suit++)
+            {
+                foreach (var pattern in RunPatterns)
+                {
+                    while (remain(suit, pattern[0]) >= 1 &&
+                           remain(suit, pattern[1]) >= 1 &&
+                           remain(suit, pattern[2]) >= 1)
+                    {
+                        var group = take(suit, pattern[0], 1);
+                        group.AddRange(take(suit, pattern[1], 1));
+                        group.AddRange(take(suit, pattern[2], 1));
+                        groups.Add(group);
+                    }
+                }
+            }
+
+            // 对子
+            for (int suit = 0; suit < 2; suit++)
+                for (int rank = 1; rank <= 10; rank++)
+                    while (remain(suit, rank) >= 2)
+                        groups.Add(take(suit, rank, 2));
+
+            // 单张
+            for (int suit = 0; suit < 2; suit++)
+                for (int rank = 1; rank <= 10; rank++)
+                    foreach (var view in bucket[suit, rank])
+                        if (view != null) groups.Add(new List<CardView> { view });
+
+            var ordered = new List<CardView>(views.Count);
+            foreach (var group in groups)
+            {
+                group.Sort((a, b) =>
+                {
+                    if (a?.Data == null || b?.Data == null) return 0;
+                    int rankCompare = a.Data.Rank.CompareTo(b.Data.Rank);
+                    return rankCompare != 0 ? rankCompare : a.Data.Suit.CompareTo(b.Data.Suit);
+                });
+                ordered.AddRange(group);
+            }
+
+            // 兜底：无数据的视图也要保留，避免从 _views 中丢失
+            foreach (var view in views)
+                if (!ordered.Contains(view)) ordered.Add(view);
+
+            return ordered;
         }
 
         /// <summary>

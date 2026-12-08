@@ -678,7 +678,7 @@ namespace ChangPai.Game
         {
             if (handView == null) return;
 
-            handView.SortCards();
+            handView.ArrangeRandomly();
             AppBootstrap.ShowToast("已理牌");
         }
 

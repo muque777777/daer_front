@@ -142,7 +142,7 @@ checkVersion().then((enable) => {
                 },
                 // 一般不修改，控制icon样式
                 iconConfig: {
-                    visible: true,
+                    visible: false,
                     style: {
                         width: 64,
                         height: 23,

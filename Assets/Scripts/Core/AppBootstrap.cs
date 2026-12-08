@@ -27,6 +27,12 @@ namespace ChangPai.Core
         private Coroutine _statusHideRoutine;
         private ConnectionState _lastState = ConnectionState.Disconnected;
 
+        private const string HealthAdviceBody =
+            "抵制不良游戏，拒绝盗版游戏。\n" +
+            "注意自我保护，谨防受骗上当。\n" +
+            "适度游戏益脑，沉迷游戏伤身。\n" +
+            "合理安排时间，享受健康生活。";
+
         private void Awake()
         {
             if (s_instance != null && s_instance != this)
@@ -46,6 +52,7 @@ namespace ChangPai.Core
 
             EnsureEventSystem();
             BuildOverlay();
+            BuildHealthSplash();
             HookNetwork();
         }
 
@@ -178,6 +185,88 @@ namespace ChangPai.Core
             _toastGroup.alpha = 0f;
             _toastGroup.blocksRaycasts = false;
             _toastText = CreateText(toastBg, "Text", string.Empty, 32, Color.white);
+        }
+
+        // ============================== 启动忠告页 ==============================
+
+        /// <summary>启动闪屏：白底黑字的「健康游戏忠告」，淡入后停留再淡出。</summary>
+        private void BuildHealthSplash()
+        {
+            var canvasGo = new GameObject("HealthSplashCanvas", typeof(RectTransform), typeof(Canvas),
+                typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(transform, false);
+
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 1000;
+
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080, 1920);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            var root = (RectTransform)canvasGo.transform;
+            var bg = canvasGo.AddComponent<Image>();
+            bg.color = Color.white;
+            bg.raycastTarget = true;
+
+            // 居中的标题 + 分割线 + 忠告正文
+            var content = CreateRect("Content", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(900f, 720f));
+
+            var titleRect = CreateRect("Title", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), Vector2.zero, new Vector2(900f, 110f));
+            var title = CreateText(titleRect, "TitleText", "健康游戏忠告", 72, Color.black);
+            title.fontStyle = FontStyle.Bold;
+
+            var dividerRect = CreateRect("Divider", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(160f, 4f));
+            var divider = dividerRect.gameObject.AddComponent<Image>();
+            divider.color = new Color(0f, 0f, 0f, 0.85f);
+            divider.raycastTarget = false;
+
+            var bodyRect = CreateRect("Body", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -180f), new Vector2(860f, 420f));
+            var body = CreateText(bodyRect, "BodyText", HealthAdviceBody, 44, Color.black);
+            body.alignment = TextAnchor.UpperCenter;
+            body.lineSpacing = 1.7f;
+
+            // 底部产品名，增强闪屏观感
+            var footerRect = CreateRect("Footer", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(600f, 60f));
+            var footer = CreateText(footerRect, "FooterText", "长牌小游戏", 32, new Color(0.45f, 0.45f, 0.45f));
+            footer.alignment = TextAnchor.MiddleCenter;
+
+            StartCoroutine(PlayHealthSplash(canvasGo));
+        }
+
+        private IEnumerator PlayHealthSplash(GameObject canvasGo)
+        {
+            var group = canvasGo.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+
+            const float fadeIn = 0.35f;
+            float time = 0f;
+            while (time < fadeIn)
+            {
+                time += Time.unscaledDeltaTime;
+                group.alpha = Mathf.Clamp01(time / fadeIn);
+                yield return null;
+            }
+            group.alpha = 1f;
+
+            yield return new WaitForSecondsRealtime(1.8f);
+
+            const float fadeOut = 0.5f;
+            time = 0f;
+            while (time < fadeOut)
+            {
+                time += Time.unscaledDeltaTime;
+                group.alpha = 1f - Mathf.Clamp01(time / fadeOut);
+                yield return null;
+            }
+
+            Destroy(canvasGo);
         }
 
         private static RectTransform CreateRect(string name, RectTransform parent, Vector2 anchorMin,

@@ -139,10 +139,22 @@ namespace ChangPai.Game
                 NetworkManager.Instance.ReconnectFinished += OnReconnectRefresh;
 
             LobbyReq.RequestLobbyInfo(OnRequestFailed);
+            TryEnterInviteRoom();
             ShopReq.GetWallet(resp =>
             {
                 if (resp.Wallet != null) PlayerData.SetDiamond(resp.Wallet.Diamonds);
             });
+        }
+
+        /// <summary>分享邀请链接启动时，登录进入大厅后直接加入邀请房间。</summary>
+        private void TryEnterInviteRoom()
+        {
+            string roomId = PlayerData.PendingInviteRoomId;
+            if (string.IsNullOrEmpty(roomId)) return;
+
+            PlayerData.PendingInviteRoomId = string.Empty;
+            Debug.Log("[Invite] 加入邀请房间 " + roomId);
+            LobbyReq.JoinRoom(roomId, OnRequestFailed);
         }
 
         protected override void OnDestroy()

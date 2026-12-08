@@ -7,6 +7,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using Api = Daer.Api;
 using LocationService = ChangPai.Core.LocationService;
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+using WeChatWASM;
+#endif
 
 namespace ChangPai.Game
 {
@@ -40,6 +43,10 @@ namespace ChangPai.Game
         [SerializeField] private Button readyButton;
         private Text _readyButtonText;
 
+        [Header("邀请")]
+        [Tooltip("与准备按钮并排显示；仅房间从未开局时出现")]
+        [SerializeField] private Button inviteButton;
+
         [Header("文本")]
         [SerializeField] private Text roomInfoText;
         [SerializeField] private Text potText;
@@ -54,6 +61,8 @@ namespace ChangPai.Game
         private float _countdownSeconds;
         private bool _gameStarted;
         private int _lastResultSeq = -1;
+        private long _inviteRoomId;
+        private bool _everStarted;
 
         private Text _playButtonText;
         private bool _locationConfirmShown;
@@ -73,6 +82,7 @@ namespace ChangPai.Game
 
             EnsureReadyButton();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
+            if (inviteButton != null) inviteButton.onClick.AddListener(OnInviteClicked);
         }
 
         protected virtual void Start()
@@ -138,6 +148,14 @@ namespace ChangPai.Game
             // 行牌阶段必须已收到 GameStartEvent；等待/局间则重置，下一局重新等待服务器推送
             if (room.State != 2) _gameStarted = false;
 
+            // 邀请只在“从未开局”的准备阶段显示：换房间时重置，只要开过局（含第一局结束）就不再出现。
+            if (room.RoomId != _inviteRoomId)
+            {
+                _inviteRoomId = room.RoomId;
+                _everStarted = false;
+            }
+            if (room.State == 2 || room.State == 3) _everStarted = true;
+
             // 只有行牌阶段才倒计时；等待准备/局间不显示读秒
             _countdownSeconds = room.State == 2 ? room.CountdownMs / 1000f : 0f;
             if (countdownText != null)
@@ -182,6 +200,7 @@ namespace ChangPai.Game
                 circleText.text = room.CircleCard != null ? $"圈牌  {CardText(room.CircleCard)}" : "圈牌  —";
 
             RefreshReadyButton(room);
+            RefreshInviteButton(room);
             RefreshDeclareButton(room);
             RefreshLocationConfirm(room);
 
@@ -227,6 +246,7 @@ namespace ChangPai.Game
         private void OnGameStarted(RoomState room)
         {
             _gameStarted = true;
+            _everStarted = true;
         }
 
         private const float PlayAreaCardWidth = 128f;
@@ -431,7 +451,7 @@ namespace ChangPai.Game
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, -180f);
+            rect.anchoredPosition = inviteButton != null ? new Vector2(175f, -180f) : new Vector2(0f, -180f);
             rect.sizeDelta = new Vector2(320f, 110f);
 
             var image = go.GetComponent<Image>();
@@ -483,6 +503,46 @@ namespace ChangPai.Game
             SeatInfo seat = myId != 0 ? room.Seats.Find(s => s.PlayerId == myId) : null;
             if (seat == null) seat = room.Seats.Find(s => s.Seat == 0);
             return seat != null && seat.Ready;
+        }
+
+        // ============================== 邀请 ==============================
+
+        /// <summary>仅在房间等待开局且从未开过局时，与准备按钮并排显示。</summary>
+        private void RefreshInviteButton(RoomState room)
+        {
+            if (inviteButton == null) return;
+            inviteButton.gameObject.SetActive(room != null && room.State == 1 && !_everStarted);
+        }
+
+        private void OnInviteClicked()
+        {
+            var room = TableManager.Room;
+            if (room == null || room.RoomId <= 0)
+            {
+                AppBootstrap.ShowToast("房间信息未同步");
+                return;
+            }
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+
+            string rules = string.IsNullOrEmpty(room.RulesText)
+                ? $"底分{room.BaseScore} · {room.TotalRounds}局"
+                : room.RulesText;
+            string title = $"长牌 · 房间{room.RoomId} · {rules}";
+            string query = "room=" + room.RoomId;
+
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+            WX.ShareAppMessage(new ShareAppMessageOption
+            {
+                title = title,
+                query = query,
+            });
+#else
+            AppBootstrap.ShowToast($"邀请：{title}（仅微信小游戏可分享）");
+#endif
         }
 
         // ============================== 爆牌声明 ==============================

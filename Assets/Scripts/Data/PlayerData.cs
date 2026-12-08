@@ -13,6 +13,9 @@ namespace ChangPai
         /// <summary>进入牌桌时携带的房间状态（断线重连/创建房间成功后写入）。</summary>
         public static RoomState PendingRoom;
 
+        /// <summary>通过分享邀请链接启动时携带的房间号；进入大厅后消费一次。</summary>
+        public static string PendingInviteRoomId = string.Empty;
+
         public static event Action Changed;
 
         public static bool HasProfile => Info != null;
@@ -56,6 +59,7 @@ namespace ChangPai
             Token = null;
             PlayerId = 0;
             PendingRoom = null;
+            PendingInviteRoomId = string.Empty;
             Changed?.Invoke();
         }
     }

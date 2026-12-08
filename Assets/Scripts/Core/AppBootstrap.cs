@@ -5,6 +5,9 @@ using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+using WeChatWASM;
+#endif
 
 namespace ChangPai.Core
 {
@@ -53,7 +56,30 @@ namespace ChangPai.Core
             EnsureEventSystem();
             BuildOverlay();
             BuildHealthSplash();
+            CaptureInviteLaunch();
             HookNetwork();
+        }
+
+        /// <summary>读取分享卡片启动参数里的房间号，登录后由大厅消费并直接进房。</summary>
+        private void CaptureInviteLaunch()
+        {
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+            try
+            {
+                var options = WX.GetLaunchOptionsSync();
+                if (options != null && options.query != null &&
+                    options.query.TryGetValue("room", out string roomId) &&
+                    !string.IsNullOrEmpty(roomId))
+                {
+                    PlayerData.PendingInviteRoomId = roomId;
+                    Debug.Log("[Invite] 启动参数房间号=" + roomId);
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[Invite] 解析启动参数失败: " + e.Message);
+            }
+#endif
         }
 
         private void OnDestroy()

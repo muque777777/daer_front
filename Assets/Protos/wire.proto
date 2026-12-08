@@ -2,8 +2,8 @@ syntax = "proto3";
 
 package daer.api;
 
-import "api/proto/game.proto";
-import "api/proto/room.proto";
+import "game.proto";
+import "room.proto";
 
 option go_package = "github.com/muque777777/daer_code/api;api";
 

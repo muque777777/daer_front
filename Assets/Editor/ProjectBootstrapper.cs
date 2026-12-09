@@ -12,7 +12,7 @@ namespace ChangPai.EditorTools
     public static class ProjectBootstrapper
     {
         public const string PanelFolder = "Assets/Prefabs/UI";
-        public const string LoginPrefabFolder = "Assets/Resources/UI";
+        public const string LoginPrefabFolder = "Assets/Prefabs/UI";
         public const string TablePrefabFolder = "Assets/Prefabs/Table";
         public const string SceneFolder = "Assets/Scenes";
 
@@ -23,7 +23,7 @@ namespace ChangPai.EditorTools
             Debug.Log("[生成器] 生成 UI 弹窗预制件...");
             var panels = PanelFactory.BuildAll(PanelFolder);
 
-            Debug.Log("[生成器] 生成登录界面预制件（Resources）...");
+            Debug.Log("[生成器] 生成登录界面预制件...");
             PanelFactory.BuildLogin(LoginPrefabFolder + "/Panel_Login.prefab");
 
             Debug.Log("[生成器] 生成牌桌预制件...");

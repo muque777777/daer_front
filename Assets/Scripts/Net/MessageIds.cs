@@ -22,6 +22,8 @@ namespace ChangPai.Net
         public const uint LeaveRoomReq = 1205;
         public const uint LeaveRoomResp = 1206;
         public const uint LocationConfirmReq = 1207;
+        public const uint DissolveRoomReq = 1208;
+        public const uint VoteDissolveReq = 1209;
 
         // 牌局（game.proto）
         public const uint ReadyReq = 1301;
@@ -37,6 +39,7 @@ namespace ChangPai.Net
         public const uint VoicePush = 2004;
         public const uint GameStatePush = 2005;
         public const uint GameResultPush = 2006;
+        public const uint VoteResultPush = 2007;
 
         // 商城 / 钻石 / 充值（shop.proto）
         public const uint ShopWalletReq = 3101;

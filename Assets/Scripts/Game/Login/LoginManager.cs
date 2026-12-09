@@ -53,6 +53,9 @@ namespace ChangPai.Game
                 PlayerId = playerId,
                 Player = info,
             });
+
+            // 登录成功后提前取一次定位，创建/加入房间时随请求上报给服务端做同位置判定。
+            ChangPai.Core.LocationService.WarmUp();
         }
 
         /// <summary>注销回包处理器并清空事件订阅，由登录界面在销毁时调用。</summary>

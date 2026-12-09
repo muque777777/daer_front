@@ -108,8 +108,34 @@ namespace ChangPai.Net
             if (!GameNet.IsConnected) return false;
 
             GameNet.Req(MessageIds.LeaveRoomReq,
-                new Api.DissolveRoomRequest { RoomId = roomId ?? string.Empty });
+                new Api.LeaveRoomRequest { RoomId = roomId ?? string.Empty });
             return true;
+        }
+
+        /// <summary>房主解散房间；仅等待/局间状态可用，行牌中需走解散投票。</summary>
+        public static void Dissolve(string roomId, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.DissolveRoomReq,
+                new Api.DissolveRoomRequest { RoomId = roomId ?? string.Empty });
+        }
+
+        /// <summary>行牌中发起或参与解散投票：agree=true 发起/同意，false 拒绝。</summary>
+        public static void VoteDissolve(string roomId, bool agree, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.VoteDissolveReq,
+                new Api.VoteDissolveRequest { RoomId = roomId ?? string.Empty, Agree = agree });
         }
     }
 }

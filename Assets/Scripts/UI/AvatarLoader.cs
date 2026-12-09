@@ -49,6 +49,8 @@ namespace ChangPai.UI
         {
             if (target == null || sprite == null) return;
             if (target.sprite != sprite) target.sprite = sprite;
+            // 占位图是半透明白色底，加载成功后恢复不透明，避免头像发灰看不清。
+            if (target.color != Color.white) target.color = Color.white;
         }
 
         private static IEnumerator Download(string url, List<Image> targets)

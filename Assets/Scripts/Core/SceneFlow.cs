@@ -10,6 +10,7 @@ namespace ChangPai
         public const string LobbyKey = "lobby";
         public const string TableKey = "table";
 
+        // 界面标识：UISceneBootstrap 按最后一段预制件名在 uiPrefabs（Assets/Prefabs/UI）中匹配
         public const string LoginUI = "UI/Panel_Login";
         public const string LobbyUI = "UI/Panel_Lobby";
         public const string TableUI = "UI/Panel_Table";

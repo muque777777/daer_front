@@ -128,6 +128,11 @@ namespace ChangPai.Net
         private bool _helloDone;
         private bool _manualClose;
 
+        /// <summary>本次会话是否已点击登录并拿到 LoginResp；未登录前不能补发房间 Resume。</summary>
+        private bool _loggedIn;
+        /// <summary>握手时存在待恢复房间但尚未登录，登录成功后补发一次 Resume。</summary>
+        private bool _resumePending;
+
         private string _roomId;
         private RoomIntent _roomIntent = RoomIntent.None;
         private WechatLoginRequest _loginRequest;
@@ -247,6 +252,8 @@ namespace ChangPai.Net
             _session = null;
             _profileReady = false;
             _profileInFlight = false;
+            _loggedIn = false;
+            _resumePending = false;
             SessionToken = null;
             PlayerId = 0;
             _lastSeq = 0;
@@ -311,11 +318,17 @@ namespace ChangPai.Net
                     break;
                 case MessageIds.LeaveRoomReq:
                 {
-                    var request = body as DissolveRoomRequest;
+                    var request = body as LeaveRoomRequest;
                     string roomId = request != null && !string.IsNullOrEmpty(request.RoomId) ? request.RoomId : _roomId;
                     roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), Leave = new LeaveRoomRequest { RoomId = roomId ?? string.Empty } };
                     break;
                 }
+                case MessageIds.DissolveRoomReq:
+                    roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), Dissolve = body as DissolveRoomRequest };
+                    break;
+                case MessageIds.VoteDissolveReq:
+                    roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), VoteDissolve = body as VoteDissolveRequest };
+                    break;
                 case MessageIds.ReadyReq:
                     roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), Ready = body as ReadyRequest };
                     break;
@@ -908,7 +921,10 @@ namespace ChangPai.Net
             {
                 _roomId = room;
                 SaveRoomId(room);
-                SendResume();
+                // 还没登录时只记下恢复意图，等 LoginResp 返回后再 Resume，
+                // 避免刚连上、用户还没点登录就被直接拉回房间。
+                if (_loggedIn) SendResume();
+                else _resumePending = true;
             }
             else if (!string.IsNullOrEmpty(_roomId))
             {
@@ -1032,6 +1048,10 @@ namespace ChangPai.Net
                 case RoomEvent.BodyOneofCase.Closed:
                     HandleRoomClosed(roomEvent.Closed);
                     break;
+
+                case RoomEvent.BodyOneofCase.VoteResult:
+                    Emit(MessageIds.VoteResultPush, roomEvent.VoteResult);
+                    break;
             }
         }
 
@@ -1121,7 +1141,7 @@ namespace ChangPai.Net
 
         private void SendResume()
         {
-            if (string.IsNullOrEmpty(_roomId) || !_helloDone) return;
+            if (!_loggedIn || string.IsNullOrEmpty(_roomId) || !_helloDone) return;
 
             var control = new Control
             {
@@ -1225,6 +1245,7 @@ namespace ChangPai.Net
         private void EmitLoginResponse(GetProfileResponse profile, string nickname, uint seq)
         {
             _profileReady = true;
+            _loggedIn = true;
 
             var resp = new WechatLoginResponse
             {
@@ -1237,6 +1258,17 @@ namespace ChangPai.Net
             };
 
             Emit(MessageIds.LoginResp, resp, seq);
+        }
+
+        /// <summary>
+        /// 登录完成后由大厅界面调用：补发握手时挂起的房间恢复请求。
+        /// 必须等房间推送处理器注册后再发，否则 Resume 的 RoomState 会被丢掉。
+        /// </summary>
+        public void ResumePendingRoom()
+        {
+            if (!_resumePending) return;
+            _resumePending = false;
+            SendResume();
         }
 
         private void HandleLobbyInfo(uint seq)
@@ -1483,6 +1515,11 @@ namespace ChangPai.Net
             _pendingRoomState = null;
             _pendingGameStart = null;
             _pendingGameState = null;
+            // 房间帧序号按房间从 1 递增：离开/关闭房间后必须清空，否则新房间的 seq 会被当成重复帧丢弃。
+            _lastSeq = 0;
+            _epoch = 0;
+            _epochSeen = false;
+            _ackStarted = false;
             PlayerPrefs.SetString(PrefRoomId, string.Empty);
             PlayerPrefs.Save();
         }
@@ -1548,6 +1585,9 @@ namespace ChangPai.Net
                 case ErrorCode.LocationTooFar: return "距牌桌太远";
                 case ErrorCode.RoomDissolved: return "房间已解散";
                 case ErrorCode.RoomNotReady: return "当前状态不允许该操作";
+                case ErrorCode.DissolveVoteRequired: return "行牌中需所有在线玩家投票解散";
+                case ErrorCode.CannotLeaveDuringRound: return "行牌中不能退出房间";
+                case ErrorCode.DissolveVoteCooldown: return "解散投票冷却中，请稍后再试";
                 case ErrorCode.IllegalAction: return "当前状态不允许该操作";
                 case ErrorCode.NotYourTurn: return "还没轮到你";
                 case ErrorCode.ActionExpired: return "操作已超时";

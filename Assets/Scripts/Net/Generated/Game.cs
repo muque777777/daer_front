@@ -60,54 +60,57 @@ namespace Daer.Api {
             "AQoUQWN0aW9uUmVjb21tZW5kYXRpb24SDgoGYWN0aW9uGAEgASgJEhwKBGNh",
             "cmQYAiABKAsyDi5kYWVyLmFwaS5DYXJkEh0KBWNhcmRzGAMgAygLMg4uZGFl",
             "ci5hcGkuQ2FyZBIlCg1jb21wYXJlX2NhcmRzGAQgAygLMg4uZGFlci5hcGku",
-            "Q2FyZBIOCgZyZWFzb24YBSABKAkSDQoFc2NvcmUYBiABKAUihgYKCUdhbWVT",
-            "dGF0ZRIPCgdyb29tX2lkGAEgASgJEg0KBXBoYXNlGAIgASgJEhQKDGN1cnJl",
-            "bnRfc2VhdBgDIAEoBRITCgtkZWFsZXJfc2VhdBgEIAEoBRITCgt3YWxsX3Jl",
-            "bWFpbhgFIAEoBRIkCgxsYXN0X2Rpc2NhcmQYBiADKAsyDi5kYWVyLmFwaS5D",
-            "YXJkEhkKEWxhc3RfZGlzY2FyZF9zZWF0GAcgASgFEioKB3BsYXllcnMYCCAD",
-            "KAsyGS5kYWVyLmFwaS5HYW1lUGxheWVyU3RhdGUSEQoJc2VsZl9zZWF0GAkg",
-            "ASgFEiEKCXNlbGZfaGFuZBgKIAMoCzIOLmRhZXIuYXBpLkNhcmQSGQoRY2xh",
-            "aW1fZGVhZGxpbmVfbXMYCyABKAMSGQoRbGFzdF9jYXJkX2lzX2RyYXcYDCAB",
-            "KAgSGQoRZHJhd19hY2tfcmVxdWlyZWQYDSABKAgSLQoNY2xhaW1fb3B0aW9u",
-            "cxgOIAEoCzIWLmRhZXIuYXBpLkNsYWltT3B0aW9ucxInCg9zZWxmX3F1YWRf",
-            "Y2FyZHMYDyADKAsyDi5kYWVyLmFwaS5DYXJkEikKEWV4cG9zZWRfd2FsbF9j",
-            "YXJkGBAgASgLMg4uZGFlci5hcGkuQ2FyZBIjCgtjaXJjbGVfY2FyZBgRIAEo",
-            "CzIOLmRhZXIuYXBpLkNhcmQSEgoKcmVzdWx0X3NlcRgSIAEoBRIcChRzZWxm",
-            "X2Nhbl9zcGVjaWFsX3dpbhgTIAEoCBIaChJhY3Rpb25fZGVhZGxpbmVfYXQY",
-            "FCABKAMSNgoOcmVjb21tZW5kYXRpb24YFSABKAsyHi5kYWVyLmFwaS5BY3Rp",
-            "b25SZWNvbW1lbmRhdGlvbhIYChBwcm90b2NvbF92ZXJzaW9uGBYgASgFEiIK",
-            "BXRhYmxlGBcgASgLMhMuZGFlci5hcGkuR2FtZVRhYmxlEhwKFHNlbGZfY2Fu",
-            "X2RlY2xhcmVfYmFvGBggASgIEhsKE2RlY2xhcmVfZGVhZGxpbmVfbXMYGSAB",
-            "KAMiqQQKCkdhbWVSZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRIOCgZyZWFzb24Y",
-            "AiABKAkSEwoLd2lubmVyX3NlYXQYAyABKAUSFgoOZGlzY2FyZGVyX3NlYXQY",
-            "BCABKAUSEAoId2luX3R5cGUYBSABKAkSDgoGaHVfc2h1GAYgASgFEgsKA2Zh",
-            "bhgHIAEoBRIOCgZwb2ludHMYCCABKAUSDgoGZGVsdGFzGAkgAygFEg4KBnFp",
-            "YV9odRgKIAEoCBIPCgdsdWFuX2h1GAsgASgIEhIKCnJlc3VsdF9zZXEYDCAB",
-            "KAUSGAoQbmV4dF9kZWFsZXJfc2VhdBgNIAEoBRIQCghwYXR0ZXJucxgOIAMo",
-            "CRIUCgx0b3RhbF9kZWx0YXMYDyADKAUSEQoJcmVkX2NvdW50GBAgASgFEgwK",
-            "BHRpZXIYESABKAkSDwoHc3BlY2lhbBgSIAEoCRIQCghiYW9fdHlwZRgTIAEo",
-            "CRIjCgtib3R0b21fY2FyZBgUIAEoCzIOLmRhZXIuYXBpLkNhcmQSEgoKdGlu",
-            "Z19zZWF0cxgVIAMoBRINCgVyb3VuZBgWIAEoBRITCgtmaW5hbF9yb3VuZBgX",
-            "IAEoCBIaChJtYXRjaF90b3RhbF9kZWx0YXMYGCADKAUSEAoIcm91bmRfaWQY",
-            "GSABKAkSGAoQcHJvdG9jb2xfdmVyc2lvbhgbIAEoBRIRCgliYW9fc2VhdHMY",
-            "HCADKAVKBAgaEBtSBWhhbmRzKjwKBFN1aXQSFAoQU1VJVF9VTlNQRUNJRklF",
-            "RBAAEg4KClNVSVRfTE9XRVIQARIOCgpTVUlUX1VQUEVSEAIqaQoITWVsZEtp",
-            "bmQSFAoQTUVMRF9VTlNQRUNJRklFRBAAEg0KCU1FTERfUEVORxABEgwKCE1F",
-            "TERfS0FOEAISDQoJTUVMRF9aSEFPEAMSDQoJTUVMRF9MT05HEAQSDAoITUVM",
-            "RF9DSEkQBSqjAgoKR2FtZU9wQ29kZRIXChNHQU1FX09QX1VOU1BFQ0lGSUVE",
-            "EAASEwoPR0FNRV9PUF9ESVNDQVJEEAoSGQoVR0FNRV9PUF9TRUxGX0RSQVdf",
-            "V0lOEAsSGAoUR0FNRV9PUF9ERUNMQVJFX1FVQUQQDBIUChBHQU1FX09QX0NM",
-            "QUlNX0hVEA0SFgoSR0FNRV9PUF9DTEFJTV9QRU5HEA4SFQoRR0FNRV9PUF9D",
-            "TEFJTV9DSEkQDxIQCgxHQU1FX09QX1BBU1MQEBIWChJHQU1FX09QX0NMQUlN",
-            "X1pIQU8QERIXChNHQU1FX09QX0RFQ0xBUkVfQkFPEBMSEQoNR0FNRV9PUF9W",
-            "T0lDRRAUIgQIEhASKhFHQU1FX09QX0tFRVBfRFJBVypxCg1HYW1lRXZlbnRD",
-            "b2RlEhoKFkdBTUVfRVZFTlRfVU5TUEVDSUZJRUQQABIVChBHQU1FX0VWRU5U",
-            "X1NUQVRFEMgBEhYKEUdBTUVfRVZFTlRfUkVTVUxUEMkBEhUKEEdBTUVfRVZF",
-            "TlRfVk9JQ0UQygFCKlooZ2l0aHViLmNvbS9tdXF1ZTc3Nzc3Ny9kYWVyX2Nv",
-            "ZGUvYXBpO2FwaWIGcHJvdG8z"));
+            "Q2FyZBIOCgZyZWFzb24YBSABKAkSDQoFc2NvcmUYBiABKAUirwYKCUdhbWVT",
+            "dGF0ZRIPCgdyb29tX2lkGAEgASgJEg0KBXBoYXNlGAIgASgJEhkKDGN1cnJl",
+            "bnRfc2VhdBgDIAEoBUgAiAEBEhMKC2RlYWxlcl9zZWF0GAQgASgFEhMKC3dh",
+            "bGxfcmVtYWluGAUgASgFEiQKDGxhc3RfZGlzY2FyZBgGIAMoCzIOLmRhZXIu",
+            "YXBpLkNhcmQSGQoRbGFzdF9kaXNjYXJkX3NlYXQYByABKAUSKgoHcGxheWVy",
+            "cxgIIAMoCzIZLmRhZXIuYXBpLkdhbWVQbGF5ZXJTdGF0ZRIWCglzZWxmX3Nl",
+            "YXQYCSABKAVIAYgBARIhCglzZWxmX2hhbmQYCiADKAsyDi5kYWVyLmFwaS5D",
+            "YXJkEhkKEWNsYWltX2RlYWRsaW5lX21zGAsgASgDEhkKEWxhc3RfY2FyZF9p",
+            "c19kcmF3GAwgASgIEhkKEWRyYXdfYWNrX3JlcXVpcmVkGA0gASgIEi0KDWNs",
+            "YWltX29wdGlvbnMYDiABKAsyFi5kYWVyLmFwaS5DbGFpbU9wdGlvbnMSJwoP",
+            "c2VsZl9xdWFkX2NhcmRzGA8gAygLMg4uZGFlci5hcGkuQ2FyZBIpChFleHBv",
+            "c2VkX3dhbGxfY2FyZBgQIAEoCzIOLmRhZXIuYXBpLkNhcmQSIwoLY2lyY2xl",
+            "X2NhcmQYESABKAsyDi5kYWVyLmFwaS5DYXJkEhIKCnJlc3VsdF9zZXEYEiAB",
+            "KAUSHAoUc2VsZl9jYW5fc3BlY2lhbF93aW4YEyABKAgSGgoSYWN0aW9uX2Rl",
+            "YWRsaW5lX2F0GBQgASgDEjYKDnJlY29tbWVuZGF0aW9uGBUgASgLMh4uZGFl",
+            "ci5hcGkuQWN0aW9uUmVjb21tZW5kYXRpb24SGAoQcHJvdG9jb2xfdmVyc2lv",
+            "bhgWIAEoBRIiCgV0YWJsZRgXIAEoCzITLmRhZXIuYXBpLkdhbWVUYWJsZRIc",
+            "ChRzZWxmX2Nhbl9kZWNsYXJlX2JhbxgYIAEoCBIbChNkZWNsYXJlX2RlYWRs",
+            "aW5lX21zGBkgASgDQg8KDV9jdXJyZW50X3NlYXRCDAoKX3NlbGZfc2VhdCKp",
+            "BAoKR2FtZVJlc3VsdBIPCgdyb29tX2lkGAEgASgJEg4KBnJlYXNvbhgCIAEo",
+            "CRITCgt3aW5uZXJfc2VhdBgDIAEoBRIWCg5kaXNjYXJkZXJfc2VhdBgEIAEo",
+            "BRIQCgh3aW5fdHlwZRgFIAEoCRIOCgZodV9zaHUYBiABKAUSCwoDZmFuGAcg",
+            "ASgFEg4KBnBvaW50cxgIIAEoBRIOCgZkZWx0YXMYCSADKAUSDgoGcWlhX2h1",
+            "GAogASgIEg8KB2x1YW5faHUYCyABKAgSEgoKcmVzdWx0X3NlcRgMIAEoBRIY",
+            "ChBuZXh0X2RlYWxlcl9zZWF0GA0gASgFEhAKCHBhdHRlcm5zGA4gAygJEhQK",
+            "DHRvdGFsX2RlbHRhcxgPIAMoBRIRCglyZWRfY291bnQYECABKAUSDAoEdGll",
+            "chgRIAEoCRIPCgdzcGVjaWFsGBIgASgJEhAKCGJhb190eXBlGBMgASgJEiMK",
+            "C2JvdHRvbV9jYXJkGBQgASgLMg4uZGFlci5hcGkuQ2FyZBISCgp0aW5nX3Nl",
+            "YXRzGBUgAygFEg0KBXJvdW5kGBYgASgFEhMKC2ZpbmFsX3JvdW5kGBcgASgI",
+            "EhoKEm1hdGNoX3RvdGFsX2RlbHRhcxgYIAMoBRIQCghyb3VuZF9pZBgZIAEo",
+            "CRIYChBwcm90b2NvbF92ZXJzaW9uGBsgASgFEhEKCWJhb19zZWF0cxgcIAMo",
+            "BUoECBoQG1IFaGFuZHMiiAQKB0dhbWVDbWQSFQoNY2xpZW50X21zZ19pZBgB",
+            "IAEoCRIrCgdkaXNjYXJkGAIgASgLMhguZGFlci5hcGkuRGlzY2FyZFJlcXVl",
+            "c3RIABI1Cg1zZWxmX2RyYXdfd2luGAMgASgLMhwuZGFlci5hcGkuU2VsZkRy",
+            "YXdXaW5SZXF1ZXN0SAASNAoMZGVjbGFyZV9xdWFkGAQgASgLMhwuZGFlci5h",
+            "cGkuRGVjbGFyZVF1YWRSZXF1ZXN0SAASLAoIY2xhaW1faHUYBSABKAsyGC5k",
+            "YWVyLmFwaS5DbGFpbUh1UmVxdWVzdEgAEjAKCmNsYWltX3BlbmcYBiABKAsy",
+            "Gi5kYWVyLmFwaS5DbGFpbVBlbmdSZXF1ZXN0SAASLgoJY2xhaW1fY2hpGAcg",
+            "ASgLMhkuZGFlci5hcGkuQ2xhaW1DaGlSZXF1ZXN0SAASMAoKY2xhaW1femhh",
+            "bxgIIAEoCzIaLmRhZXIuYXBpLkNsYWltWmhhb1JlcXVlc3RIABIlCgRwYXNz",
+            "GAkgASgLMhUuZGFlci5hcGkuUGFzc1JlcXVlc3RIABIyCgtkZWNsYXJlX2Jh",
+            "bxgKIAEoCzIbLmRhZXIuYXBpLkRlY2xhcmVCYW9SZXF1ZXN0SAASJwoFdm9p",
+            "Y2UYCyABKAsyFi5kYWVyLmFwaS5Wb2ljZVJlcXVlc3RIAEIGCgRib2R5KjwK",
+            "BFN1aXQSFAoQU1VJVF9VTlNQRUNJRklFRBAAEg4KClNVSVRfTE9XRVIQARIO",
+            "CgpTVUlUX1VQUEVSEAIqaQoITWVsZEtpbmQSFAoQTUVMRF9VTlNQRUNJRklF",
+            "RBAAEg0KCU1FTERfUEVORxABEgwKCE1FTERfS0FOEAISDQoJTUVMRF9aSEFP",
+            "EAMSDQoJTUVMRF9MT05HEAQSDAoITUVMRF9DSEkQBUIqWihnaXRodWIuY29t",
+            "L211cXVlNzc3Nzc3L2RhZXJfY29kZS9hcGk7YXBpYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
-          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Daer.Api.Suit), typeof(global::Daer.Api.MeldKind), typeof(global::Daer.Api.GameOpCode), typeof(global::Daer.Api.GameEventCode), }, null, new pbr::GeneratedClrTypeInfo[] {
+          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Daer.Api.Suit), typeof(global::Daer.Api.MeldKind), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.Card), global::Daer.Api.Card.Parser, new[]{ "Suit", "Rank" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.Meld), global::Daer.Api.Meld.Parser, new[]{ "Kind", "Cards", "FromSeat" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DiscardRequest), global::Daer.Api.DiscardRequest.Parser, new[]{ "Card" }, null, null, null, null),
@@ -128,8 +131,9 @@ namespace Daer.Api {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSeatTable), global::Daer.Api.GameSeatTable.Parser, new[]{ "Seat", "Melds", "Discards", "ExposedDraws", "DiscardTags" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameTable), global::Daer.Api.GameTable.Parser, new[]{ "Seats" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ActionRecommendation), global::Daer.Api.ActionRecommendation.Parser, new[]{ "Action", "Card", "Cards", "CompareCards", "Reason", "Score" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameState), global::Daer.Api.GameState.Parser, new[]{ "RoomId", "Phase", "CurrentSeat", "DealerSeat", "WallRemain", "LastDiscard", "LastDiscardSeat", "Players", "SelfSeat", "SelfHand", "ClaimDeadlineMs", "LastCardIsDraw", "DrawAckRequired", "ClaimOptions", "SelfQuadCards", "ExposedWallCard", "CircleCard", "ResultSeq", "SelfCanSpecialWin", "ActionDeadlineAt", "Recommendation", "ProtocolVersion", "Table", "SelfCanDeclareBao", "DeclareDeadlineMs" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameResult), global::Daer.Api.GameResult.Parser, new[]{ "RoomId", "Reason", "WinnerSeat", "DiscarderSeat", "WinType", "HuShu", "Fan", "Points", "Deltas", "QiaHu", "LuanHu", "ResultSeq", "NextDealerSeat", "Patterns", "TotalDeltas", "RedCount", "Tier", "Special", "BaoType", "BottomCard", "TingSeats", "Round", "FinalRound", "MatchTotalDeltas", "RoundId", "ProtocolVersion", "BaoSeats" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameState), global::Daer.Api.GameState.Parser, new[]{ "RoomId", "Phase", "CurrentSeat", "DealerSeat", "WallRemain", "LastDiscard", "LastDiscardSeat", "Players", "SelfSeat", "SelfHand", "ClaimDeadlineMs", "LastCardIsDraw", "DrawAckRequired", "ClaimOptions", "SelfQuadCards", "ExposedWallCard", "CircleCard", "ResultSeq", "SelfCanSpecialWin", "ActionDeadlineAt", "Recommendation", "ProtocolVersion", "Table", "SelfCanDeclareBao", "DeclareDeadlineMs" }, new[]{ "CurrentSeat", "SelfSeat" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameResult), global::Daer.Api.GameResult.Parser, new[]{ "RoomId", "Reason", "WinnerSeat", "DiscarderSeat", "WinType", "HuShu", "Fan", "Points", "Deltas", "QiaHu", "LuanHu", "ResultSeq", "NextDealerSeat", "Patterns", "TotalDeltas", "RedCount", "Tier", "Special", "BaoType", "BottomCard", "TingSeats", "Round", "FinalRound", "MatchTotalDeltas", "RoundId", "ProtocolVersion", "BaoSeats" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameCmd), global::Daer.Api.GameCmd.Parser, new[]{ "ClientMsgId", "Discard", "SelfDrawWin", "DeclareQuad", "ClaimHu", "ClaimPeng", "ClaimChi", "ClaimZhao", "Pass", "DeclareBao", "Voice" }, new[]{ "Body" }, null, null, null)
           }));
     }
     #endregion
@@ -179,72 +183,6 @@ namespace Daer.Api {
     /// 吃：顺列 3 张；带比牌时整列另计一条 Meld。
     /// </summary>
     [pbr::OriginalName("MELD_CHI")] MeldChi = 5,
-  }
-
-  /// <summary>
-  /// GameOpCode 客户端 -> 服务端行牌消息类型。
-  /// </summary>
-  public enum GameOpCode {
-    [pbr::OriginalName("GAME_OP_UNSPECIFIED")] GameOpUnspecified = 0,
-    /// <summary>
-    /// 打牌，payload=DiscardRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_DISCARD")] GameOpDiscard = 10,
-    /// <summary>
-    /// 自摸/起手胡，payload=SelfDrawWinRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_SELF_DRAW_WIN")] GameOpSelfDrawWin = 11,
-    /// <summary>
-    /// 声明招/垅，payload=DeclareQuadRequest；引擎按形成方式判定。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_DECLARE_QUAD")] GameOpDeclareQuad = 12,
-    /// <summary>
-    /// 响应胡牌，payload=ClaimHuRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_CLAIM_HU")] GameOpClaimHu = 13,
-    /// <summary>
-    /// 响应碰，payload=ClaimPengRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_CLAIM_PENG")] GameOpClaimPeng = 14,
-    /// <summary>
-    /// 响应吃，payload=ClaimChiRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_CLAIM_CHI")] GameOpClaimChi = 15,
-    /// <summary>
-    /// 放弃本次响应，payload=PassRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_PASS")] GameOpPass = 16,
-    /// <summary>
-    /// 响应招，payload=ClaimZhaoRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_CLAIM_ZHAO")] GameOpClaimZhao = 17,
-    /// <summary>
-    /// 发牌声明阶段宣布爆牌，payload=DeclareBaoRequest。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_DECLARE_BAO")] GameOpDeclareBao = 19,
-    /// <summary>
-    /// 发送预设语音，payload=VoiceRequest；任何房间阶段均可发送。
-    /// </summary>
-    [pbr::OriginalName("GAME_OP_VOICE")] GameOpVoice = 20,
-  }
-
-  /// <summary>
-  /// GameEventCode 服务端 -> 客户端行牌消息类型。
-  /// </summary>
-  public enum GameEventCode {
-    [pbr::OriginalName("GAME_EVENT_UNSPECIFIED")] GameEventUnspecified = 0,
-    /// <summary>
-    /// payload=GameState，按座位私发。
-    /// </summary>
-    [pbr::OriginalName("GAME_EVENT_STATE")] GameEventState = 200,
-    /// <summary>
-    /// payload=GameResult，结算或血战中间胡。
-    /// </summary>
-    [pbr::OriginalName("GAME_EVENT_RESULT")] GameEventResult = 201,
-    /// <summary>
-    /// payload=VoiceEvent，房间内预设语音广播。
-    /// </summary>
-    [pbr::OriginalName("GAME_EVENT_VOICE")] GameEventVoice = 202,
   }
 
   #endregion
@@ -5457,6 +5395,7 @@ namespace Daer.Api {
   {
     private static readonly pb::MessageParser<GameState> _parser = new pb::MessageParser<GameState>(() => new GameState());
     private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pb::MessageParser<GameState> Parser { get { return _parser; } }
@@ -5484,6 +5423,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public GameState(GameState other) : this() {
+      _hasBits0 = other._hasBits0;
       roomId_ = other.roomId_;
       phase_ = other.phase_;
       currentSeat_ = other.currentSeat_;
@@ -5555,6 +5495,8 @@ namespace Daer.Api {
 
     /// <summary>Field number for the "current_seat" field.</summary>
     public const int CurrentSeatFieldNumber = 3;
+    private readonly static int CurrentSeatDefaultValue = 0;
+
     private int currentSeat_;
     /// <summary>
     /// 当前行动玩家；claiming 时结合 last_discard_seat 判断响应关系。
@@ -5562,10 +5504,23 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CurrentSeat {
-      get { return currentSeat_; }
+      get { if ((_hasBits0 & 1) != 0) { return currentSeat_; } else { return CurrentSeatDefaultValue; } }
       set {
+        _hasBits0 |= 1;
         currentSeat_ = value;
       }
+    }
+    /// <summary>Gets whether the "current_seat" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasCurrentSeat {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "current_seat" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearCurrentSeat() {
+      _hasBits0 &= ~1;
     }
 
     /// <summary>Field number for the "dealer_seat" field.</summary>
@@ -5643,6 +5598,8 @@ namespace Daer.Api {
 
     /// <summary>Field number for the "self_seat" field.</summary>
     public const int SelfSeatFieldNumber = 9;
+    private readonly static int SelfSeatDefaultValue = 0;
+
     private int selfSeat_;
     /// <summary>
     /// 接收者自己的座位号。
@@ -5650,10 +5607,23 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int SelfSeat {
-      get { return selfSeat_; }
+      get { if ((_hasBits0 & 2) != 0) { return selfSeat_; } else { return SelfSeatDefaultValue; } }
       set {
+        _hasBits0 |= 2;
         selfSeat_ = value;
       }
+    }
+    /// <summary>Gets whether the "self_seat" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasSelfSeat {
+      get { return (_hasBits0 & 2) != 0; }
+    }
+    /// <summary>Clears the value of the "self_seat" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearSelfSeat() {
+      _hasBits0 &= ~2;
     }
 
     /// <summary>Field number for the "self_hand" field.</summary>
@@ -5949,13 +5919,13 @@ namespace Daer.Api {
       int hash = 1;
       if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
       if (Phase.Length != 0) hash ^= Phase.GetHashCode();
-      if (CurrentSeat != 0) hash ^= CurrentSeat.GetHashCode();
+      if (HasCurrentSeat) hash ^= CurrentSeat.GetHashCode();
       if (DealerSeat != 0) hash ^= DealerSeat.GetHashCode();
       if (WallRemain != 0) hash ^= WallRemain.GetHashCode();
       hash ^= lastDiscard_.GetHashCode();
       if (LastDiscardSeat != 0) hash ^= LastDiscardSeat.GetHashCode();
       hash ^= players_.GetHashCode();
-      if (SelfSeat != 0) hash ^= SelfSeat.GetHashCode();
+      if (HasSelfSeat) hash ^= SelfSeat.GetHashCode();
       hash ^= selfHand_.GetHashCode();
       if (ClaimDeadlineMs != 0L) hash ^= ClaimDeadlineMs.GetHashCode();
       if (LastCardIsDraw != false) hash ^= LastCardIsDraw.GetHashCode();
@@ -5998,7 +5968,7 @@ namespace Daer.Api {
         output.WriteRawTag(18);
         output.WriteString(Phase);
       }
-      if (CurrentSeat != 0) {
+      if (HasCurrentSeat) {
         output.WriteRawTag(24);
         output.WriteInt32(CurrentSeat);
       }
@@ -6016,7 +5986,7 @@ namespace Daer.Api {
         output.WriteInt32(LastDiscardSeat);
       }
       players_.WriteTo(output, _repeated_players_codec);
-      if (SelfSeat != 0) {
+      if (HasSelfSeat) {
         output.WriteRawTag(72);
         output.WriteInt32(SelfSeat);
       }
@@ -6096,7 +6066,7 @@ namespace Daer.Api {
         output.WriteRawTag(18);
         output.WriteString(Phase);
       }
-      if (CurrentSeat != 0) {
+      if (HasCurrentSeat) {
         output.WriteRawTag(24);
         output.WriteInt32(CurrentSeat);
       }
@@ -6114,7 +6084,7 @@ namespace Daer.Api {
         output.WriteInt32(LastDiscardSeat);
       }
       players_.WriteTo(ref output, _repeated_players_codec);
-      if (SelfSeat != 0) {
+      if (HasSelfSeat) {
         output.WriteRawTag(72);
         output.WriteInt32(SelfSeat);
       }
@@ -6192,7 +6162,7 @@ namespace Daer.Api {
       if (Phase.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(Phase);
       }
-      if (CurrentSeat != 0) {
+      if (HasCurrentSeat) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(CurrentSeat);
       }
       if (DealerSeat != 0) {
@@ -6206,7 +6176,7 @@ namespace Daer.Api {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(LastDiscardSeat);
       }
       size += players_.CalculateSize(_repeated_players_codec);
-      if (SelfSeat != 0) {
+      if (HasSelfSeat) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(SelfSeat);
       }
       size += selfHand_.CalculateSize(_repeated_selfHand_codec);
@@ -6271,7 +6241,7 @@ namespace Daer.Api {
       if (other.Phase.Length != 0) {
         Phase = other.Phase;
       }
-      if (other.CurrentSeat != 0) {
+      if (other.HasCurrentSeat) {
         CurrentSeat = other.CurrentSeat;
       }
       if (other.DealerSeat != 0) {
@@ -6285,7 +6255,7 @@ namespace Daer.Api {
         LastDiscardSeat = other.LastDiscardSeat;
       }
       players_.Add(other.players_);
-      if (other.SelfSeat != 0) {
+      if (other.HasSelfSeat) {
         SelfSeat = other.SelfSeat;
       }
       selfHand_.Add(other.selfHand_);
@@ -7815,6 +7785,767 @@ namespace Daer.Api {
           case 226:
           case 224: {
             baoSeats_.AddEntriesFrom(ref input, _repeated_baoSeats_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// GameCmd 是客户端上行（kind=3）的行牌指令。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class GameCmd : pb::IMessage<GameCmd>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<GameCmd> _parser = new pb::MessageParser<GameCmd>(() => new GameCmd());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<GameCmd> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.GameReflection.Descriptor.MessageTypes[22]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public GameCmd() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public GameCmd(GameCmd other) : this() {
+      clientMsgId_ = other.clientMsgId_;
+      switch (other.BodyCase) {
+        case BodyOneofCase.Discard:
+          Discard = other.Discard.Clone();
+          break;
+        case BodyOneofCase.SelfDrawWin:
+          SelfDrawWin = other.SelfDrawWin.Clone();
+          break;
+        case BodyOneofCase.DeclareQuad:
+          DeclareQuad = other.DeclareQuad.Clone();
+          break;
+        case BodyOneofCase.ClaimHu:
+          ClaimHu = other.ClaimHu.Clone();
+          break;
+        case BodyOneofCase.ClaimPeng:
+          ClaimPeng = other.ClaimPeng.Clone();
+          break;
+        case BodyOneofCase.ClaimChi:
+          ClaimChi = other.ClaimChi.Clone();
+          break;
+        case BodyOneofCase.ClaimZhao:
+          ClaimZhao = other.ClaimZhao.Clone();
+          break;
+        case BodyOneofCase.Pass:
+          Pass = other.Pass.Clone();
+          break;
+        case BodyOneofCase.DeclareBao:
+          DeclareBao = other.DeclareBao.Clone();
+          break;
+        case BodyOneofCase.Voice:
+          Voice = other.Voice.Clone();
+          break;
+      }
+
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public GameCmd Clone() {
+      return new GameCmd(this);
+    }
+
+    /// <summary>Field number for the "client_msg_id" field.</summary>
+    public const int ClientMsgIdFieldNumber = 1;
+    private string clientMsgId_ = "";
+    /// <summary>
+    /// 幂等键，建议 UUID；重复发送同一 client_msg_id 不会重复执行。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ClientMsgId {
+      get { return clientMsgId_; }
+      set {
+        clientMsgId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "discard" field.</summary>
+    public const int DiscardFieldNumber = 2;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.DiscardRequest Discard {
+      get { return bodyCase_ == BodyOneofCase.Discard ? (global::Daer.Api.DiscardRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Discard;
+      }
+    }
+
+    /// <summary>Field number for the "self_draw_win" field.</summary>
+    public const int SelfDrawWinFieldNumber = 3;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.SelfDrawWinRequest SelfDrawWin {
+      get { return bodyCase_ == BodyOneofCase.SelfDrawWin ? (global::Daer.Api.SelfDrawWinRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.SelfDrawWin;
+      }
+    }
+
+    /// <summary>Field number for the "declare_quad" field.</summary>
+    public const int DeclareQuadFieldNumber = 4;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.DeclareQuadRequest DeclareQuad {
+      get { return bodyCase_ == BodyOneofCase.DeclareQuad ? (global::Daer.Api.DeclareQuadRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.DeclareQuad;
+      }
+    }
+
+    /// <summary>Field number for the "claim_hu" field.</summary>
+    public const int ClaimHuFieldNumber = 5;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.ClaimHuRequest ClaimHu {
+      get { return bodyCase_ == BodyOneofCase.ClaimHu ? (global::Daer.Api.ClaimHuRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.ClaimHu;
+      }
+    }
+
+    /// <summary>Field number for the "claim_peng" field.</summary>
+    public const int ClaimPengFieldNumber = 6;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.ClaimPengRequest ClaimPeng {
+      get { return bodyCase_ == BodyOneofCase.ClaimPeng ? (global::Daer.Api.ClaimPengRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.ClaimPeng;
+      }
+    }
+
+    /// <summary>Field number for the "claim_chi" field.</summary>
+    public const int ClaimChiFieldNumber = 7;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.ClaimChiRequest ClaimChi {
+      get { return bodyCase_ == BodyOneofCase.ClaimChi ? (global::Daer.Api.ClaimChiRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.ClaimChi;
+      }
+    }
+
+    /// <summary>Field number for the "claim_zhao" field.</summary>
+    public const int ClaimZhaoFieldNumber = 8;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.ClaimZhaoRequest ClaimZhao {
+      get { return bodyCase_ == BodyOneofCase.ClaimZhao ? (global::Daer.Api.ClaimZhaoRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.ClaimZhao;
+      }
+    }
+
+    /// <summary>Field number for the "pass" field.</summary>
+    public const int PassFieldNumber = 9;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.PassRequest Pass {
+      get { return bodyCase_ == BodyOneofCase.Pass ? (global::Daer.Api.PassRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Pass;
+      }
+    }
+
+    /// <summary>Field number for the "declare_bao" field.</summary>
+    public const int DeclareBaoFieldNumber = 10;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.DeclareBaoRequest DeclareBao {
+      get { return bodyCase_ == BodyOneofCase.DeclareBao ? (global::Daer.Api.DeclareBaoRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.DeclareBao;
+      }
+    }
+
+    /// <summary>Field number for the "voice" field.</summary>
+    public const int VoiceFieldNumber = 11;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.VoiceRequest Voice {
+      get { return bodyCase_ == BodyOneofCase.Voice ? (global::Daer.Api.VoiceRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Voice;
+      }
+    }
+
+    private object body_;
+    /// <summary>Enum of possible cases for the "body" oneof.</summary>
+    public enum BodyOneofCase {
+      None = 0,
+      Discard = 2,
+      SelfDrawWin = 3,
+      DeclareQuad = 4,
+      ClaimHu = 5,
+      ClaimPeng = 6,
+      ClaimChi = 7,
+      ClaimZhao = 8,
+      Pass = 9,
+      DeclareBao = 10,
+      Voice = 11,
+    }
+    private BodyOneofCase bodyCase_ = BodyOneofCase.None;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BodyOneofCase BodyCase {
+      get { return bodyCase_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearBody() {
+      bodyCase_ = BodyOneofCase.None;
+      body_ = null;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as GameCmd);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(GameCmd other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (ClientMsgId != other.ClientMsgId) return false;
+      if (!object.Equals(Discard, other.Discard)) return false;
+      if (!object.Equals(SelfDrawWin, other.SelfDrawWin)) return false;
+      if (!object.Equals(DeclareQuad, other.DeclareQuad)) return false;
+      if (!object.Equals(ClaimHu, other.ClaimHu)) return false;
+      if (!object.Equals(ClaimPeng, other.ClaimPeng)) return false;
+      if (!object.Equals(ClaimChi, other.ClaimChi)) return false;
+      if (!object.Equals(ClaimZhao, other.ClaimZhao)) return false;
+      if (!object.Equals(Pass, other.Pass)) return false;
+      if (!object.Equals(DeclareBao, other.DeclareBao)) return false;
+      if (!object.Equals(Voice, other.Voice)) return false;
+      if (BodyCase != other.BodyCase) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (ClientMsgId.Length != 0) hash ^= ClientMsgId.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Discard) hash ^= Discard.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.SelfDrawWin) hash ^= SelfDrawWin.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.DeclareQuad) hash ^= DeclareQuad.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.ClaimHu) hash ^= ClaimHu.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.ClaimPeng) hash ^= ClaimPeng.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.ClaimChi) hash ^= ClaimChi.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.ClaimZhao) hash ^= ClaimZhao.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Pass) hash ^= Pass.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.DeclareBao) hash ^= DeclareBao.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Voice) hash ^= Voice.GetHashCode();
+      hash ^= (int) bodyCase_;
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (ClientMsgId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ClientMsgId);
+      }
+      if (bodyCase_ == BodyOneofCase.Discard) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Discard);
+      }
+      if (bodyCase_ == BodyOneofCase.SelfDrawWin) {
+        output.WriteRawTag(26);
+        output.WriteMessage(SelfDrawWin);
+      }
+      if (bodyCase_ == BodyOneofCase.DeclareQuad) {
+        output.WriteRawTag(34);
+        output.WriteMessage(DeclareQuad);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimHu) {
+        output.WriteRawTag(42);
+        output.WriteMessage(ClaimHu);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimPeng) {
+        output.WriteRawTag(50);
+        output.WriteMessage(ClaimPeng);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimChi) {
+        output.WriteRawTag(58);
+        output.WriteMessage(ClaimChi);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimZhao) {
+        output.WriteRawTag(66);
+        output.WriteMessage(ClaimZhao);
+      }
+      if (bodyCase_ == BodyOneofCase.Pass) {
+        output.WriteRawTag(74);
+        output.WriteMessage(Pass);
+      }
+      if (bodyCase_ == BodyOneofCase.DeclareBao) {
+        output.WriteRawTag(82);
+        output.WriteMessage(DeclareBao);
+      }
+      if (bodyCase_ == BodyOneofCase.Voice) {
+        output.WriteRawTag(90);
+        output.WriteMessage(Voice);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (ClientMsgId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ClientMsgId);
+      }
+      if (bodyCase_ == BodyOneofCase.Discard) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Discard);
+      }
+      if (bodyCase_ == BodyOneofCase.SelfDrawWin) {
+        output.WriteRawTag(26);
+        output.WriteMessage(SelfDrawWin);
+      }
+      if (bodyCase_ == BodyOneofCase.DeclareQuad) {
+        output.WriteRawTag(34);
+        output.WriteMessage(DeclareQuad);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimHu) {
+        output.WriteRawTag(42);
+        output.WriteMessage(ClaimHu);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimPeng) {
+        output.WriteRawTag(50);
+        output.WriteMessage(ClaimPeng);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimChi) {
+        output.WriteRawTag(58);
+        output.WriteMessage(ClaimChi);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimZhao) {
+        output.WriteRawTag(66);
+        output.WriteMessage(ClaimZhao);
+      }
+      if (bodyCase_ == BodyOneofCase.Pass) {
+        output.WriteRawTag(74);
+        output.WriteMessage(Pass);
+      }
+      if (bodyCase_ == BodyOneofCase.DeclareBao) {
+        output.WriteRawTag(82);
+        output.WriteMessage(DeclareBao);
+      }
+      if (bodyCase_ == BodyOneofCase.Voice) {
+        output.WriteRawTag(90);
+        output.WriteMessage(Voice);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (ClientMsgId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ClientMsgId);
+      }
+      if (bodyCase_ == BodyOneofCase.Discard) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Discard);
+      }
+      if (bodyCase_ == BodyOneofCase.SelfDrawWin) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SelfDrawWin);
+      }
+      if (bodyCase_ == BodyOneofCase.DeclareQuad) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(DeclareQuad);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimHu) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ClaimHu);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimPeng) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ClaimPeng);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimChi) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ClaimChi);
+      }
+      if (bodyCase_ == BodyOneofCase.ClaimZhao) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ClaimZhao);
+      }
+      if (bodyCase_ == BodyOneofCase.Pass) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Pass);
+      }
+      if (bodyCase_ == BodyOneofCase.DeclareBao) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(DeclareBao);
+      }
+      if (bodyCase_ == BodyOneofCase.Voice) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Voice);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(GameCmd other) {
+      if (other == null) {
+        return;
+      }
+      if (other.ClientMsgId.Length != 0) {
+        ClientMsgId = other.ClientMsgId;
+      }
+      switch (other.BodyCase) {
+        case BodyOneofCase.Discard:
+          if (Discard == null) {
+            Discard = new global::Daer.Api.DiscardRequest();
+          }
+          Discard.MergeFrom(other.Discard);
+          break;
+        case BodyOneofCase.SelfDrawWin:
+          if (SelfDrawWin == null) {
+            SelfDrawWin = new global::Daer.Api.SelfDrawWinRequest();
+          }
+          SelfDrawWin.MergeFrom(other.SelfDrawWin);
+          break;
+        case BodyOneofCase.DeclareQuad:
+          if (DeclareQuad == null) {
+            DeclareQuad = new global::Daer.Api.DeclareQuadRequest();
+          }
+          DeclareQuad.MergeFrom(other.DeclareQuad);
+          break;
+        case BodyOneofCase.ClaimHu:
+          if (ClaimHu == null) {
+            ClaimHu = new global::Daer.Api.ClaimHuRequest();
+          }
+          ClaimHu.MergeFrom(other.ClaimHu);
+          break;
+        case BodyOneofCase.ClaimPeng:
+          if (ClaimPeng == null) {
+            ClaimPeng = new global::Daer.Api.ClaimPengRequest();
+          }
+          ClaimPeng.MergeFrom(other.ClaimPeng);
+          break;
+        case BodyOneofCase.ClaimChi:
+          if (ClaimChi == null) {
+            ClaimChi = new global::Daer.Api.ClaimChiRequest();
+          }
+          ClaimChi.MergeFrom(other.ClaimChi);
+          break;
+        case BodyOneofCase.ClaimZhao:
+          if (ClaimZhao == null) {
+            ClaimZhao = new global::Daer.Api.ClaimZhaoRequest();
+          }
+          ClaimZhao.MergeFrom(other.ClaimZhao);
+          break;
+        case BodyOneofCase.Pass:
+          if (Pass == null) {
+            Pass = new global::Daer.Api.PassRequest();
+          }
+          Pass.MergeFrom(other.Pass);
+          break;
+        case BodyOneofCase.DeclareBao:
+          if (DeclareBao == null) {
+            DeclareBao = new global::Daer.Api.DeclareBaoRequest();
+          }
+          DeclareBao.MergeFrom(other.DeclareBao);
+          break;
+        case BodyOneofCase.Voice:
+          if (Voice == null) {
+            Voice = new global::Daer.Api.VoiceRequest();
+          }
+          Voice.MergeFrom(other.Voice);
+          break;
+      }
+
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            ClientMsgId = input.ReadString();
+            break;
+          }
+          case 18: {
+            global::Daer.Api.DiscardRequest subBuilder = new global::Daer.Api.DiscardRequest();
+            if (bodyCase_ == BodyOneofCase.Discard) {
+              subBuilder.MergeFrom(Discard);
+            }
+            input.ReadMessage(subBuilder);
+            Discard = subBuilder;
+            break;
+          }
+          case 26: {
+            global::Daer.Api.SelfDrawWinRequest subBuilder = new global::Daer.Api.SelfDrawWinRequest();
+            if (bodyCase_ == BodyOneofCase.SelfDrawWin) {
+              subBuilder.MergeFrom(SelfDrawWin);
+            }
+            input.ReadMessage(subBuilder);
+            SelfDrawWin = subBuilder;
+            break;
+          }
+          case 34: {
+            global::Daer.Api.DeclareQuadRequest subBuilder = new global::Daer.Api.DeclareQuadRequest();
+            if (bodyCase_ == BodyOneofCase.DeclareQuad) {
+              subBuilder.MergeFrom(DeclareQuad);
+            }
+            input.ReadMessage(subBuilder);
+            DeclareQuad = subBuilder;
+            break;
+          }
+          case 42: {
+            global::Daer.Api.ClaimHuRequest subBuilder = new global::Daer.Api.ClaimHuRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimHu) {
+              subBuilder.MergeFrom(ClaimHu);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimHu = subBuilder;
+            break;
+          }
+          case 50: {
+            global::Daer.Api.ClaimPengRequest subBuilder = new global::Daer.Api.ClaimPengRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimPeng) {
+              subBuilder.MergeFrom(ClaimPeng);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimPeng = subBuilder;
+            break;
+          }
+          case 58: {
+            global::Daer.Api.ClaimChiRequest subBuilder = new global::Daer.Api.ClaimChiRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimChi) {
+              subBuilder.MergeFrom(ClaimChi);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimChi = subBuilder;
+            break;
+          }
+          case 66: {
+            global::Daer.Api.ClaimZhaoRequest subBuilder = new global::Daer.Api.ClaimZhaoRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimZhao) {
+              subBuilder.MergeFrom(ClaimZhao);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimZhao = subBuilder;
+            break;
+          }
+          case 74: {
+            global::Daer.Api.PassRequest subBuilder = new global::Daer.Api.PassRequest();
+            if (bodyCase_ == BodyOneofCase.Pass) {
+              subBuilder.MergeFrom(Pass);
+            }
+            input.ReadMessage(subBuilder);
+            Pass = subBuilder;
+            break;
+          }
+          case 82: {
+            global::Daer.Api.DeclareBaoRequest subBuilder = new global::Daer.Api.DeclareBaoRequest();
+            if (bodyCase_ == BodyOneofCase.DeclareBao) {
+              subBuilder.MergeFrom(DeclareBao);
+            }
+            input.ReadMessage(subBuilder);
+            DeclareBao = subBuilder;
+            break;
+          }
+          case 90: {
+            global::Daer.Api.VoiceRequest subBuilder = new global::Daer.Api.VoiceRequest();
+            if (bodyCase_ == BodyOneofCase.Voice) {
+              subBuilder.MergeFrom(Voice);
+            }
+            input.ReadMessage(subBuilder);
+            Voice = subBuilder;
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            ClientMsgId = input.ReadString();
+            break;
+          }
+          case 18: {
+            global::Daer.Api.DiscardRequest subBuilder = new global::Daer.Api.DiscardRequest();
+            if (bodyCase_ == BodyOneofCase.Discard) {
+              subBuilder.MergeFrom(Discard);
+            }
+            input.ReadMessage(subBuilder);
+            Discard = subBuilder;
+            break;
+          }
+          case 26: {
+            global::Daer.Api.SelfDrawWinRequest subBuilder = new global::Daer.Api.SelfDrawWinRequest();
+            if (bodyCase_ == BodyOneofCase.SelfDrawWin) {
+              subBuilder.MergeFrom(SelfDrawWin);
+            }
+            input.ReadMessage(subBuilder);
+            SelfDrawWin = subBuilder;
+            break;
+          }
+          case 34: {
+            global::Daer.Api.DeclareQuadRequest subBuilder = new global::Daer.Api.DeclareQuadRequest();
+            if (bodyCase_ == BodyOneofCase.DeclareQuad) {
+              subBuilder.MergeFrom(DeclareQuad);
+            }
+            input.ReadMessage(subBuilder);
+            DeclareQuad = subBuilder;
+            break;
+          }
+          case 42: {
+            global::Daer.Api.ClaimHuRequest subBuilder = new global::Daer.Api.ClaimHuRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimHu) {
+              subBuilder.MergeFrom(ClaimHu);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimHu = subBuilder;
+            break;
+          }
+          case 50: {
+            global::Daer.Api.ClaimPengRequest subBuilder = new global::Daer.Api.ClaimPengRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimPeng) {
+              subBuilder.MergeFrom(ClaimPeng);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimPeng = subBuilder;
+            break;
+          }
+          case 58: {
+            global::Daer.Api.ClaimChiRequest subBuilder = new global::Daer.Api.ClaimChiRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimChi) {
+              subBuilder.MergeFrom(ClaimChi);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimChi = subBuilder;
+            break;
+          }
+          case 66: {
+            global::Daer.Api.ClaimZhaoRequest subBuilder = new global::Daer.Api.ClaimZhaoRequest();
+            if (bodyCase_ == BodyOneofCase.ClaimZhao) {
+              subBuilder.MergeFrom(ClaimZhao);
+            }
+            input.ReadMessage(subBuilder);
+            ClaimZhao = subBuilder;
+            break;
+          }
+          case 74: {
+            global::Daer.Api.PassRequest subBuilder = new global::Daer.Api.PassRequest();
+            if (bodyCase_ == BodyOneofCase.Pass) {
+              subBuilder.MergeFrom(Pass);
+            }
+            input.ReadMessage(subBuilder);
+            Pass = subBuilder;
+            break;
+          }
+          case 82: {
+            global::Daer.Api.DeclareBaoRequest subBuilder = new global::Daer.Api.DeclareBaoRequest();
+            if (bodyCase_ == BodyOneofCase.DeclareBao) {
+              subBuilder.MergeFrom(DeclareBao);
+            }
+            input.ReadMessage(subBuilder);
+            DeclareBao = subBuilder;
+            break;
+          }
+          case 90: {
+            global::Daer.Api.VoiceRequest subBuilder = new global::Daer.Api.VoiceRequest();
+            if (bodyCase_ == BodyOneofCase.Voice) {
+              subBuilder.MergeFrom(Voice);
+            }
+            input.ReadMessage(subBuilder);
+            Voice = subBuilder;
             break;
           }
         }

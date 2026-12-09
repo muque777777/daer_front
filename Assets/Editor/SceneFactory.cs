@@ -18,7 +18,7 @@ namespace ChangPai.EditorTools
     /// </summary>
     public static class SceneFactory
     {
-        private const string UIResourceFolder = "Assets/Resources/UI";
+        private const string UIPrefabFolder = "Assets/Prefabs/UI";
         private const string LoginUIPath = "UI/Panel_Login";
         public const string MainScenePath = "Assets/Scenes/Main.unity";
 
@@ -114,18 +114,30 @@ namespace ChangPai.EditorTools
             new GameObject("GameRoot", typeof(NetworkManager), typeof(AppBootstrap));
         }
 
-        /// <summary>创建场景加载器节点：UIRoot + UISceneBootstrap。</summary>
+        /// <summary>创建场景加载器节点：UIRoot + UISceneBootstrap，并接入界面预制件引用。</summary>
         private static void CreateUIRoot(Canvas canvas, string uiPrefabPath)
         {
             var uiRoot = UIKit.Create("UIRoot", canvas.transform);
             UIKit.Stretch(uiRoot);
             var bootstrap = uiRoot.gameObject.AddComponent<UISceneBootstrap>();
             UIKit.SetString(bootstrap, "uiPrefabPath", uiPrefabPath);
+
+            var prefabs = new List<UnityEngine.Object>
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>(UIPrefabFolder + "/Panel_Login.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>(UIPrefabFolder + "/Panel_Lobby.prefab"),
+                AssetDatabase.LoadAssetAtPath<GameObject>(UIPrefabFolder + "/Panel_Table.prefab"),
+            };
+
+            if (prefabs.Exists(prefab => prefab == null))
+                Debug.LogWarning("[生成器] 界面预制件未齐全，UISceneBootstrap 未接线，请先生成登录/大厅/牌桌预制件。");
+            else
+                UIKit.SetRefArray(bootstrap, "uiPrefabs", prefabs.ToArray());
         }
 
         // ============================== 大厅 UI 预制件 ==============================
 
-        /// <summary>把大厅 UI 全部搭在临时根节点下，保存为 Resources 预制件。</summary>
+        /// <summary>把大厅 UI 全部搭在临时根节点下，保存到 Assets/Prefabs/UI。</summary>
         public static void BuildLobbyUIPrefab(Dictionary<Type, GameObject> panels)
         {
             var root = UIKit.Create("Panel_Lobby", null);
@@ -271,12 +283,12 @@ namespace ChangPai.EditorTools
             UIKit.SetRef(controller, "uiManager", uiManager);
             UIKit.SetRef(controller, "marquee", marquee);
 
-            UIKit.SavePrefab(root.gameObject, UIResourceFolder + "/Panel_Lobby.prefab");
+            UIKit.SavePrefab(root.gameObject, UIPrefabFolder + "/Panel_Lobby.prefab");
         }
 
         // ============================== 牌桌 UI 预制件 ==============================
 
-        /// <summary>把牌桌 UI 全部搭在临时根节点下，保存为 Resources 预制件。</summary>
+        /// <summary>把牌桌 UI 全部搭在临时根节点下，保存到 Assets/Prefabs/UI。</summary>
         public static void BuildTableUIPrefab(Dictionary<Type, GameObject> panels,
             GameObject cardPrefab, GameObject seatPrefab)
         {
@@ -479,12 +491,18 @@ namespace ChangPai.EditorTools
             UIKit.Stretch(panelRoot);
             var uiManager = uiRoot.gameObject.AddComponent<UIManager>();
             UIKit.SetRef(uiManager, "panelRoot", panelRoot);
-            UIKit.SetRefArray(uiManager, "panelPrefabs", new UnityEngine.Object[]
+            var tablePanels = new List<UnityEngine.Object>
             {
                 panels[typeof(ExitRoomPanel)].GetComponent<UIPanel>(),
                 panels[typeof(PlayerDistancePanel)].GetComponent<UIPanel>(),
                 panels[typeof(RulesPanel)].GetComponent<UIPanel>(),
-            });
+            };
+            foreach (var type in new[] { typeof(LocationConfirmPanel), typeof(DissolveVotePanel), typeof(VoicePanel) })
+            {
+                if (panels.TryGetValue(type, out var panelPrefab) && panelPrefab != null)
+                    tablePanels.Add(panelPrefab.GetComponent<UIPanel>());
+            }
+            UIKit.SetRefArray(uiManager, "panelPrefabs", tablePanels.ToArray());
 
             // ---- 牌桌控制器（挂在预制件根节点） ----
             var controller = root.gameObject.AddComponent<TableController>();
@@ -528,7 +546,7 @@ namespace ChangPai.EditorTools
             });
             UIKit.SetRef(controller, "cardPrefab", cardPrefab.GetComponent<CardView>());
 
-            UIKit.SavePrefab(root.gameObject, UIResourceFolder + "/Panel_Table.prefab");
+            UIKit.SavePrefab(root.gameObject, UIPrefabFolder + "/Panel_Table.prefab");
         }
 
         /// <summary>单独重建牌桌 UI 预制件（供编辑器一次性重建脚本调用）。</summary>
@@ -571,6 +589,19 @@ namespace ChangPai.EditorTools
                 if (rules == null) rules = AssetDatabase.LoadAssetAtPath<GameObject>(rulesPath);
             }
             if (rules != null) panels[typeof(RulesPanel)] = rules;
+
+            string locationPath = ProjectBootstrapper.PanelFolder + "/Panel_LocationConfirm.prefab";
+            var location = AssetDatabase.LoadAssetAtPath<GameObject>(locationPath);
+            if (location == null)
+            {
+                location = PanelFactory.BuildLocationConfirm(locationPath);
+                if (location == null) location = AssetDatabase.LoadAssetAtPath<GameObject>(locationPath);
+            }
+            if (location != null) panels[typeof(LocationConfirmPanel)] = location;
+
+            string dissolvePath = ProjectBootstrapper.PanelFolder + "/Panel_DissolveVote.prefab";
+            var dissolve = AssetDatabase.LoadAssetAtPath<GameObject>(dissolvePath);
+            if (dissolve != null) panels[typeof(DissolveVotePanel)] = dissolve;
 
             BuildTableUIPrefab(panels, cardPrefab, seatPrefab);
         }

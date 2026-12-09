@@ -34,6 +34,8 @@ namespace ChangPai.Game
         #endregion
 
         private bool _busy;
+        private WxUserProfile _profile;
+        private bool _profilePrepared;
 
         protected override void Awake()
         {
@@ -72,6 +74,8 @@ namespace ChangPai.Game
 
         protected override void Start()
         {
+            // 启动即发起隐私授权：已授权时预取昵称/头像，未授权时在登录按钮上准备头像昵称授权。
+            if (WxUserAuth.IsMiniGameRuntime) StartCoroutine(PrepareWechatRoutine());
         }
 
         protected override void Update()
@@ -88,6 +92,23 @@ namespace ChangPai.Game
             LoginManager.LoginSucceeded -= OnLoginSucceeded;
             LoginManager.LoginFailed -= OnLoginFailed;
             LoginManager.Dispose();
+        }
+
+        /// <summary>启动后自动发起微信隐私授权，并在登录按钮位置准备头像昵称授权。</summary>
+        private IEnumerator PrepareWechatRoutine()
+        {
+            // 等一帧确保按钮布局完成，透明授权按钮才能准确覆盖登录按钮。
+            yield return null;
+
+            _profile = null;
+            _profilePrepared = false;
+            WxUserAuth.Prepare(GetWechatButtonRect(),
+                profile =>
+                {
+                    _profile = profile;
+                    _profilePrepared = true;
+                },
+                OnWechatClicked);
         }
 
         private void OnWechatClicked()
@@ -129,18 +150,15 @@ namespace ChangPai.Game
                 yield break;
             }
 
-            // 微信授权的昵称/头像；未授权或失败时为空，不影响登录。
-            WxUserProfile profile = null;
+            // 昵称/头像由启动时的授权流程准备：已授权则已预取；未授权则点击登录按钮时由微信授权返回。
             if (WxUserAuth.IsMiniGameRuntime)
             {
-                SetStatus("正在获取微信授权...");
-                bool profileDone = false;
-                WxUserAuth.GetUserProfile(GetWechatButtonRect(), result =>
+                float waited = 0f;
+                while (!_profilePrepared && waited < 5f)
                 {
-                    profile = result;
-                    profileDone = true;
-                }, () => SetStatus("请再次点击「微信登录」完成授权"));
-                while (!profileDone) yield return null;
+                    waited += Time.unscaledDeltaTime;
+                    yield return null;
+                }
             }
 
             string code = string.Empty;
@@ -169,8 +187,8 @@ namespace ChangPai.Game
             }
 
             SetStatus("登录中...");
-            LoginReq.LoginWithWechat(code, profile != null ? profile.Nickname : string.Empty,
-                profile != null ? profile.AvatarUrl : string.Empty);
+            LoginReq.LoginWithWechat(code, _profile != null ? _profile.Nickname : string.Empty,
+                _profile != null ? _profile.AvatarUrl : string.Empty);
         }
 
         private void OnLoginSucceeded(LoginResp resp)

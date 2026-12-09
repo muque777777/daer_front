@@ -10,7 +10,7 @@ namespace ChangPai.EditorTools
     public static class CjkFontApplier
     {
         private const string FontPath = "Assets/Resources/Fonts/SimHei.ttf";
-        private static readonly string[] SearchRoots = { "Assets/Prefabs", "Assets/Resources/UI" };
+        private static readonly string[] SearchRoots = { "Assets/Prefabs" };
 
         [MenuItem("长牌/工具/应用中文字体到全部 UI", false, 50)]
         public static void ApplyAll()

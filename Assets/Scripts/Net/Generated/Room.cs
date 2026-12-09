@@ -47,56 +47,89 @@ namespace Daer.Api {
             "ChNEaXNzb2x2ZVJvb21SZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkiOgoURGlz",
             "c29sdmVSb29tUmVzcG9uc2USEQoJZGlzc29sdmVkGAEgASgIEg8KB3Jvb21f",
             "aWQYAiABKAkiHQoMUmVhZHlSZXF1ZXN0Eg0KBXJlYWR5GAEgASgIIhgKFkxv",
-            "Y2F0aW9uQ29uZmlybVJlcXVlc3QiOAoQTG9jYXRpb25Db25mbGljdBIRCgl1",
-            "c2VyX2lkX2EYASABKAkSEQoJdXNlcl9pZF9iGAIgASgJIjsKDlBsYXllckxv",
-            "Y2F0aW9uEg8KB3VzZXJfaWQYASABKAkSCwoDbGF0GAIgASgBEgsKA2xuZxgD",
-            "IAEoASJVChVMb2NhdGlvbkNvbmZsaWN0RXZlbnQSEQoJbmlja25hbWVzGAEg",
-            "AygJEikKB3BsYXllcnMYAiADKAsyGC5kYWVyLmFwaS5QbGF5ZXJMb2NhdGlv",
-            "biK6AQoMUm9vbVNuYXBzaG90EiEKBHJvb20YASABKAsyEy5kYWVyLmFwaS5S",
-            "b29tU3RhdGUSIQoEZ2FtZRgCIAEoCzITLmRhZXIuYXBpLkdhbWVTdGF0ZRIk",
-            "CgZyZXN1bHQYAyABKAsyFC5kYWVyLmFwaS5HYW1lUmVzdWx0EhAKCGhhc19n",
-            "YW1lGAQgASgIEhIKCmhhc19yZXN1bHQYBSABKAgSGAoQcHJvdG9jb2xfdmVy",
-            "c2lvbhgGIAEoBSJ6CgpSb29tUGxheWVyEg8KB3VzZXJfaWQYASABKAkSEAoI",
-            "dXNlcm5hbWUYAiABKAkSEAoIbmlja25hbWUYAyABKAkSDQoFcmVhZHkYBCAB",
-            "KAgSDAoEc2VhdBgFIAEoBRIaChJsb2NhdGlvbl9jb25maXJtZWQYBiABKAgi",
-            "5QMKCVJvb21TdGF0ZRIPCgdyb29tX2lkGAEgASgJEhAKCG93bmVyX2lkGAIg",
-            "ASgJEhEKCWdhbWVfbW9kZRgDIAEoCRITCgttYXhfcGxheWVycxgEIAEoBRIS",
-            "CgpiYXNlX3Njb3JlGAUgASgFEg4KBnJvdW5kcxgGIAEoBRIOCgZzdGF0dXMY",
-            "ByABKAkSJQoHcGxheWVycxgIIAMoCzIULmRhZXIuYXBpLlJvb21QbGF5ZXIS",
-            "JwoFcnVsZXMYCSABKAsyGC5kYWVyLmFwaS5HYW1lUnVsZUNvbmZpZxIVCg1j",
-            "dXJyZW50X3JvdW5kGAogASgFEhQKDHRvdGFsX2RlbHRhcxgLIAMoBRIaChJh",
-            "Y3Rpb25fZGVhZGxpbmVfYXQYDCABKAMSFgoOY29tcGV0aXRpb25faWQYDSAB",
-            "KAkSNgoSbG9jYXRpb25fY29uZmxpY3RzGA4gAygLMhouZGFlci5hcGkuTG9j",
-            "YXRpb25Db25mbGljdBIgChhsb2NhdGlvbl9jb25maXJtX3BlbmRpbmcYDyAB",
-            "KAUSNAoSY29uZmxpY3RfbG9jYXRpb25zGBAgAygLMhguZGFlci5hcGkuUGxh",
-            "eWVyTG9jYXRpb24SGAoQcHJvdG9jb2xfdmVyc2lvbhgRIAEoBSKVAgoOR2Ft",
+            "Y2F0aW9uQ29uZmlybVJlcXVlc3QiIwoQTGVhdmVSb29tUmVxdWVzdBIPCgdy",
+            "b29tX2lkGAEgASgJIkEKDVJlc3luY1JlcXVlc3QSDwoHcm9vbV9pZBgBIAEo",
+            "CRINCgVlcG9jaBgCIAEoDRIQCghsYXN0X3NlcRgDIAEoDSI1ChNWb3RlRGlz",
+            "c29sdmVSZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkSDQoFYWdyZWUYAiABKAgi",
+            "rAMKB1Jvb21DbWQSFQoNY2xpZW50X21zZ19pZBgBIAEoCRItCgZjcmVhdGUY",
+            "AiABKAsyGy5kYWVyLmFwaS5DcmVhdGVSb29tUmVxdWVzdEgAEikKBGpvaW4Y",
+            "AyABKAsyGS5kYWVyLmFwaS5Kb2luUm9vbVJlcXVlc3RIABIrCgVsZWF2ZRgE",
+            "IAEoCzIaLmRhZXIuYXBpLkxlYXZlUm9vbVJlcXVlc3RIABInCgVyZWFkeRgF",
+            "IAEoCzIWLmRhZXIuYXBpLlJlYWR5UmVxdWVzdEgAEjEKCGRpc3NvbHZlGAYg",
+            "ASgLMh0uZGFlci5hcGkuRGlzc29sdmVSb29tUmVxdWVzdEgAEjwKEGxvY2F0",
+            "aW9uX2NvbmZpcm0YByABKAsyIC5kYWVyLmFwaS5Mb2NhdGlvbkNvbmZpcm1S",
+            "ZXF1ZXN0SAASKQoGcmVzeW5jGAggASgLMhcuZGFlci5hcGkuUmVzeW5jUmVx",
+            "dWVzdEgAEjYKDXZvdGVfZGlzc29sdmUYCSABKAsyHS5kYWVyLmFwaS5Wb3Rl",
+            "RGlzc29sdmVSZXF1ZXN0SABCBgoEYm9keSI4ChBMb2NhdGlvbkNvbmZsaWN0",
+            "EhEKCXVzZXJfaWRfYRgBIAEoCRIRCgl1c2VyX2lkX2IYAiABKAkiOwoOUGxh",
+            "eWVyTG9jYXRpb24SDwoHdXNlcl9pZBgBIAEoCRILCgNsYXQYAiABKAESCwoD",
+            "bG5nGAMgASgBIlUKFUxvY2F0aW9uQ29uZmxpY3RFdmVudBIRCgluaWNrbmFt",
+            "ZXMYASADKAkSKQoHcGxheWVycxgCIAMoCzIYLmRhZXIuYXBpLlBsYXllckxv",
+            "Y2F0aW9uIroBCgxSb29tU25hcHNob3QSIQoEcm9vbRgBIAEoCzITLmRhZXIu",
+            "YXBpLlJvb21TdGF0ZRIhCgRnYW1lGAIgASgLMhMuZGFlci5hcGkuR2FtZVN0",
+            "YXRlEiQKBnJlc3VsdBgDIAEoCzIULmRhZXIuYXBpLkdhbWVSZXN1bHQSEAoI",
+            "aGFzX2dhbWUYBCABKAgSEgoKaGFzX3Jlc3VsdBgFIAEoCBIYChBwcm90b2Nv",
+            "bF92ZXJzaW9uGAYgASgFIsoBCgpSb29tUGxheWVyEg8KB3VzZXJfaWQYASAB",
+            "KAkSEAoIdXNlcm5hbWUYAiABKAkSEAoIbmlja25hbWUYAyABKAkSDQoFcmVh",
+            "ZHkYBCABKAgSEQoEc2VhdBgFIAEoBUgAiAEBEhoKEmxvY2F0aW9uX2NvbmZp",
+            "cm1lZBgGIAEoCBIPCgd0cnVzdGVlGAcgASgIEhsKE29mZmxpbmVfZGVhZGxp",
+            "bmVfbXMYCCABKAMSEgoKYXZhdGFyX3VybBgJIAEoCUIHCgVfc2VhdCJSCgxE",
+            "aXNzb2x2ZVZvdGUSFgoOaW5pdGlhdG9yX3NlYXQYASABKAUSEwoLYWdyZWVf",
+            "c2VhdHMYAiADKAUSFQoNcGVuZGluZ19zZWF0cxgDIAMoBSLhBAoJUm9vbVN0",
+            "YXRlEg8KB3Jvb21faWQYASABKAkSEAoIb3duZXJfaWQYAiABKAkSEQoJZ2Ft",
+            "ZV9tb2RlGAMgASgJEhMKC21heF9wbGF5ZXJzGAQgASgFEhIKCmJhc2Vfc2Nv",
+            "cmUYBSABKAUSDgoGcm91bmRzGAYgASgFEg4KBnN0YXR1cxgHIAEoCRIlCgdw",
+            "bGF5ZXJzGAggAygLMhQuZGFlci5hcGkuUm9vbVBsYXllchInCgVydWxlcxgJ",
+            "IAEoCzIYLmRhZXIuYXBpLkdhbWVSdWxlQ29uZmlnEhUKDWN1cnJlbnRfcm91",
+            "bmQYCiABKAUSFAoMdG90YWxfZGVsdGFzGAsgAygFEhoKEmFjdGlvbl9kZWFk",
+            "bGluZV9hdBgMIAEoAxIWCg5jb21wZXRpdGlvbl9pZBgNIAEoCRI2ChJsb2Nh",
+            "dGlvbl9jb25mbGljdHMYDiADKAsyGi5kYWVyLmFwaS5Mb2NhdGlvbkNvbmZs",
+            "aWN0EiAKGGxvY2F0aW9uX2NvbmZpcm1fcGVuZGluZxgPIAEoBRI0ChJjb25m",
+            "bGljdF9sb2NhdGlvbnMYECADKAsyGC5kYWVyLmFwaS5QbGF5ZXJMb2NhdGlv",
+            "bhIYChBwcm90b2NvbF92ZXJzaW9uGBEgASgFEi0KDWRpc3NvbHZlX3ZvdGUY",
+            "EiABKAsyFi5kYWVyLmFwaS5EaXNzb2x2ZVZvdGUSHgoWdm90ZV9jb29sZG93",
+            "bl91bnRpbF9tcxgTIAEoAxIrCglsb2NhdGlvbnMYFCADKAsyGC5kYWVyLmFw",
+            "aS5QbGF5ZXJMb2NhdGlvbiJNCgtQbGF5ZXJTY29yZRIMCgRzZWF0GAEgASgF",
+            "Eg8KB3VzZXJfaWQYAiABKAkSEAoIbmlja25hbWUYAyABKAkSDQoFZGVsdGEY",
+            "BCABKAUieAoOU2Vzc2lvblN1bW1hcnkSGAoQY29tcGxldGVkX3JvdW5kcxgB",
+            "IAEoBRIUCgx0b3RhbF9yb3VuZHMYAiABKAUSJQoGc2NvcmVzGAMgAygLMhUu",
+            "ZGFlci5hcGkuUGxheWVyU2NvcmUSDwoHYWJvcnRlZBgEIAEoCCKVAgoOR2Ft",
             "ZVN0YXJ0RXZlbnQSDwoHcm9vbV9pZBgBIAEoCRIRCglnYW1lX21vZGUYAiAB",
             "KAkSEgoKYmFzZV9zY29yZRgDIAEoBRIOCgZyb3VuZHMYBCABKAUSJQoHcGxh",
             "eWVycxgFIAMoCzIULmRhZXIuYXBpLlJvb21QbGF5ZXISEgoKc3RhcnRlZF9h",
             "dBgGIAEoAxInCgVydWxlcxgHIAEoCzIYLmRhZXIuYXBpLkdhbWVSdWxlQ29u",
             "ZmlnEhUKDWN1cnJlbnRfcm91bmQYCCABKAUSFAoMdG90YWxfZGVsdGFzGAkg",
             "AygFEhAKCHJvdW5kX2lkGAogASgJEhgKEHByb3RvY29sX3ZlcnNpb24YCyAB",
-            "KAUqTQoIQmFzZU1vZGUSGQoVQkFTRV9NT0RFX1VOU1BFQ0lGSUVEEAASEQoN",
-            "QkFTRV9NT0RFX0FERBABEhMKD0JBU0VfTU9ERV9QTEFJThACKnQKC1FpYUx1",
-            "YW5Nb2RlEhgKFFFJQV9MVUFOX1VOU1BFQ0lGSUVEEAASFAoQUUlBX0xVQU5f",
-            "REVGQVVMVBABEhAKDFFJQV9MVUFOXzVfNhACEhAKDFFJQV9MVUFOXzhfOBAD",
-            "EhEKDVFJQV9MVUFOXzhfMTAQBCq2AgoLU3BlY2lhbFBsYXkSHAoYU1BFQ0lB",
-            "TF9QTEFZX1VOU1BFQ0lGSUVEEAASHwobU1BFQ0lBTF9USFJFRV9MT05HX0ZP",
-            "VVJfS0FOEAMSDwoLU1BFQ0lBTF9HVUkQBBIaChZTUEVDSUFMX1RIUkVFX1pI",
-            "QU9fV0lOEAUSEgoOU1BFQ0lBTF9DSVJDTEUQBhITCg9TUEVDSUFMX0FJUl9G",
-            "TFkQBxIZChVTUEVDSUFMX0JMQUNLX09QRU5JTkcQCBITCg9TUEVDSUFMX0tV",
-            "Tl9HVUkQCRIWChJTUEVDSUFMX1JFRF9CT1RUT00QChIbChdTUEVDSUFMX0hB",
-            "TExfQk9UVE9NX0dVSRALEhMKD1NQRUNJQUxfUVJfQ09ERRAMEhgKFFNQRUNJ",
-            "QUxfQkxPT0RfQkFUVExFEA0qVgoKUm9vbU9wQ29kZRIXChNST09NX09QX1VO",
-            "U1BFQ0lGSUVEEAASEQoNUk9PTV9PUF9SRUFEWRABEhwKGFJPT01fT1BfTE9D",
-            "QVRJT05fQ09ORklSTRACKpcBCg1Sb29tRXZlbnRDb2RlEhoKFlJPT01fRVZF",
-            "TlRfVU5TUEVDSUZJRUQQABIUChBST09NX0VWRU5UX1NUQVRFEGQSGQoVUk9P",
-            "TV9FVkVOVF9HQU1FX1NUQVJUEGUSIAocUk9PTV9FVkVOVF9MT0NBVElPTl9D",
-            "T05GTElDVBBmEhcKE1JPT01fRVZFTlRfU05BUFNIT1QQZ0IqWihnaXRodWIu",
-            "Y29tL211cXVlNzc3Nzc3L2RhZXJfY29kZS9hcGk7YXBpYgZwcm90bzM="));
+            "KAUiaAoSRGlzc29sdmVWb3RlUmVzdWx0Eg4KBnBhc3NlZBgBIAEoCBIWCg5p",
+            "bml0aWF0b3Jfc2VhdBgCIAEoBRIVCg1yZWplY3Rvcl9zZWF0GAMgASgFEhMK",
+            "C2FncmVlX3NlYXRzGAQgAygFIp8DCglSb29tRXZlbnQSIwoEcm9vbRgBIAEo",
+            "CzITLmRhZXIuYXBpLlJvb21TdGF0ZUgAEikKBXN0YXJ0GAIgASgLMhguZGFl",
+            "ci5hcGkuR2FtZVN0YXJ0RXZlbnRIABIkCgVzdGF0ZRgDIAEoCzITLmRhZXIu",
+            "YXBpLkdhbWVTdGF0ZUgAEiYKBnJlc3VsdBgEIAEoCzIULmRhZXIuYXBpLkdh",
+            "bWVSZXN1bHRIABIlCgV2b2ljZRgFIAEoCzIULmRhZXIuYXBpLlZvaWNlRXZl",
+            "bnRIABI8ChFsb2NhdGlvbl9jb25mbGljdBgGIAEoCzIfLmRhZXIuYXBpLkxv",
+            "Y2F0aW9uQ29uZmxpY3RFdmVudEgAEioKCHNuYXBzaG90GAcgASgLMhYuZGFl",
+            "ci5hcGkuUm9vbVNuYXBzaG90SAASJgoGY2xvc2VkGAggASgLMhQuZGFlci5h",
+            "cGkuUm9vbUNsb3NlZEgAEjMKC3ZvdGVfcmVzdWx0GAkgASgLMhwuZGFlci5h",
+            "cGkuRGlzc29sdmVWb3RlUmVzdWx0SABCBgoEYm9keSJYCgpSb29tQ2xvc2Vk",
+            "Eg8KB3Jvb21faWQYASABKAkSDgoGcmVhc29uGAIgASgJEikKB3N1bW1hcnkY",
+            "AyABKAsyGC5kYWVyLmFwaS5TZXNzaW9uU3VtbWFyeSpNCghCYXNlTW9kZRIZ",
+            "ChVCQVNFX01PREVfVU5TUEVDSUZJRUQQABIRCg1CQVNFX01PREVfQUREEAES",
+            "EwoPQkFTRV9NT0RFX1BMQUlOEAIqdAoLUWlhTHVhbk1vZGUSGAoUUUlBX0xV",
+            "QU5fVU5TUEVDSUZJRUQQABIUChBRSUFfTFVBTl9ERUZBVUxUEAESEAoMUUlB",
+            "X0xVQU5fNV82EAISEAoMUUlBX0xVQU5fOF84EAMSEQoNUUlBX0xVQU5fOF8x",
+            "MBAEKrYCCgtTcGVjaWFsUGxheRIcChhTUEVDSUFMX1BMQVlfVU5TUEVDSUZJ",
+            "RUQQABIfChtTUEVDSUFMX1RIUkVFX0xPTkdfRk9VUl9LQU4QAxIPCgtTUEVD",
+            "SUFMX0dVSRAEEhoKFlNQRUNJQUxfVEhSRUVfWkhBT19XSU4QBRISCg5TUEVD",
+            "SUFMX0NJUkNMRRAGEhMKD1NQRUNJQUxfQUlSX0ZMWRAHEhkKFVNQRUNJQUxf",
+            "QkxBQ0tfT1BFTklORxAIEhMKD1NQRUNJQUxfS1VOX0dVSRAJEhYKElNQRUNJ",
+            "QUxfUkVEX0JPVFRPTRAKEhsKF1NQRUNJQUxfSEFMTF9CT1RUT01fR1VJEAsS",
+            "EwoPU1BFQ0lBTF9RUl9DT0RFEAwSGAoUU1BFQ0lBTF9CTE9PRF9CQVRUTEUQ",
+            "DUIqWihnaXRodWIuY29tL211cXVlNzc3Nzc3L2RhZXJfY29kZS9hcGk7YXBp",
+            "YgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Daer.Api.GameReflection.Descriptor, },
-          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Daer.Api.BaseMode), typeof(global::Daer.Api.QiaLuanMode), typeof(global::Daer.Api.SpecialPlay), typeof(global::Daer.Api.RoomOpCode), typeof(global::Daer.Api.RoomEventCode), }, null, new pbr::GeneratedClrTypeInfo[] {
+          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Daer.Api.BaseMode), typeof(global::Daer.Api.QiaLuanMode), typeof(global::Daer.Api.SpecialPlay), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameRuleConfig), global::Daer.Api.GameRuleConfig.Parser, new[]{ "BaseMode", "BaseScore", "ScoreCap", "QiaLuanMode", "SelfDrawDouble", "DiscardPayAll", "SpecialPlays", "MaxPlayers" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRoomRequest), global::Daer.Api.CreateRoomRequest.Parser, new[]{ "GameMode", "Rounds", "Rules", "CompetitionId", "Lat", "Lng" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.CreateRoomResponse), global::Daer.Api.CreateRoomResponse.Parser, new[]{ "RoomId", "MatchId", "GameMode", "MaxPlayers", "Status", "Rules", "CompetitionId" }, null, null, null, null),
@@ -106,13 +139,23 @@ namespace Daer.Api {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DissolveRoomResponse), global::Daer.Api.DissolveRoomResponse.Parser, new[]{ "Dissolved", "RoomId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ReadyRequest), global::Daer.Api.ReadyRequest.Parser, new[]{ "Ready" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.LocationConfirmRequest), global::Daer.Api.LocationConfirmRequest.Parser, null, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.LeaveRoomRequest), global::Daer.Api.LeaveRoomRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ResyncRequest), global::Daer.Api.ResyncRequest.Parser, new[]{ "RoomId", "Epoch", "LastSeq" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.VoteDissolveRequest), global::Daer.Api.VoteDissolveRequest.Parser, new[]{ "RoomId", "Agree" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomCmd), global::Daer.Api.RoomCmd.Parser, new[]{ "ClientMsgId", "Create", "Join", "Leave", "Ready", "Dissolve", "LocationConfirm", "Resync", "VoteDissolve" }, new[]{ "Body" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.LocationConflict), global::Daer.Api.LocationConflict.Parser, new[]{ "UserIdA", "UserIdB" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.PlayerLocation), global::Daer.Api.PlayerLocation.Parser, new[]{ "UserId", "Lat", "Lng" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.LocationConflictEvent), global::Daer.Api.LocationConflictEvent.Parser, new[]{ "Nicknames", "Players" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomSnapshot), global::Daer.Api.RoomSnapshot.Parser, new[]{ "Room", "Game", "Result", "HasGame", "HasResult", "ProtocolVersion" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomPlayer), global::Daer.Api.RoomPlayer.Parser, new[]{ "UserId", "Username", "Nickname", "Ready", "Seat", "LocationConfirmed" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomState), global::Daer.Api.RoomState.Parser, new[]{ "RoomId", "OwnerId", "GameMode", "MaxPlayers", "BaseScore", "Rounds", "Status", "Players", "Rules", "CurrentRound", "TotalDeltas", "ActionDeadlineAt", "CompetitionId", "LocationConflicts", "LocationConfirmPending", "ConflictLocations", "ProtocolVersion" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameStartEvent), global::Daer.Api.GameStartEvent.Parser, new[]{ "RoomId", "GameMode", "BaseScore", "Rounds", "Players", "StartedAt", "Rules", "CurrentRound", "TotalDeltas", "RoundId", "ProtocolVersion" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomPlayer), global::Daer.Api.RoomPlayer.Parser, new[]{ "UserId", "Username", "Nickname", "Ready", "Seat", "LocationConfirmed", "Trustee", "OfflineDeadlineMs", "AvatarUrl" }, new[]{ "Seat" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DissolveVote), global::Daer.Api.DissolveVote.Parser, new[]{ "InitiatorSeat", "AgreeSeats", "PendingSeats" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomState), global::Daer.Api.RoomState.Parser, new[]{ "RoomId", "OwnerId", "GameMode", "MaxPlayers", "BaseScore", "Rounds", "Status", "Players", "Rules", "CurrentRound", "TotalDeltas", "ActionDeadlineAt", "CompetitionId", "LocationConflicts", "LocationConfirmPending", "ConflictLocations", "ProtocolVersion", "DissolveVote", "VoteCooldownUntilMs", "Locations" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.PlayerScore), global::Daer.Api.PlayerScore.Parser, new[]{ "Seat", "UserId", "Nickname", "Delta" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.SessionSummary), global::Daer.Api.SessionSummary.Parser, new[]{ "CompletedRounds", "TotalRounds", "Scores", "Aborted" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameStartEvent), global::Daer.Api.GameStartEvent.Parser, new[]{ "RoomId", "GameMode", "BaseScore", "Rounds", "Players", "StartedAt", "Rules", "CurrentRound", "TotalDeltas", "RoundId", "ProtocolVersion" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DissolveVoteResult), global::Daer.Api.DissolveVoteResult.Parser, new[]{ "Passed", "InitiatorSeat", "RejectorSeat", "AgreeSeats" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomEvent), global::Daer.Api.RoomEvent.Parser, new[]{ "Room", "Start", "State", "Result", "Voice", "LocationConflict", "Snapshot", "Closed", "VoteResult" }, new[]{ "Body" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomClosed), global::Daer.Api.RoomClosed.Parser, new[]{ "RoomId", "Reason", "Summary" }, null, null, null, null)
           }));
     }
     #endregion
@@ -214,46 +257,6 @@ namespace Daer.Api {
     /// 血战：可多家胡牌，已胡玩家退出本局。
     /// </summary>
     [pbr::OriginalName("SPECIAL_BLOOD_BATTLE")] SpecialBloodBattle = 13,
-  }
-
-  /// <summary>
-  /// RoomOpCode 客户端 -> 服务端 WebSocket 消息类型。
-  /// 发送方式：socket.sendMatchState(match_id, op_code, base64(protobuf))。
-  /// </summary>
-  public enum RoomOpCode {
-    [pbr::OriginalName("ROOM_OP_UNSPECIFIED")] RoomOpUnspecified = 0,
-    /// <summary>
-    /// payload 为 ReadyRequest。
-    /// </summary>
-    [pbr::OriginalName("ROOM_OP_READY")] RoomOpReady = 1,
-    /// <summary>
-    /// payload 为 LocationConfirmRequest；确认与位置相近玩家继续本局。
-    /// </summary>
-    [pbr::OriginalName("ROOM_OP_LOCATION_CONFIRM")] RoomOpLocationConfirm = 2,
-  }
-
-  /// <summary>
-  /// RoomEventCode 服务端 -> 客户端 WebSocket 消息类型。
-  /// 客户端收到 match_data 后按 op_code 分派，data 为 Base64 protobuf。
-  /// </summary>
-  public enum RoomEventCode {
-    [pbr::OriginalName("ROOM_EVENT_UNSPECIFIED")] RoomEventUnspecified = 0,
-    /// <summary>
-    /// payload 为 RoomState：房间全量状态。
-    /// </summary>
-    [pbr::OriginalName("ROOM_EVENT_STATE")] RoomEventState = 100,
-    /// <summary>
-    /// payload 为 GameStartEvent：新一局开始。
-    /// </summary>
-    [pbr::OriginalName("ROOM_EVENT_GAME_START")] RoomEventGameStart = 101,
-    /// <summary>
-    /// payload 为 LocationConflictEvent：全房提示位置相近（仅昵称）。
-    /// </summary>
-    [pbr::OriginalName("ROOM_EVENT_LOCATION_CONFLICT")] RoomEventLocationConflict = 102,
-    /// <summary>
-    /// payload 为 RoomSnapshot：进房/重连时一次性恢复房间与牌局。
-    /// </summary>
-    [pbr::OriginalName("ROOM_EVENT_SNAPSHOT")] RoomEventSnapshot = 103,
   }
 
   #endregion
@@ -1225,7 +1228,7 @@ namespace Daer.Api {
     public const int MatchIdFieldNumber = 2;
     private string matchId_ = "";
     /// <summary>
-    /// Nakama match ID；所有玩家用它 joinMatch 进入 WebSocket 对局。
+    /// 已废弃：恒为空，保留字段编号兼容旧客户端；请改用 room_id。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -1963,7 +1966,7 @@ namespace Daer.Api {
     public const int MatchIdFieldNumber = 2;
     private string matchId_ = "";
     /// <summary>
-    /// 用于 WebSocket joinMatch 的 match ID。
+    /// 已废弃：恒为空，保留字段编号兼容旧客户端；请改用 room_id。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -2999,7 +3002,6 @@ namespace Daer.Api {
 
   /// <summary>
   /// LocationConfirmRequest 确认“位置相近”提示后继续本局。
-  /// 发送 op_code=ROOM_OP_LOCATION_CONFIRM，payload 可为空消息。
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class LocationConfirmRequest : pb::IMessage<LocationConfirmRequest>
@@ -3163,6 +3165,1394 @@ namespace Daer.Api {
   }
 
   /// <summary>
+  /// LeaveRoomRequest 主动离开房间；未开局可自由离开，房主离开等同解散。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class LeaveRoomRequest : pb::IMessage<LeaveRoomRequest>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<LeaveRoomRequest> _parser = new pb::MessageParser<LeaveRoomRequest>(() => new LeaveRoomRequest());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<LeaveRoomRequest> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[9]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public LeaveRoomRequest() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public LeaveRoomRequest(LeaveRoomRequest other) : this() {
+      roomId_ = other.roomId_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public LeaveRoomRequest Clone() {
+      return new LeaveRoomRequest(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    /// <summary>
+    /// 必填。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as LeaveRoomRequest);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(LeaveRoomRequest other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(LeaveRoomRequest other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// ResyncRequest 请求补发或全量快照。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ResyncRequest : pb::IMessage<ResyncRequest>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ResyncRequest> _parser = new pb::MessageParser<ResyncRequest>(() => new ResyncRequest());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ResyncRequest> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[10]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ResyncRequest() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ResyncRequest(ResyncRequest other) : this() {
+      roomId_ = other.roomId_;
+      epoch_ = other.epoch_;
+      lastSeq_ = other.lastSeq_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ResyncRequest Clone() {
+      return new ResyncRequest(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    /// <summary>
+    /// 必填。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "epoch" field.</summary>
+    public const int EpochFieldNumber = 2;
+    private uint epoch_;
+    /// <summary>
+    /// 客户端当前的房间世代。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Epoch {
+      get { return epoch_; }
+      set {
+        epoch_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "last_seq" field.</summary>
+    public const int LastSeqFieldNumber = 3;
+    private uint lastSeq_;
+    /// <summary>
+    /// 客户端最后收到的 seq；服务端优先补发 (last_seq, now] 的增量。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint LastSeq {
+      get { return lastSeq_; }
+      set {
+        lastSeq_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ResyncRequest);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ResyncRequest other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (Epoch != other.Epoch) return false;
+      if (LastSeq != other.LastSeq) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (Epoch != 0) hash ^= Epoch.GetHashCode();
+      if (LastSeq != 0) hash ^= LastSeq.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Epoch != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(Epoch);
+      }
+      if (LastSeq != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(LastSeq);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Epoch != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(Epoch);
+      }
+      if (LastSeq != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(LastSeq);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (Epoch != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Epoch);
+      }
+      if (LastSeq != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(LastSeq);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ResyncRequest other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      if (other.Epoch != 0) {
+        Epoch = other.Epoch;
+      }
+      if (other.LastSeq != 0) {
+        LastSeq = other.LastSeq;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 16: {
+            Epoch = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            LastSeq = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 16: {
+            Epoch = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            LastSeq = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// VoteDissolveRequest 牌局进行中（行牌或局间）发起或参与解散投票。
+  /// agree=true 表示发起/同意；agree=false 表示拒绝，拒绝会立即结束本轮投票。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class VoteDissolveRequest : pb::IMessage<VoteDissolveRequest>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<VoteDissolveRequest> _parser = new pb::MessageParser<VoteDissolveRequest>(() => new VoteDissolveRequest());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<VoteDissolveRequest> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[11]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public VoteDissolveRequest() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public VoteDissolveRequest(VoteDissolveRequest other) : this() {
+      roomId_ = other.roomId_;
+      agree_ = other.agree_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public VoteDissolveRequest Clone() {
+      return new VoteDissolveRequest(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    /// <summary>
+    /// 必填，当前房间号。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "agree" field.</summary>
+    public const int AgreeFieldNumber = 2;
+    private bool agree_;
+    /// <summary>
+    /// true=发起或同意；false=拒绝。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Agree {
+      get { return agree_; }
+      set {
+        agree_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as VoteDissolveRequest);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(VoteDissolveRequest other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (Agree != other.Agree) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (Agree != false) hash ^= Agree.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Agree != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(Agree);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Agree != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(Agree);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (Agree != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(VoteDissolveRequest other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      if (other.Agree != false) {
+        Agree = other.Agree;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 16: {
+            Agree = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 16: {
+            Agree = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// RoomCmd 是客户端上行（kind=2）的房间指令。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class RoomCmd : pb::IMessage<RoomCmd>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<RoomCmd> _parser = new pb::MessageParser<RoomCmd>(() => new RoomCmd());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<RoomCmd> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[12]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomCmd() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomCmd(RoomCmd other) : this() {
+      clientMsgId_ = other.clientMsgId_;
+      switch (other.BodyCase) {
+        case BodyOneofCase.Create:
+          Create = other.Create.Clone();
+          break;
+        case BodyOneofCase.Join:
+          Join = other.Join.Clone();
+          break;
+        case BodyOneofCase.Leave:
+          Leave = other.Leave.Clone();
+          break;
+        case BodyOneofCase.Ready:
+          Ready = other.Ready.Clone();
+          break;
+        case BodyOneofCase.Dissolve:
+          Dissolve = other.Dissolve.Clone();
+          break;
+        case BodyOneofCase.LocationConfirm:
+          LocationConfirm = other.LocationConfirm.Clone();
+          break;
+        case BodyOneofCase.Resync:
+          Resync = other.Resync.Clone();
+          break;
+        case BodyOneofCase.VoteDissolve:
+          VoteDissolve = other.VoteDissolve.Clone();
+          break;
+      }
+
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomCmd Clone() {
+      return new RoomCmd(this);
+    }
+
+    /// <summary>Field number for the "client_msg_id" field.</summary>
+    public const int ClientMsgIdFieldNumber = 1;
+    private string clientMsgId_ = "";
+    /// <summary>
+    /// 幂等键，建议 UUID；同一房间内 10 分钟内去重，重复请求返回 DUPLICATE_REQUEST。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ClientMsgId {
+      get { return clientMsgId_; }
+      set {
+        clientMsgId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "create" field.</summary>
+    public const int CreateFieldNumber = 2;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.CreateRoomRequest Create {
+      get { return bodyCase_ == BodyOneofCase.Create ? (global::Daer.Api.CreateRoomRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Create;
+      }
+    }
+
+    /// <summary>Field number for the "join" field.</summary>
+    public const int JoinFieldNumber = 3;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.JoinRoomRequest Join {
+      get { return bodyCase_ == BodyOneofCase.Join ? (global::Daer.Api.JoinRoomRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Join;
+      }
+    }
+
+    /// <summary>Field number for the "leave" field.</summary>
+    public const int LeaveFieldNumber = 4;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.LeaveRoomRequest Leave {
+      get { return bodyCase_ == BodyOneofCase.Leave ? (global::Daer.Api.LeaveRoomRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Leave;
+      }
+    }
+
+    /// <summary>Field number for the "ready" field.</summary>
+    public const int ReadyFieldNumber = 5;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.ReadyRequest Ready {
+      get { return bodyCase_ == BodyOneofCase.Ready ? (global::Daer.Api.ReadyRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Ready;
+      }
+    }
+
+    /// <summary>Field number for the "dissolve" field.</summary>
+    public const int DissolveFieldNumber = 6;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.DissolveRoomRequest Dissolve {
+      get { return bodyCase_ == BodyOneofCase.Dissolve ? (global::Daer.Api.DissolveRoomRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Dissolve;
+      }
+    }
+
+    /// <summary>Field number for the "location_confirm" field.</summary>
+    public const int LocationConfirmFieldNumber = 7;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.LocationConfirmRequest LocationConfirm {
+      get { return bodyCase_ == BodyOneofCase.LocationConfirm ? (global::Daer.Api.LocationConfirmRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.LocationConfirm;
+      }
+    }
+
+    /// <summary>Field number for the "resync" field.</summary>
+    public const int ResyncFieldNumber = 8;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.ResyncRequest Resync {
+      get { return bodyCase_ == BodyOneofCase.Resync ? (global::Daer.Api.ResyncRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Resync;
+      }
+    }
+
+    /// <summary>Field number for the "vote_dissolve" field.</summary>
+    public const int VoteDissolveFieldNumber = 9;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.VoteDissolveRequest VoteDissolve {
+      get { return bodyCase_ == BodyOneofCase.VoteDissolve ? (global::Daer.Api.VoteDissolveRequest) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.VoteDissolve;
+      }
+    }
+
+    private object body_;
+    /// <summary>Enum of possible cases for the "body" oneof.</summary>
+    public enum BodyOneofCase {
+      None = 0,
+      Create = 2,
+      Join = 3,
+      Leave = 4,
+      Ready = 5,
+      Dissolve = 6,
+      LocationConfirm = 7,
+      Resync = 8,
+      VoteDissolve = 9,
+    }
+    private BodyOneofCase bodyCase_ = BodyOneofCase.None;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BodyOneofCase BodyCase {
+      get { return bodyCase_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearBody() {
+      bodyCase_ = BodyOneofCase.None;
+      body_ = null;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as RoomCmd);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(RoomCmd other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (ClientMsgId != other.ClientMsgId) return false;
+      if (!object.Equals(Create, other.Create)) return false;
+      if (!object.Equals(Join, other.Join)) return false;
+      if (!object.Equals(Leave, other.Leave)) return false;
+      if (!object.Equals(Ready, other.Ready)) return false;
+      if (!object.Equals(Dissolve, other.Dissolve)) return false;
+      if (!object.Equals(LocationConfirm, other.LocationConfirm)) return false;
+      if (!object.Equals(Resync, other.Resync)) return false;
+      if (!object.Equals(VoteDissolve, other.VoteDissolve)) return false;
+      if (BodyCase != other.BodyCase) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (ClientMsgId.Length != 0) hash ^= ClientMsgId.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Create) hash ^= Create.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Join) hash ^= Join.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Leave) hash ^= Leave.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Ready) hash ^= Ready.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Dissolve) hash ^= Dissolve.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.LocationConfirm) hash ^= LocationConfirm.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Resync) hash ^= Resync.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.VoteDissolve) hash ^= VoteDissolve.GetHashCode();
+      hash ^= (int) bodyCase_;
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (ClientMsgId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ClientMsgId);
+      }
+      if (bodyCase_ == BodyOneofCase.Create) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Create);
+      }
+      if (bodyCase_ == BodyOneofCase.Join) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Join);
+      }
+      if (bodyCase_ == BodyOneofCase.Leave) {
+        output.WriteRawTag(34);
+        output.WriteMessage(Leave);
+      }
+      if (bodyCase_ == BodyOneofCase.Ready) {
+        output.WriteRawTag(42);
+        output.WriteMessage(Ready);
+      }
+      if (bodyCase_ == BodyOneofCase.Dissolve) {
+        output.WriteRawTag(50);
+        output.WriteMessage(Dissolve);
+      }
+      if (bodyCase_ == BodyOneofCase.LocationConfirm) {
+        output.WriteRawTag(58);
+        output.WriteMessage(LocationConfirm);
+      }
+      if (bodyCase_ == BodyOneofCase.Resync) {
+        output.WriteRawTag(66);
+        output.WriteMessage(Resync);
+      }
+      if (bodyCase_ == BodyOneofCase.VoteDissolve) {
+        output.WriteRawTag(74);
+        output.WriteMessage(VoteDissolve);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (ClientMsgId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ClientMsgId);
+      }
+      if (bodyCase_ == BodyOneofCase.Create) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Create);
+      }
+      if (bodyCase_ == BodyOneofCase.Join) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Join);
+      }
+      if (bodyCase_ == BodyOneofCase.Leave) {
+        output.WriteRawTag(34);
+        output.WriteMessage(Leave);
+      }
+      if (bodyCase_ == BodyOneofCase.Ready) {
+        output.WriteRawTag(42);
+        output.WriteMessage(Ready);
+      }
+      if (bodyCase_ == BodyOneofCase.Dissolve) {
+        output.WriteRawTag(50);
+        output.WriteMessage(Dissolve);
+      }
+      if (bodyCase_ == BodyOneofCase.LocationConfirm) {
+        output.WriteRawTag(58);
+        output.WriteMessage(LocationConfirm);
+      }
+      if (bodyCase_ == BodyOneofCase.Resync) {
+        output.WriteRawTag(66);
+        output.WriteMessage(Resync);
+      }
+      if (bodyCase_ == BodyOneofCase.VoteDissolve) {
+        output.WriteRawTag(74);
+        output.WriteMessage(VoteDissolve);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (ClientMsgId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ClientMsgId);
+      }
+      if (bodyCase_ == BodyOneofCase.Create) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Create);
+      }
+      if (bodyCase_ == BodyOneofCase.Join) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Join);
+      }
+      if (bodyCase_ == BodyOneofCase.Leave) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Leave);
+      }
+      if (bodyCase_ == BodyOneofCase.Ready) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Ready);
+      }
+      if (bodyCase_ == BodyOneofCase.Dissolve) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Dissolve);
+      }
+      if (bodyCase_ == BodyOneofCase.LocationConfirm) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(LocationConfirm);
+      }
+      if (bodyCase_ == BodyOneofCase.Resync) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Resync);
+      }
+      if (bodyCase_ == BodyOneofCase.VoteDissolve) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(VoteDissolve);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(RoomCmd other) {
+      if (other == null) {
+        return;
+      }
+      if (other.ClientMsgId.Length != 0) {
+        ClientMsgId = other.ClientMsgId;
+      }
+      switch (other.BodyCase) {
+        case BodyOneofCase.Create:
+          if (Create == null) {
+            Create = new global::Daer.Api.CreateRoomRequest();
+          }
+          Create.MergeFrom(other.Create);
+          break;
+        case BodyOneofCase.Join:
+          if (Join == null) {
+            Join = new global::Daer.Api.JoinRoomRequest();
+          }
+          Join.MergeFrom(other.Join);
+          break;
+        case BodyOneofCase.Leave:
+          if (Leave == null) {
+            Leave = new global::Daer.Api.LeaveRoomRequest();
+          }
+          Leave.MergeFrom(other.Leave);
+          break;
+        case BodyOneofCase.Ready:
+          if (Ready == null) {
+            Ready = new global::Daer.Api.ReadyRequest();
+          }
+          Ready.MergeFrom(other.Ready);
+          break;
+        case BodyOneofCase.Dissolve:
+          if (Dissolve == null) {
+            Dissolve = new global::Daer.Api.DissolveRoomRequest();
+          }
+          Dissolve.MergeFrom(other.Dissolve);
+          break;
+        case BodyOneofCase.LocationConfirm:
+          if (LocationConfirm == null) {
+            LocationConfirm = new global::Daer.Api.LocationConfirmRequest();
+          }
+          LocationConfirm.MergeFrom(other.LocationConfirm);
+          break;
+        case BodyOneofCase.Resync:
+          if (Resync == null) {
+            Resync = new global::Daer.Api.ResyncRequest();
+          }
+          Resync.MergeFrom(other.Resync);
+          break;
+        case BodyOneofCase.VoteDissolve:
+          if (VoteDissolve == null) {
+            VoteDissolve = new global::Daer.Api.VoteDissolveRequest();
+          }
+          VoteDissolve.MergeFrom(other.VoteDissolve);
+          break;
+      }
+
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            ClientMsgId = input.ReadString();
+            break;
+          }
+          case 18: {
+            global::Daer.Api.CreateRoomRequest subBuilder = new global::Daer.Api.CreateRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Create) {
+              subBuilder.MergeFrom(Create);
+            }
+            input.ReadMessage(subBuilder);
+            Create = subBuilder;
+            break;
+          }
+          case 26: {
+            global::Daer.Api.JoinRoomRequest subBuilder = new global::Daer.Api.JoinRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Join) {
+              subBuilder.MergeFrom(Join);
+            }
+            input.ReadMessage(subBuilder);
+            Join = subBuilder;
+            break;
+          }
+          case 34: {
+            global::Daer.Api.LeaveRoomRequest subBuilder = new global::Daer.Api.LeaveRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Leave) {
+              subBuilder.MergeFrom(Leave);
+            }
+            input.ReadMessage(subBuilder);
+            Leave = subBuilder;
+            break;
+          }
+          case 42: {
+            global::Daer.Api.ReadyRequest subBuilder = new global::Daer.Api.ReadyRequest();
+            if (bodyCase_ == BodyOneofCase.Ready) {
+              subBuilder.MergeFrom(Ready);
+            }
+            input.ReadMessage(subBuilder);
+            Ready = subBuilder;
+            break;
+          }
+          case 50: {
+            global::Daer.Api.DissolveRoomRequest subBuilder = new global::Daer.Api.DissolveRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Dissolve) {
+              subBuilder.MergeFrom(Dissolve);
+            }
+            input.ReadMessage(subBuilder);
+            Dissolve = subBuilder;
+            break;
+          }
+          case 58: {
+            global::Daer.Api.LocationConfirmRequest subBuilder = new global::Daer.Api.LocationConfirmRequest();
+            if (bodyCase_ == BodyOneofCase.LocationConfirm) {
+              subBuilder.MergeFrom(LocationConfirm);
+            }
+            input.ReadMessage(subBuilder);
+            LocationConfirm = subBuilder;
+            break;
+          }
+          case 66: {
+            global::Daer.Api.ResyncRequest subBuilder = new global::Daer.Api.ResyncRequest();
+            if (bodyCase_ == BodyOneofCase.Resync) {
+              subBuilder.MergeFrom(Resync);
+            }
+            input.ReadMessage(subBuilder);
+            Resync = subBuilder;
+            break;
+          }
+          case 74: {
+            global::Daer.Api.VoteDissolveRequest subBuilder = new global::Daer.Api.VoteDissolveRequest();
+            if (bodyCase_ == BodyOneofCase.VoteDissolve) {
+              subBuilder.MergeFrom(VoteDissolve);
+            }
+            input.ReadMessage(subBuilder);
+            VoteDissolve = subBuilder;
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            ClientMsgId = input.ReadString();
+            break;
+          }
+          case 18: {
+            global::Daer.Api.CreateRoomRequest subBuilder = new global::Daer.Api.CreateRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Create) {
+              subBuilder.MergeFrom(Create);
+            }
+            input.ReadMessage(subBuilder);
+            Create = subBuilder;
+            break;
+          }
+          case 26: {
+            global::Daer.Api.JoinRoomRequest subBuilder = new global::Daer.Api.JoinRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Join) {
+              subBuilder.MergeFrom(Join);
+            }
+            input.ReadMessage(subBuilder);
+            Join = subBuilder;
+            break;
+          }
+          case 34: {
+            global::Daer.Api.LeaveRoomRequest subBuilder = new global::Daer.Api.LeaveRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Leave) {
+              subBuilder.MergeFrom(Leave);
+            }
+            input.ReadMessage(subBuilder);
+            Leave = subBuilder;
+            break;
+          }
+          case 42: {
+            global::Daer.Api.ReadyRequest subBuilder = new global::Daer.Api.ReadyRequest();
+            if (bodyCase_ == BodyOneofCase.Ready) {
+              subBuilder.MergeFrom(Ready);
+            }
+            input.ReadMessage(subBuilder);
+            Ready = subBuilder;
+            break;
+          }
+          case 50: {
+            global::Daer.Api.DissolveRoomRequest subBuilder = new global::Daer.Api.DissolveRoomRequest();
+            if (bodyCase_ == BodyOneofCase.Dissolve) {
+              subBuilder.MergeFrom(Dissolve);
+            }
+            input.ReadMessage(subBuilder);
+            Dissolve = subBuilder;
+            break;
+          }
+          case 58: {
+            global::Daer.Api.LocationConfirmRequest subBuilder = new global::Daer.Api.LocationConfirmRequest();
+            if (bodyCase_ == BodyOneofCase.LocationConfirm) {
+              subBuilder.MergeFrom(LocationConfirm);
+            }
+            input.ReadMessage(subBuilder);
+            LocationConfirm = subBuilder;
+            break;
+          }
+          case 66: {
+            global::Daer.Api.ResyncRequest subBuilder = new global::Daer.Api.ResyncRequest();
+            if (bodyCase_ == BodyOneofCase.Resync) {
+              subBuilder.MergeFrom(Resync);
+            }
+            input.ReadMessage(subBuilder);
+            Resync = subBuilder;
+            break;
+          }
+          case 74: {
+            global::Daer.Api.VoteDissolveRequest subBuilder = new global::Daer.Api.VoteDissolveRequest();
+            if (bodyCase_ == BodyOneofCase.VoteDissolve) {
+              subBuilder.MergeFrom(VoteDissolve);
+            }
+            input.ReadMessage(subBuilder);
+            VoteDissolve = subBuilder;
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
   /// LocationConflict 一对位置相近的玩家。
   /// 服务端只下发 user_id，具体坐标见 LocationConflictEvent.players / RoomState.conflict_locations。
   /// </summary>
@@ -3181,7 +4571,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[9]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[13]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -3408,7 +4798,7 @@ namespace Daer.Api {
   }
 
   /// <summary>
-  /// PlayerLocation 处于位置相近关系中的玩家坐标，用于确认弹窗展示大致位置。
+  /// PlayerLocation 玩家上报的坐标，用于位置相近确认弹窗与同房位置展示。
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class PlayerLocation : pb::IMessage<PlayerLocation>
@@ -3425,7 +4815,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[10]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[14]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -3710,7 +5100,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[11]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[15]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -3934,7 +5324,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[12]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[16]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -4358,6 +5748,7 @@ namespace Daer.Api {
   {
     private static readonly pb::MessageParser<RoomPlayer> _parser = new pb::MessageParser<RoomPlayer>(() => new RoomPlayer());
     private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pb::MessageParser<RoomPlayer> Parser { get { return _parser; } }
@@ -4365,7 +5756,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[13]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[17]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -4385,12 +5776,16 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public RoomPlayer(RoomPlayer other) : this() {
+      _hasBits0 = other._hasBits0;
       userId_ = other.userId_;
       username_ = other.username_;
       nickname_ = other.nickname_;
       ready_ = other.ready_;
       seat_ = other.seat_;
       locationConfirmed_ = other.locationConfirmed_;
+      trustee_ = other.trustee_;
+      offlineDeadlineMs_ = other.offlineDeadlineMs_;
+      avatarUrl_ = other.avatarUrl_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -4462,6 +5857,8 @@ namespace Daer.Api {
 
     /// <summary>Field number for the "seat" field.</summary>
     public const int SeatFieldNumber = 5;
+    private readonly static int SeatDefaultValue = 0;
+
     private int seat_;
     /// <summary>
     /// 座位号，从 0 开始；total_deltas 等数组均按该下标取值。
@@ -4469,17 +5866,31 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int Seat {
-      get { return seat_; }
+      get { if ((_hasBits0 & 1) != 0) { return seat_; } else { return SeatDefaultValue; } }
       set {
+        _hasBits0 |= 1;
         seat_ = value;
       }
+    }
+    /// <summary>Gets whether the "seat" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasSeat {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "seat" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearSeat() {
+      _hasBits0 &= ~1;
     }
 
     /// <summary>Field number for the "location_confirmed" field.</summary>
     public const int LocationConfirmedFieldNumber = 6;
     private bool locationConfirmed_;
     /// <summary>
-    /// 是否已完成本房间的位置相近确认；新房间才重新开始。
+    /// 使用 optional 保留字段存在性：proto3 普通标量会把 0 视为默认值而不写入线格式，
+    /// 导致 0 号座位在只按「是否出现」解析的客户端/JSON 结构中丢失。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -4487,6 +5898,52 @@ namespace Daer.Api {
       get { return locationConfirmed_; }
       set {
         locationConfirmed_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "trustee" field.</summary>
+    public const int TrusteeFieldNumber = 7;
+    private bool trustee_;
+    /// <summary>
+    /// 行牌中掉线超过 10 秒后由服务端代打；重连后清除。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Trustee {
+      get { return trustee_; }
+      set {
+        trustee_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "offline_deadline_ms" field.</summary>
+    public const int OfflineDeadlineMsFieldNumber = 8;
+    private long offlineDeadlineMs_;
+    /// <summary>
+    /// 掉线处理截止时间（Unix 毫秒）；0 表示在线。
+    /// waiting/between_rounds 时为移出房间时间，playing 时为开始托管时间。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long OfflineDeadlineMs {
+      get { return offlineDeadlineMs_; }
+      set {
+        offlineDeadlineMs_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "avatar_url" field.</summary>
+    public const int AvatarUrlFieldNumber = 9;
+    private string avatarUrl_ = "";
+    /// <summary>
+    /// 头像 URL，可能为空；前端展示时用昵称首字兜底。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AvatarUrl {
+      get { return avatarUrl_; }
+      set {
+        avatarUrl_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
@@ -4511,6 +5968,9 @@ namespace Daer.Api {
       if (Ready != other.Ready) return false;
       if (Seat != other.Seat) return false;
       if (LocationConfirmed != other.LocationConfirmed) return false;
+      if (Trustee != other.Trustee) return false;
+      if (OfflineDeadlineMs != other.OfflineDeadlineMs) return false;
+      if (AvatarUrl != other.AvatarUrl) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -4522,8 +5982,11 @@ namespace Daer.Api {
       if (Username.Length != 0) hash ^= Username.GetHashCode();
       if (Nickname.Length != 0) hash ^= Nickname.GetHashCode();
       if (Ready != false) hash ^= Ready.GetHashCode();
-      if (Seat != 0) hash ^= Seat.GetHashCode();
+      if (HasSeat) hash ^= Seat.GetHashCode();
       if (LocationConfirmed != false) hash ^= LocationConfirmed.GetHashCode();
+      if (Trustee != false) hash ^= Trustee.GetHashCode();
+      if (OfflineDeadlineMs != 0L) hash ^= OfflineDeadlineMs.GetHashCode();
+      if (AvatarUrl.Length != 0) hash ^= AvatarUrl.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -4558,13 +6021,25 @@ namespace Daer.Api {
         output.WriteRawTag(32);
         output.WriteBool(Ready);
       }
-      if (Seat != 0) {
+      if (HasSeat) {
         output.WriteRawTag(40);
         output.WriteInt32(Seat);
       }
       if (LocationConfirmed != false) {
         output.WriteRawTag(48);
         output.WriteBool(LocationConfirmed);
+      }
+      if (Trustee != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(Trustee);
+      }
+      if (OfflineDeadlineMs != 0L) {
+        output.WriteRawTag(64);
+        output.WriteInt64(OfflineDeadlineMs);
+      }
+      if (AvatarUrl.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(AvatarUrl);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -4592,13 +6067,25 @@ namespace Daer.Api {
         output.WriteRawTag(32);
         output.WriteBool(Ready);
       }
-      if (Seat != 0) {
+      if (HasSeat) {
         output.WriteRawTag(40);
         output.WriteInt32(Seat);
       }
       if (LocationConfirmed != false) {
         output.WriteRawTag(48);
         output.WriteBool(LocationConfirmed);
+      }
+      if (Trustee != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(Trustee);
+      }
+      if (OfflineDeadlineMs != 0L) {
+        output.WriteRawTag(64);
+        output.WriteInt64(OfflineDeadlineMs);
+      }
+      if (AvatarUrl.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(AvatarUrl);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -4622,11 +6109,20 @@ namespace Daer.Api {
       if (Ready != false) {
         size += 1 + 1;
       }
-      if (Seat != 0) {
+      if (HasSeat) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(Seat);
       }
       if (LocationConfirmed != false) {
         size += 1 + 1;
+      }
+      if (Trustee != false) {
+        size += 1 + 1;
+      }
+      if (OfflineDeadlineMs != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(OfflineDeadlineMs);
+      }
+      if (AvatarUrl.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(AvatarUrl);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -4652,11 +6148,20 @@ namespace Daer.Api {
       if (other.Ready != false) {
         Ready = other.Ready;
       }
-      if (other.Seat != 0) {
+      if (other.HasSeat) {
         Seat = other.Seat;
       }
       if (other.LocationConfirmed != false) {
         LocationConfirmed = other.LocationConfirmed;
+      }
+      if (other.Trustee != false) {
+        Trustee = other.Trustee;
+      }
+      if (other.OfflineDeadlineMs != 0L) {
+        OfflineDeadlineMs = other.OfflineDeadlineMs;
+      }
+      if (other.AvatarUrl.Length != 0) {
+        AvatarUrl = other.AvatarUrl;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -4699,6 +6204,18 @@ namespace Daer.Api {
           }
           case 48: {
             LocationConfirmed = input.ReadBool();
+            break;
+          }
+          case 56: {
+            Trustee = input.ReadBool();
+            break;
+          }
+          case 64: {
+            OfflineDeadlineMs = input.ReadInt64();
+            break;
+          }
+          case 74: {
+            AvatarUrl = input.ReadString();
             break;
           }
         }
@@ -4744,6 +6261,284 @@ namespace Daer.Api {
             LocationConfirmed = input.ReadBool();
             break;
           }
+          case 56: {
+            Trustee = input.ReadBool();
+            break;
+          }
+          case 64: {
+            OfflineDeadlineMs = input.ReadInt64();
+            break;
+          }
+          case 74: {
+            AvatarUrl = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// DissolveVote 牌局进行中的解散投票状态。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DissolveVote : pb::IMessage<DissolveVote>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DissolveVote> _parser = new pb::MessageParser<DissolveVote>(() => new DissolveVote());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DissolveVote> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[18]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DissolveVote() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DissolveVote(DissolveVote other) : this() {
+      initiatorSeat_ = other.initiatorSeat_;
+      agreeSeats_ = other.agreeSeats_.Clone();
+      pendingSeats_ = other.pendingSeats_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DissolveVote Clone() {
+      return new DissolveVote(this);
+    }
+
+    /// <summary>Field number for the "initiator_seat" field.</summary>
+    public const int InitiatorSeatFieldNumber = 1;
+    private int initiatorSeat_;
+    /// <summary>
+    /// 发起者座位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int InitiatorSeat {
+      get { return initiatorSeat_; }
+      set {
+        initiatorSeat_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "agree_seats" field.</summary>
+    public const int AgreeSeatsFieldNumber = 2;
+    private static readonly pb::FieldCodec<int> _repeated_agreeSeats_codec
+        = pb::FieldCodec.ForInt32(18);
+    private readonly pbc::RepeatedField<int> agreeSeats_ = new pbc::RepeatedField<int>();
+    /// <summary>
+    /// 已同意的座位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<int> AgreeSeats {
+      get { return agreeSeats_; }
+    }
+
+    /// <summary>Field number for the "pending_seats" field.</summary>
+    public const int PendingSeatsFieldNumber = 3;
+    private static readonly pb::FieldCodec<int> _repeated_pendingSeats_codec
+        = pb::FieldCodec.ForInt32(26);
+    private readonly pbc::RepeatedField<int> pendingSeats_ = new pbc::RepeatedField<int>();
+    /// <summary>
+    /// 仍在线但尚未表态的座位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<int> PendingSeats {
+      get { return pendingSeats_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DissolveVote);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DissolveVote other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (InitiatorSeat != other.InitiatorSeat) return false;
+      if(!agreeSeats_.Equals(other.agreeSeats_)) return false;
+      if(!pendingSeats_.Equals(other.pendingSeats_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (InitiatorSeat != 0) hash ^= InitiatorSeat.GetHashCode();
+      hash ^= agreeSeats_.GetHashCode();
+      hash ^= pendingSeats_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (InitiatorSeat != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(InitiatorSeat);
+      }
+      agreeSeats_.WriteTo(output, _repeated_agreeSeats_codec);
+      pendingSeats_.WriteTo(output, _repeated_pendingSeats_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (InitiatorSeat != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(InitiatorSeat);
+      }
+      agreeSeats_.WriteTo(ref output, _repeated_agreeSeats_codec);
+      pendingSeats_.WriteTo(ref output, _repeated_pendingSeats_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (InitiatorSeat != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(InitiatorSeat);
+      }
+      size += agreeSeats_.CalculateSize(_repeated_agreeSeats_codec);
+      size += pendingSeats_.CalculateSize(_repeated_pendingSeats_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DissolveVote other) {
+      if (other == null) {
+        return;
+      }
+      if (other.InitiatorSeat != 0) {
+        InitiatorSeat = other.InitiatorSeat;
+      }
+      agreeSeats_.Add(other.agreeSeats_);
+      pendingSeats_.Add(other.pendingSeats_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            InitiatorSeat = input.ReadInt32();
+            break;
+          }
+          case 18:
+          case 16: {
+            agreeSeats_.AddEntriesFrom(input, _repeated_agreeSeats_codec);
+            break;
+          }
+          case 26:
+          case 24: {
+            pendingSeats_.AddEntriesFrom(input, _repeated_pendingSeats_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            InitiatorSeat = input.ReadInt32();
+            break;
+          }
+          case 18:
+          case 16: {
+            agreeSeats_.AddEntriesFrom(ref input, _repeated_agreeSeats_codec);
+            break;
+          }
+          case 26:
+          case 24: {
+            pendingSeats_.AddEntriesFrom(ref input, _repeated_pendingSeats_codec);
+            break;
+          }
         }
       }
     }
@@ -4770,7 +6565,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[14]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[19]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -4807,6 +6602,9 @@ namespace Daer.Api {
       locationConfirmPending_ = other.locationConfirmPending_;
       conflictLocations_ = other.conflictLocations_.Clone();
       protocolVersion_ = other.protocolVersion_;
+      dissolveVote_ = other.dissolveVote_ != null ? other.dissolveVote_.Clone() : null;
+      voteCooldownUntilMs_ = other.voteCooldownUntilMs_;
+      locations_ = other.locations_.Clone();
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -5071,6 +6869,50 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "dissolve_vote" field.</summary>
+    public const int DissolveVoteFieldNumber = 18;
+    private global::Daer.Api.DissolveVote dissolveVote_;
+    /// <summary>
+    /// 牌局进行中的解散投票；空表示没有进行中的投票。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.DissolveVote DissolveVote {
+      get { return dissolveVote_; }
+      set {
+        dissolveVote_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "vote_cooldown_until_ms" field.</summary>
+    public const int VoteCooldownUntilMsFieldNumber = 19;
+    private long voteCooldownUntilMs_;
+    /// <summary>
+    /// 下一轮解散投票最早可发起时间（Unix 毫秒）；0 表示可立即发起。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long VoteCooldownUntilMs {
+      get { return voteCooldownUntilMs_; }
+      set {
+        voteCooldownUntilMs_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "locations" field.</summary>
+    public const int LocationsFieldNumber = 20;
+    private static readonly pb::FieldCodec<global::Daer.Api.PlayerLocation> _repeated_locations_codec
+        = pb::FieldCodec.ForMessage(162, global::Daer.Api.PlayerLocation.Parser);
+    private readonly pbc::RepeatedField<global::Daer.Api.PlayerLocation> locations_ = new pbc::RepeatedField<global::Daer.Api.PlayerLocation>();
+    /// <summary>
+    /// 房间内所有已上报位置的玩家坐标，无论是否与其他玩家相近。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::Daer.Api.PlayerLocation> Locations {
+      get { return locations_; }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -5103,6 +6945,9 @@ namespace Daer.Api {
       if (LocationConfirmPending != other.LocationConfirmPending) return false;
       if(!conflictLocations_.Equals(other.conflictLocations_)) return false;
       if (ProtocolVersion != other.ProtocolVersion) return false;
+      if (!object.Equals(DissolveVote, other.DissolveVote)) return false;
+      if (VoteCooldownUntilMs != other.VoteCooldownUntilMs) return false;
+      if(!locations_.Equals(other.locations_)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -5127,6 +6972,9 @@ namespace Daer.Api {
       if (LocationConfirmPending != 0) hash ^= LocationConfirmPending.GetHashCode();
       hash ^= conflictLocations_.GetHashCode();
       if (ProtocolVersion != 0) hash ^= ProtocolVersion.GetHashCode();
+      if (dissolveVote_ != null) hash ^= DissolveVote.GetHashCode();
+      if (VoteCooldownUntilMs != 0L) hash ^= VoteCooldownUntilMs.GetHashCode();
+      hash ^= locations_.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -5201,6 +7049,15 @@ namespace Daer.Api {
         output.WriteRawTag(136, 1);
         output.WriteInt32(ProtocolVersion);
       }
+      if (dissolveVote_ != null) {
+        output.WriteRawTag(146, 1);
+        output.WriteMessage(DissolveVote);
+      }
+      if (VoteCooldownUntilMs != 0L) {
+        output.WriteRawTag(152, 1);
+        output.WriteInt64(VoteCooldownUntilMs);
+      }
+      locations_.WriteTo(output, _repeated_locations_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -5267,6 +7124,15 @@ namespace Daer.Api {
         output.WriteRawTag(136, 1);
         output.WriteInt32(ProtocolVersion);
       }
+      if (dissolveVote_ != null) {
+        output.WriteRawTag(146, 1);
+        output.WriteMessage(DissolveVote);
+      }
+      if (VoteCooldownUntilMs != 0L) {
+        output.WriteRawTag(152, 1);
+        output.WriteInt64(VoteCooldownUntilMs);
+      }
+      locations_.WriteTo(ref output, _repeated_locations_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -5320,6 +7186,13 @@ namespace Daer.Api {
       if (ProtocolVersion != 0) {
         size += 2 + pb::CodedOutputStream.ComputeInt32Size(ProtocolVersion);
       }
+      if (dissolveVote_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(DissolveVote);
+      }
+      if (VoteCooldownUntilMs != 0L) {
+        size += 2 + pb::CodedOutputStream.ComputeInt64Size(VoteCooldownUntilMs);
+      }
+      size += locations_.CalculateSize(_repeated_locations_codec);
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -5378,6 +7251,16 @@ namespace Daer.Api {
       if (other.ProtocolVersion != 0) {
         ProtocolVersion = other.ProtocolVersion;
       }
+      if (other.dissolveVote_ != null) {
+        if (dissolveVote_ == null) {
+          DissolveVote = new global::Daer.Api.DissolveVote();
+        }
+        DissolveVote.MergeFrom(other.DissolveVote);
+      }
+      if (other.VoteCooldownUntilMs != 0L) {
+        VoteCooldownUntilMs = other.VoteCooldownUntilMs;
+      }
+      locations_.Add(other.locations_);
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -5467,6 +7350,21 @@ namespace Daer.Api {
           }
           case 136: {
             ProtocolVersion = input.ReadInt32();
+            break;
+          }
+          case 146: {
+            if (dissolveVote_ == null) {
+              DissolveVote = new global::Daer.Api.DissolveVote();
+            }
+            input.ReadMessage(DissolveVote);
+            break;
+          }
+          case 152: {
+            VoteCooldownUntilMs = input.ReadInt64();
+            break;
+          }
+          case 162: {
+            locations_.AddEntriesFrom(input, _repeated_locations_codec);
             break;
           }
         }
@@ -5560,6 +7458,646 @@ namespace Daer.Api {
             ProtocolVersion = input.ReadInt32();
             break;
           }
+          case 146: {
+            if (dissolveVote_ == null) {
+              DissolveVote = new global::Daer.Api.DissolveVote();
+            }
+            input.ReadMessage(DissolveVote);
+            break;
+          }
+          case 152: {
+            VoteCooldownUntilMs = input.ReadInt64();
+            break;
+          }
+          case 162: {
+            locations_.AddEntriesFrom(ref input, _repeated_locations_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// PlayerScore 本场战绩中的单个玩家得分。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class PlayerScore : pb::IMessage<PlayerScore>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<PlayerScore> _parser = new pb::MessageParser<PlayerScore>(() => new PlayerScore());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<PlayerScore> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[20]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerScore() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerScore(PlayerScore other) : this() {
+      seat_ = other.seat_;
+      userId_ = other.userId_;
+      nickname_ = other.nickname_;
+      delta_ = other.delta_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerScore Clone() {
+      return new PlayerScore(this);
+    }
+
+    /// <summary>Field number for the "seat" field.</summary>
+    public const int SeatFieldNumber = 1;
+    private int seat_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Seat {
+      get { return seat_; }
+      set {
+        seat_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "user_id" field.</summary>
+    public const int UserIdFieldNumber = 2;
+    private string userId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string UserId {
+      get { return userId_; }
+      set {
+        userId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "nickname" field.</summary>
+    public const int NicknameFieldNumber = 3;
+    private string nickname_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Nickname {
+      get { return nickname_; }
+      set {
+        nickname_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "delta" field.</summary>
+    public const int DeltaFieldNumber = 4;
+    private int delta_;
+    /// <summary>
+    /// 本场已完成局数的累计净得分。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Delta {
+      get { return delta_; }
+      set {
+        delta_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as PlayerScore);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(PlayerScore other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Seat != other.Seat) return false;
+      if (UserId != other.UserId) return false;
+      if (Nickname != other.Nickname) return false;
+      if (Delta != other.Delta) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Seat != 0) hash ^= Seat.GetHashCode();
+      if (UserId.Length != 0) hash ^= UserId.GetHashCode();
+      if (Nickname.Length != 0) hash ^= Nickname.GetHashCode();
+      if (Delta != 0) hash ^= Delta.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Seat != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Seat);
+      }
+      if (UserId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(UserId);
+      }
+      if (Nickname.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(Nickname);
+      }
+      if (Delta != 0) {
+        output.WriteRawTag(32);
+        output.WriteInt32(Delta);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Seat != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Seat);
+      }
+      if (UserId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(UserId);
+      }
+      if (Nickname.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(Nickname);
+      }
+      if (Delta != 0) {
+        output.WriteRawTag(32);
+        output.WriteInt32(Delta);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Seat != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Seat);
+      }
+      if (UserId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(UserId);
+      }
+      if (Nickname.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Nickname);
+      }
+      if (Delta != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Delta);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(PlayerScore other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Seat != 0) {
+        Seat = other.Seat;
+      }
+      if (other.UserId.Length != 0) {
+        UserId = other.UserId;
+      }
+      if (other.Nickname.Length != 0) {
+        Nickname = other.Nickname;
+      }
+      if (other.Delta != 0) {
+        Delta = other.Delta;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Seat = input.ReadInt32();
+            break;
+          }
+          case 18: {
+            UserId = input.ReadString();
+            break;
+          }
+          case 26: {
+            Nickname = input.ReadString();
+            break;
+          }
+          case 32: {
+            Delta = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Seat = input.ReadInt32();
+            break;
+          }
+          case 18: {
+            UserId = input.ReadString();
+            break;
+          }
+          case 26: {
+            Nickname = input.ReadString();
+            break;
+          }
+          case 32: {
+            Delta = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// SessionSummary 本场战绩总览，随 RoomClosed 下发。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class SessionSummary : pb::IMessage<SessionSummary>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SessionSummary> _parser = new pb::MessageParser<SessionSummary>(() => new SessionSummary());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SessionSummary> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[21]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SessionSummary() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SessionSummary(SessionSummary other) : this() {
+      completedRounds_ = other.completedRounds_;
+      totalRounds_ = other.totalRounds_;
+      scores_ = other.scores_.Clone();
+      aborted_ = other.aborted_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SessionSummary Clone() {
+      return new SessionSummary(this);
+    }
+
+    /// <summary>Field number for the "completed_rounds" field.</summary>
+    public const int CompletedRoundsFieldNumber = 1;
+    private int completedRounds_;
+    /// <summary>
+    /// 已结算局数。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CompletedRounds {
+      get { return completedRounds_; }
+      set {
+        completedRounds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "total_rounds" field.</summary>
+    public const int TotalRoundsFieldNumber = 2;
+    private int totalRounds_;
+    /// <summary>
+    /// 本场设定局数。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int TotalRounds {
+      get { return totalRounds_; }
+      set {
+        totalRounds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "scores" field.</summary>
+    public const int ScoresFieldNumber = 3;
+    private static readonly pb::FieldCodec<global::Daer.Api.PlayerScore> _repeated_scores_codec
+        = pb::FieldCodec.ForMessage(26, global::Daer.Api.PlayerScore.Parser);
+    private readonly pbc::RepeatedField<global::Daer.Api.PlayerScore> scores_ = new pbc::RepeatedField<global::Daer.Api.PlayerScore>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::Daer.Api.PlayerScore> Scores {
+      get { return scores_; }
+    }
+
+    /// <summary>Field number for the "aborted" field.</summary>
+    public const int AbortedFieldNumber = 4;
+    private bool aborted_;
+    /// <summary>
+    /// true=行牌中解散，当前局未结算；局间解散为 false。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Aborted {
+      get { return aborted_; }
+      set {
+        aborted_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SessionSummary);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SessionSummary other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (CompletedRounds != other.CompletedRounds) return false;
+      if (TotalRounds != other.TotalRounds) return false;
+      if(!scores_.Equals(other.scores_)) return false;
+      if (Aborted != other.Aborted) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (CompletedRounds != 0) hash ^= CompletedRounds.GetHashCode();
+      if (TotalRounds != 0) hash ^= TotalRounds.GetHashCode();
+      hash ^= scores_.GetHashCode();
+      if (Aborted != false) hash ^= Aborted.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (CompletedRounds != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(CompletedRounds);
+      }
+      if (TotalRounds != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(TotalRounds);
+      }
+      scores_.WriteTo(output, _repeated_scores_codec);
+      if (Aborted != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(Aborted);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (CompletedRounds != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(CompletedRounds);
+      }
+      if (TotalRounds != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(TotalRounds);
+      }
+      scores_.WriteTo(ref output, _repeated_scores_codec);
+      if (Aborted != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(Aborted);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (CompletedRounds != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(CompletedRounds);
+      }
+      if (TotalRounds != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(TotalRounds);
+      }
+      size += scores_.CalculateSize(_repeated_scores_codec);
+      if (Aborted != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SessionSummary other) {
+      if (other == null) {
+        return;
+      }
+      if (other.CompletedRounds != 0) {
+        CompletedRounds = other.CompletedRounds;
+      }
+      if (other.TotalRounds != 0) {
+        TotalRounds = other.TotalRounds;
+      }
+      scores_.Add(other.scores_);
+      if (other.Aborted != false) {
+        Aborted = other.Aborted;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            CompletedRounds = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            TotalRounds = input.ReadInt32();
+            break;
+          }
+          case 26: {
+            scores_.AddEntriesFrom(input, _repeated_scores_codec);
+            break;
+          }
+          case 32: {
+            Aborted = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            CompletedRounds = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            TotalRounds = input.ReadInt32();
+            break;
+          }
+          case 26: {
+            scores_.AddEntriesFrom(ref input, _repeated_scores_codec);
+            break;
+          }
+          case 32: {
+            Aborted = input.ReadBool();
+            break;
+          }
         }
       }
     }
@@ -5586,7 +8124,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[15]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[22]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -6152,6 +8690,1310 @@ namespace Daer.Api {
           }
           case 88: {
             ProtocolVersion = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// DissolveVoteResult 一轮解散投票结束的通知。
+  /// 拒绝时不会解散房间，客户端据此提示拒绝者并进入 10 秒冷却。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DissolveVoteResult : pb::IMessage<DissolveVoteResult>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DissolveVoteResult> _parser = new pb::MessageParser<DissolveVoteResult>(() => new DissolveVoteResult());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DissolveVoteResult> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[23]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DissolveVoteResult() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DissolveVoteResult(DissolveVoteResult other) : this() {
+      passed_ = other.passed_;
+      initiatorSeat_ = other.initiatorSeat_;
+      rejectorSeat_ = other.rejectorSeat_;
+      agreeSeats_ = other.agreeSeats_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DissolveVoteResult Clone() {
+      return new DissolveVoteResult(this);
+    }
+
+    /// <summary>Field number for the "passed" field.</summary>
+    public const int PassedFieldNumber = 1;
+    private bool passed_;
+    /// <summary>
+    /// true=全员同意，房间随后关闭。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Passed {
+      get { return passed_; }
+      set {
+        passed_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "initiator_seat" field.</summary>
+    public const int InitiatorSeatFieldNumber = 2;
+    private int initiatorSeat_;
+    /// <summary>
+    /// 发起者座位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int InitiatorSeat {
+      get { return initiatorSeat_; }
+      set {
+        initiatorSeat_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "rejector_seat" field.</summary>
+    public const int RejectorSeatFieldNumber = 3;
+    private int rejectorSeat_;
+    /// <summary>
+    /// 拒绝者座位；passed=true 时为 -1。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int RejectorSeat {
+      get { return rejectorSeat_; }
+      set {
+        rejectorSeat_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "agree_seats" field.</summary>
+    public const int AgreeSeatsFieldNumber = 4;
+    private static readonly pb::FieldCodec<int> _repeated_agreeSeats_codec
+        = pb::FieldCodec.ForInt32(34);
+    private readonly pbc::RepeatedField<int> agreeSeats_ = new pbc::RepeatedField<int>();
+    /// <summary>
+    /// 结束时已同意的座位。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<int> AgreeSeats {
+      get { return agreeSeats_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DissolveVoteResult);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DissolveVoteResult other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Passed != other.Passed) return false;
+      if (InitiatorSeat != other.InitiatorSeat) return false;
+      if (RejectorSeat != other.RejectorSeat) return false;
+      if(!agreeSeats_.Equals(other.agreeSeats_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Passed != false) hash ^= Passed.GetHashCode();
+      if (InitiatorSeat != 0) hash ^= InitiatorSeat.GetHashCode();
+      if (RejectorSeat != 0) hash ^= RejectorSeat.GetHashCode();
+      hash ^= agreeSeats_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Passed != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Passed);
+      }
+      if (InitiatorSeat != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(InitiatorSeat);
+      }
+      if (RejectorSeat != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(RejectorSeat);
+      }
+      agreeSeats_.WriteTo(output, _repeated_agreeSeats_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Passed != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Passed);
+      }
+      if (InitiatorSeat != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(InitiatorSeat);
+      }
+      if (RejectorSeat != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(RejectorSeat);
+      }
+      agreeSeats_.WriteTo(ref output, _repeated_agreeSeats_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Passed != false) {
+        size += 1 + 1;
+      }
+      if (InitiatorSeat != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(InitiatorSeat);
+      }
+      if (RejectorSeat != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(RejectorSeat);
+      }
+      size += agreeSeats_.CalculateSize(_repeated_agreeSeats_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DissolveVoteResult other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Passed != false) {
+        Passed = other.Passed;
+      }
+      if (other.InitiatorSeat != 0) {
+        InitiatorSeat = other.InitiatorSeat;
+      }
+      if (other.RejectorSeat != 0) {
+        RejectorSeat = other.RejectorSeat;
+      }
+      agreeSeats_.Add(other.agreeSeats_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Passed = input.ReadBool();
+            break;
+          }
+          case 16: {
+            InitiatorSeat = input.ReadInt32();
+            break;
+          }
+          case 24: {
+            RejectorSeat = input.ReadInt32();
+            break;
+          }
+          case 34:
+          case 32: {
+            agreeSeats_.AddEntriesFrom(input, _repeated_agreeSeats_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Passed = input.ReadBool();
+            break;
+          }
+          case 16: {
+            InitiatorSeat = input.ReadInt32();
+            break;
+          }
+          case 24: {
+            RejectorSeat = input.ReadInt32();
+            break;
+          }
+          case 34:
+          case 32: {
+            agreeSeats_.AddEntriesFrom(ref input, _repeated_agreeSeats_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// RoomEvent 是服务端下行（kind=2 / kind=3）的房间与牌局事件。
+  /// 每个房间实例拥有独立的 epoch；同一房间内 seq 严格递增。
+  /// 客户端发现 epoch 变化时必须清空 seq 窗口与本地房间状态，再按新房间重新计数。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class RoomEvent : pb::IMessage<RoomEvent>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<RoomEvent> _parser = new pb::MessageParser<RoomEvent>(() => new RoomEvent());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<RoomEvent> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[24]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomEvent() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomEvent(RoomEvent other) : this() {
+      switch (other.BodyCase) {
+        case BodyOneofCase.Room:
+          Room = other.Room.Clone();
+          break;
+        case BodyOneofCase.Start:
+          Start = other.Start.Clone();
+          break;
+        case BodyOneofCase.State:
+          State = other.State.Clone();
+          break;
+        case BodyOneofCase.Result:
+          Result = other.Result.Clone();
+          break;
+        case BodyOneofCase.Voice:
+          Voice = other.Voice.Clone();
+          break;
+        case BodyOneofCase.LocationConflict:
+          LocationConflict = other.LocationConflict.Clone();
+          break;
+        case BodyOneofCase.Snapshot:
+          Snapshot = other.Snapshot.Clone();
+          break;
+        case BodyOneofCase.Closed:
+          Closed = other.Closed.Clone();
+          break;
+        case BodyOneofCase.VoteResult:
+          VoteResult = other.VoteResult.Clone();
+          break;
+      }
+
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomEvent Clone() {
+      return new RoomEvent(this);
+    }
+
+    /// <summary>Field number for the "room" field.</summary>
+    public const int RoomFieldNumber = 1;
+    /// <summary>
+    /// 房间状态全量广播。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.RoomState Room {
+      get { return bodyCase_ == BodyOneofCase.Room ? (global::Daer.Api.RoomState) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Room;
+      }
+    }
+
+    /// <summary>Field number for the "start" field.</summary>
+    public const int StartFieldNumber = 2;
+    /// <summary>
+    /// 开局广播。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.GameStartEvent Start {
+      get { return bodyCase_ == BodyOneofCase.Start ? (global::Daer.Api.GameStartEvent) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Start;
+      }
+    }
+
+    /// <summary>Field number for the "state" field.</summary>
+    public const int StateFieldNumber = 3;
+    /// <summary>
+    /// 牌局状态，按座位裁剪后私发。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.GameState State {
+      get { return bodyCase_ == BodyOneofCase.State ? (global::Daer.Api.GameState) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.State;
+      }
+    }
+
+    /// <summary>Field number for the "result" field.</summary>
+    public const int ResultFieldNumber = 4;
+    /// <summary>
+    /// 结算或血战中间胡，按座位裁剪后私发。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.GameResult Result {
+      get { return bodyCase_ == BodyOneofCase.Result ? (global::Daer.Api.GameResult) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Result;
+      }
+    }
+
+    /// <summary>Field number for the "voice" field.</summary>
+    public const int VoiceFieldNumber = 5;
+    /// <summary>
+    /// 预设语音广播。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.VoiceEvent Voice {
+      get { return bodyCase_ == BodyOneofCase.Voice ? (global::Daer.Api.VoiceEvent) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Voice;
+      }
+    }
+
+    /// <summary>Field number for the "location_conflict" field.</summary>
+    public const int LocationConflictFieldNumber = 6;
+    /// <summary>
+    /// 位置相近提示广播。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.LocationConflictEvent LocationConflict {
+      get { return bodyCase_ == BodyOneofCase.LocationConflict ? (global::Daer.Api.LocationConflictEvent) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.LocationConflict;
+      }
+    }
+
+    /// <summary>Field number for the "snapshot" field.</summary>
+    public const int SnapshotFieldNumber = 7;
+    /// <summary>
+    /// 全量快照，进房、重连、resync 失败时下发。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.RoomSnapshot Snapshot {
+      get { return bodyCase_ == BodyOneofCase.Snapshot ? (global::Daer.Api.RoomSnapshot) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Snapshot;
+      }
+    }
+
+    /// <summary>Field number for the "closed" field.</summary>
+    public const int ClosedFieldNumber = 8;
+    /// <summary>
+    /// 房间结束或解散。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.RoomClosed Closed {
+      get { return bodyCase_ == BodyOneofCase.Closed ? (global::Daer.Api.RoomClosed) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.Closed;
+      }
+    }
+
+    /// <summary>Field number for the "vote_result" field.</summary>
+    public const int VoteResultFieldNumber = 9;
+    /// <summary>
+    /// 解散投票结束（通过或拒绝）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.DissolveVoteResult VoteResult {
+      get { return bodyCase_ == BodyOneofCase.VoteResult ? (global::Daer.Api.DissolveVoteResult) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.VoteResult;
+      }
+    }
+
+    private object body_;
+    /// <summary>Enum of possible cases for the "body" oneof.</summary>
+    public enum BodyOneofCase {
+      None = 0,
+      Room = 1,
+      Start = 2,
+      State = 3,
+      Result = 4,
+      Voice = 5,
+      LocationConflict = 6,
+      Snapshot = 7,
+      Closed = 8,
+      VoteResult = 9,
+    }
+    private BodyOneofCase bodyCase_ = BodyOneofCase.None;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BodyOneofCase BodyCase {
+      get { return bodyCase_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearBody() {
+      bodyCase_ = BodyOneofCase.None;
+      body_ = null;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as RoomEvent);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(RoomEvent other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (!object.Equals(Room, other.Room)) return false;
+      if (!object.Equals(Start, other.Start)) return false;
+      if (!object.Equals(State, other.State)) return false;
+      if (!object.Equals(Result, other.Result)) return false;
+      if (!object.Equals(Voice, other.Voice)) return false;
+      if (!object.Equals(LocationConflict, other.LocationConflict)) return false;
+      if (!object.Equals(Snapshot, other.Snapshot)) return false;
+      if (!object.Equals(Closed, other.Closed)) return false;
+      if (!object.Equals(VoteResult, other.VoteResult)) return false;
+      if (BodyCase != other.BodyCase) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (bodyCase_ == BodyOneofCase.Room) hash ^= Room.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Start) hash ^= Start.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.State) hash ^= State.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Result) hash ^= Result.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Voice) hash ^= Voice.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.LocationConflict) hash ^= LocationConflict.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Snapshot) hash ^= Snapshot.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.Closed) hash ^= Closed.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.VoteResult) hash ^= VoteResult.GetHashCode();
+      hash ^= (int) bodyCase_;
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (bodyCase_ == BodyOneofCase.Room) {
+        output.WriteRawTag(10);
+        output.WriteMessage(Room);
+      }
+      if (bodyCase_ == BodyOneofCase.Start) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Start);
+      }
+      if (bodyCase_ == BodyOneofCase.State) {
+        output.WriteRawTag(26);
+        output.WriteMessage(State);
+      }
+      if (bodyCase_ == BodyOneofCase.Result) {
+        output.WriteRawTag(34);
+        output.WriteMessage(Result);
+      }
+      if (bodyCase_ == BodyOneofCase.Voice) {
+        output.WriteRawTag(42);
+        output.WriteMessage(Voice);
+      }
+      if (bodyCase_ == BodyOneofCase.LocationConflict) {
+        output.WriteRawTag(50);
+        output.WriteMessage(LocationConflict);
+      }
+      if (bodyCase_ == BodyOneofCase.Snapshot) {
+        output.WriteRawTag(58);
+        output.WriteMessage(Snapshot);
+      }
+      if (bodyCase_ == BodyOneofCase.Closed) {
+        output.WriteRawTag(66);
+        output.WriteMessage(Closed);
+      }
+      if (bodyCase_ == BodyOneofCase.VoteResult) {
+        output.WriteRawTag(74);
+        output.WriteMessage(VoteResult);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (bodyCase_ == BodyOneofCase.Room) {
+        output.WriteRawTag(10);
+        output.WriteMessage(Room);
+      }
+      if (bodyCase_ == BodyOneofCase.Start) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Start);
+      }
+      if (bodyCase_ == BodyOneofCase.State) {
+        output.WriteRawTag(26);
+        output.WriteMessage(State);
+      }
+      if (bodyCase_ == BodyOneofCase.Result) {
+        output.WriteRawTag(34);
+        output.WriteMessage(Result);
+      }
+      if (bodyCase_ == BodyOneofCase.Voice) {
+        output.WriteRawTag(42);
+        output.WriteMessage(Voice);
+      }
+      if (bodyCase_ == BodyOneofCase.LocationConflict) {
+        output.WriteRawTag(50);
+        output.WriteMessage(LocationConflict);
+      }
+      if (bodyCase_ == BodyOneofCase.Snapshot) {
+        output.WriteRawTag(58);
+        output.WriteMessage(Snapshot);
+      }
+      if (bodyCase_ == BodyOneofCase.Closed) {
+        output.WriteRawTag(66);
+        output.WriteMessage(Closed);
+      }
+      if (bodyCase_ == BodyOneofCase.VoteResult) {
+        output.WriteRawTag(74);
+        output.WriteMessage(VoteResult);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (bodyCase_ == BodyOneofCase.Room) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Room);
+      }
+      if (bodyCase_ == BodyOneofCase.Start) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Start);
+      }
+      if (bodyCase_ == BodyOneofCase.State) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(State);
+      }
+      if (bodyCase_ == BodyOneofCase.Result) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Result);
+      }
+      if (bodyCase_ == BodyOneofCase.Voice) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Voice);
+      }
+      if (bodyCase_ == BodyOneofCase.LocationConflict) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(LocationConflict);
+      }
+      if (bodyCase_ == BodyOneofCase.Snapshot) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Snapshot);
+      }
+      if (bodyCase_ == BodyOneofCase.Closed) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Closed);
+      }
+      if (bodyCase_ == BodyOneofCase.VoteResult) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(VoteResult);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(RoomEvent other) {
+      if (other == null) {
+        return;
+      }
+      switch (other.BodyCase) {
+        case BodyOneofCase.Room:
+          if (Room == null) {
+            Room = new global::Daer.Api.RoomState();
+          }
+          Room.MergeFrom(other.Room);
+          break;
+        case BodyOneofCase.Start:
+          if (Start == null) {
+            Start = new global::Daer.Api.GameStartEvent();
+          }
+          Start.MergeFrom(other.Start);
+          break;
+        case BodyOneofCase.State:
+          if (State == null) {
+            State = new global::Daer.Api.GameState();
+          }
+          State.MergeFrom(other.State);
+          break;
+        case BodyOneofCase.Result:
+          if (Result == null) {
+            Result = new global::Daer.Api.GameResult();
+          }
+          Result.MergeFrom(other.Result);
+          break;
+        case BodyOneofCase.Voice:
+          if (Voice == null) {
+            Voice = new global::Daer.Api.VoiceEvent();
+          }
+          Voice.MergeFrom(other.Voice);
+          break;
+        case BodyOneofCase.LocationConflict:
+          if (LocationConflict == null) {
+            LocationConflict = new global::Daer.Api.LocationConflictEvent();
+          }
+          LocationConflict.MergeFrom(other.LocationConflict);
+          break;
+        case BodyOneofCase.Snapshot:
+          if (Snapshot == null) {
+            Snapshot = new global::Daer.Api.RoomSnapshot();
+          }
+          Snapshot.MergeFrom(other.Snapshot);
+          break;
+        case BodyOneofCase.Closed:
+          if (Closed == null) {
+            Closed = new global::Daer.Api.RoomClosed();
+          }
+          Closed.MergeFrom(other.Closed);
+          break;
+        case BodyOneofCase.VoteResult:
+          if (VoteResult == null) {
+            VoteResult = new global::Daer.Api.DissolveVoteResult();
+          }
+          VoteResult.MergeFrom(other.VoteResult);
+          break;
+      }
+
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            global::Daer.Api.RoomState subBuilder = new global::Daer.Api.RoomState();
+            if (bodyCase_ == BodyOneofCase.Room) {
+              subBuilder.MergeFrom(Room);
+            }
+            input.ReadMessage(subBuilder);
+            Room = subBuilder;
+            break;
+          }
+          case 18: {
+            global::Daer.Api.GameStartEvent subBuilder = new global::Daer.Api.GameStartEvent();
+            if (bodyCase_ == BodyOneofCase.Start) {
+              subBuilder.MergeFrom(Start);
+            }
+            input.ReadMessage(subBuilder);
+            Start = subBuilder;
+            break;
+          }
+          case 26: {
+            global::Daer.Api.GameState subBuilder = new global::Daer.Api.GameState();
+            if (bodyCase_ == BodyOneofCase.State) {
+              subBuilder.MergeFrom(State);
+            }
+            input.ReadMessage(subBuilder);
+            State = subBuilder;
+            break;
+          }
+          case 34: {
+            global::Daer.Api.GameResult subBuilder = new global::Daer.Api.GameResult();
+            if (bodyCase_ == BodyOneofCase.Result) {
+              subBuilder.MergeFrom(Result);
+            }
+            input.ReadMessage(subBuilder);
+            Result = subBuilder;
+            break;
+          }
+          case 42: {
+            global::Daer.Api.VoiceEvent subBuilder = new global::Daer.Api.VoiceEvent();
+            if (bodyCase_ == BodyOneofCase.Voice) {
+              subBuilder.MergeFrom(Voice);
+            }
+            input.ReadMessage(subBuilder);
+            Voice = subBuilder;
+            break;
+          }
+          case 50: {
+            global::Daer.Api.LocationConflictEvent subBuilder = new global::Daer.Api.LocationConflictEvent();
+            if (bodyCase_ == BodyOneofCase.LocationConflict) {
+              subBuilder.MergeFrom(LocationConflict);
+            }
+            input.ReadMessage(subBuilder);
+            LocationConflict = subBuilder;
+            break;
+          }
+          case 58: {
+            global::Daer.Api.RoomSnapshot subBuilder = new global::Daer.Api.RoomSnapshot();
+            if (bodyCase_ == BodyOneofCase.Snapshot) {
+              subBuilder.MergeFrom(Snapshot);
+            }
+            input.ReadMessage(subBuilder);
+            Snapshot = subBuilder;
+            break;
+          }
+          case 66: {
+            global::Daer.Api.RoomClosed subBuilder = new global::Daer.Api.RoomClosed();
+            if (bodyCase_ == BodyOneofCase.Closed) {
+              subBuilder.MergeFrom(Closed);
+            }
+            input.ReadMessage(subBuilder);
+            Closed = subBuilder;
+            break;
+          }
+          case 74: {
+            global::Daer.Api.DissolveVoteResult subBuilder = new global::Daer.Api.DissolveVoteResult();
+            if (bodyCase_ == BodyOneofCase.VoteResult) {
+              subBuilder.MergeFrom(VoteResult);
+            }
+            input.ReadMessage(subBuilder);
+            VoteResult = subBuilder;
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            global::Daer.Api.RoomState subBuilder = new global::Daer.Api.RoomState();
+            if (bodyCase_ == BodyOneofCase.Room) {
+              subBuilder.MergeFrom(Room);
+            }
+            input.ReadMessage(subBuilder);
+            Room = subBuilder;
+            break;
+          }
+          case 18: {
+            global::Daer.Api.GameStartEvent subBuilder = new global::Daer.Api.GameStartEvent();
+            if (bodyCase_ == BodyOneofCase.Start) {
+              subBuilder.MergeFrom(Start);
+            }
+            input.ReadMessage(subBuilder);
+            Start = subBuilder;
+            break;
+          }
+          case 26: {
+            global::Daer.Api.GameState subBuilder = new global::Daer.Api.GameState();
+            if (bodyCase_ == BodyOneofCase.State) {
+              subBuilder.MergeFrom(State);
+            }
+            input.ReadMessage(subBuilder);
+            State = subBuilder;
+            break;
+          }
+          case 34: {
+            global::Daer.Api.GameResult subBuilder = new global::Daer.Api.GameResult();
+            if (bodyCase_ == BodyOneofCase.Result) {
+              subBuilder.MergeFrom(Result);
+            }
+            input.ReadMessage(subBuilder);
+            Result = subBuilder;
+            break;
+          }
+          case 42: {
+            global::Daer.Api.VoiceEvent subBuilder = new global::Daer.Api.VoiceEvent();
+            if (bodyCase_ == BodyOneofCase.Voice) {
+              subBuilder.MergeFrom(Voice);
+            }
+            input.ReadMessage(subBuilder);
+            Voice = subBuilder;
+            break;
+          }
+          case 50: {
+            global::Daer.Api.LocationConflictEvent subBuilder = new global::Daer.Api.LocationConflictEvent();
+            if (bodyCase_ == BodyOneofCase.LocationConflict) {
+              subBuilder.MergeFrom(LocationConflict);
+            }
+            input.ReadMessage(subBuilder);
+            LocationConflict = subBuilder;
+            break;
+          }
+          case 58: {
+            global::Daer.Api.RoomSnapshot subBuilder = new global::Daer.Api.RoomSnapshot();
+            if (bodyCase_ == BodyOneofCase.Snapshot) {
+              subBuilder.MergeFrom(Snapshot);
+            }
+            input.ReadMessage(subBuilder);
+            Snapshot = subBuilder;
+            break;
+          }
+          case 66: {
+            global::Daer.Api.RoomClosed subBuilder = new global::Daer.Api.RoomClosed();
+            if (bodyCase_ == BodyOneofCase.Closed) {
+              subBuilder.MergeFrom(Closed);
+            }
+            input.ReadMessage(subBuilder);
+            Closed = subBuilder;
+            break;
+          }
+          case 74: {
+            global::Daer.Api.DissolveVoteResult subBuilder = new global::Daer.Api.DissolveVoteResult();
+            if (bodyCase_ == BodyOneofCase.VoteResult) {
+              subBuilder.MergeFrom(VoteResult);
+            }
+            input.ReadMessage(subBuilder);
+            VoteResult = subBuilder;
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// RoomClosed 是房间的终态通知，收到后客户端不再重连该房间。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class RoomClosed : pb::IMessage<RoomClosed>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<RoomClosed> _parser = new pb::MessageParser<RoomClosed>(() => new RoomClosed());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<RoomClosed> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[25]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomClosed() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomClosed(RoomClosed other) : this() {
+      roomId_ = other.roomId_;
+      reason_ = other.reason_;
+      summary_ = other.summary_ != null ? other.summary_.Clone() : null;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RoomClosed Clone() {
+      return new RoomClosed(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "reason" field.</summary>
+    public const int ReasonFieldNumber = 2;
+    private string reason_ = "";
+    /// <summary>
+    /// dissolved=房主解散；voted=投票解散；owner_offline=房主掉线超时；
+    /// timeout=30 分钟无行动或全员离线自动解散；banned=行牌/局间有玩家被封禁。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Reason {
+      get { return reason_; }
+      set {
+        reason_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "summary" field.</summary>
+    public const int SummaryFieldNumber = 3;
+    private global::Daer.Api.SessionSummary summary_;
+    /// <summary>
+    /// 本场战绩；超时/掉线解散时用于客户端展示最终比分。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.SessionSummary Summary {
+      get { return summary_; }
+      set {
+        summary_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as RoomClosed);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(RoomClosed other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (Reason != other.Reason) return false;
+      if (!object.Equals(Summary, other.Summary)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (Reason.Length != 0) hash ^= Reason.GetHashCode();
+      if (summary_ != null) hash ^= Summary.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Reason.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Reason);
+      }
+      if (summary_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Summary);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Reason.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Reason);
+      }
+      if (summary_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Summary);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (Reason.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Reason);
+      }
+      if (summary_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Summary);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(RoomClosed other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      if (other.Reason.Length != 0) {
+        Reason = other.Reason;
+      }
+      if (other.summary_ != null) {
+        if (summary_ == null) {
+          Summary = new global::Daer.Api.SessionSummary();
+        }
+        Summary.MergeFrom(other.Summary);
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            Reason = input.ReadString();
+            break;
+          }
+          case 26: {
+            if (summary_ == null) {
+              Summary = new global::Daer.Api.SessionSummary();
+            }
+            input.ReadMessage(Summary);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            Reason = input.ReadString();
+            break;
+          }
+          case 26: {
+            if (summary_ == null) {
+              Summary = new global::Daer.Api.SessionSummary();
+            }
+            input.ReadMessage(Summary);
             break;
           }
         }

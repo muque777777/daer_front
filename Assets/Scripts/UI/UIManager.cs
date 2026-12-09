@@ -186,7 +186,7 @@ namespace ChangPai.UI
 
             if (prefab == null)
             {
-                // 预制件没挂到面板列表时，按约定到 Resources/UI 下找：XxxPanel -> UI/Panel_Xxx
+                // 兼容旧工程：预制件没挂到面板列表时按约定到 Resources 下找（新预制件统一挂在 panelPrefabs）
                 string typeName = panelType.Name;
                 string shortName = typeName.EndsWith("Panel") ? typeName.Substring(0, typeName.Length - 5) : typeName;
                 prefab = Resources.Load<UIPanel>("UI/Panel_" + shortName);

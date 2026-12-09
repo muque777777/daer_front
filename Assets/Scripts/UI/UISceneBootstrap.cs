@@ -1,17 +1,19 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ChangPai.UI
 {
     /// <summary>
-    /// 单场景界面加载器：运行时把 Resources 下指定的 UI 预制件加载到本节点下并铺满。
+    /// 单场景界面加载器：运行时把 Assets/Prefabs/UI 下的界面预制件加载到本节点下并铺满。
     /// 切换界面时销毁旧界面并显示加载层，加载完成后自动移除加载层。
     /// </summary>
     public class UISceneBootstrap : MonoBehaviour
     {
         [SerializeField] private string uiPrefabPath;
+        [SerializeField] private List<GameObject> uiPrefabs = new List<GameObject>();
         [SerializeField] private string loadingTip = "加载中...";
 
         /// <summary>当前场景唯一的界面加载器。</summary>
@@ -24,7 +26,7 @@ namespace ChangPai.UI
         private Text _progressText;
         private Text _tipText;
 
-        /// <summary>Resources 下的 UI 预制件路径，例如 UI/Panel_Lobby。</summary>
+        /// <summary>界面预制件标识，例如 UI/Panel_Lobby（按预制件名匹配）。</summary>
         public string UIPrefabPath => uiPrefabPath;
 
         /// <summary>当前已显示的界面预制件路径。</summary>
@@ -52,7 +54,7 @@ namespace ChangPai.UI
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>切换到指定界面预制件（Resources 路径，例如 UI/Panel_Lobby）。</summary>
+        /// <summary>切换到指定界面预制件（按预制件名匹配，例如 UI/Panel_Lobby）。</summary>
         public void Show(string prefabPath)
         {
             if (string.IsNullOrEmpty(prefabPath))
@@ -84,18 +86,24 @@ namespace ChangPai.UI
                 yield return null;
             }
 
-            var request = Resources.LoadAsync<GameObject>(prefabPath);
-            while (!request.isDone)
-            {
-                // 预留 10% 给实例化阶段，避免进度条卡在 100% 等实例化
-                UpdateProgress(Mathf.Clamp01(request.progress) * 0.9f);
-                yield return null;
-            }
-
-            var prefab = request.asset as GameObject;
+            var prefab = FindPrefab(prefabPath);
             if (prefab == null)
             {
-                Fail($"未找到 UI 预制件：Resources/{prefabPath}");
+                // 兼容旧工程：未在列表里配置时仍尝试从 Resources 读取
+                var request = Resources.LoadAsync<GameObject>(prefabPath);
+                while (!request.isDone)
+                {
+                    // 预留 10% 给实例化阶段，避免进度条卡在 100% 等实例化
+                    UpdateProgress(Mathf.Clamp01(request.progress) * 0.9f);
+                    yield return null;
+                }
+
+                prefab = request.asset as GameObject;
+            }
+
+            if (prefab == null)
+            {
+                Fail($"未找到界面预制件：{prefabPath}（请把预制件加入 UISceneBootstrap.uiPrefabs）");
                 yield break;
             }
 
@@ -126,6 +134,23 @@ namespace ChangPai.UI
             yield return null;
             DestroyOverlay();
             _switchRoutine = null;
+        }
+
+        /// <summary>按预制件名（路径最后一段）在 uiPrefabs 中查找。</summary>
+        private GameObject FindPrefab(string prefabPath)
+        {
+            if (uiPrefabs == null || uiPrefabs.Count == 0) return null;
+
+            string name = prefabPath;
+            int slash = name.LastIndexOf('/');
+            if (slash >= 0) name = name.Substring(slash + 1);
+
+            for (int i = 0; i < uiPrefabs.Count; i++)
+            {
+                var prefab = uiPrefabs[i];
+                if (prefab != null && prefab.name == name) return prefab;
+            }
+            return null;
         }
 
         private void UpdateProgress(float value)

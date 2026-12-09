@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using ChangPai.Core;
 using ChangPai.Net;
 using ChangPai.Proto;
@@ -65,7 +67,17 @@ namespace ChangPai.Game
         private bool _everStarted;
 
         private Text _playButtonText;
-        private bool _locationConfirmShown;
+        private Text _exitButtonText;
+
+        // 位置相近确认弹窗（H5：确认后保留等待态，服务端确认后自动关闭；8 秒未生效可重试）。
+        private LocationConfirmPanel _locationPanel;
+        private bool _locationConfirmSent;
+        private float _locationConfirmSentAt;
+
+        // 行牌中的解散投票弹窗（不可手动关闭，收到结果后自动关闭）。
+        private DissolveVotePanel _votePanel;
+        private float _votePanelGraceUntil;
+        private bool _leavePending;
 
         protected virtual void Awake()
         {
@@ -79,6 +91,15 @@ namespace ChangPai.Game
             if (voiceButton != null) voiceButton.onClick.AddListener(OnVoiceClicked);
 
             _playButtonText = playButton != null ? playButton.GetComponentInChildren<Text>() : null;
+            _exitButtonText = exitButton != null ? exitButton.GetComponentInChildren<Text>() : null;
+            if (_exitButtonText != null)
+            {
+                _exitButtonText.resizeTextForBestFit = true;
+                _exitButtonText.resizeTextMinSize = 12;
+                _exitButtonText.resizeTextMaxSize = 26;
+                _exitButtonText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                _exitButtonText.verticalOverflow = VerticalWrapMode.Truncate;
+            }
 
             EnsureReadyButton();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
@@ -95,6 +116,7 @@ namespace ChangPai.Game
             TableManager.LocationConflict += OnLocationConflict;
             TableManager.VoiceReceived += OnVoiceReceived;
             TableManager.GameResultReceived += OnGameResultReceived;
+            TableManager.VoteResultReceived += OnVoteResult;
 
             if (handView != null) handView.PlayRequested += OnCardDraggedToPlay;
 
@@ -118,15 +140,22 @@ namespace ChangPai.Game
             TableManager.LocationConflict -= OnLocationConflict;
             TableManager.VoiceReceived -= OnVoiceReceived;
             TableManager.GameResultReceived -= OnGameResultReceived;
+            TableManager.VoteResultReceived -= OnVoteResult;
             TableManager.Dispose();
         }
 
         protected virtual void Update()
         {
-            if (_countdownSeconds <= 0f) return;
-            _countdownSeconds -= Time.deltaTime;
-            if (countdownText != null)
-                countdownText.text = Mathf.Max(0, Mathf.CeilToInt(_countdownSeconds)).ToString();
+            if (_countdownSeconds > 0f)
+            {
+                _countdownSeconds -= Time.deltaTime;
+                if (countdownText != null)
+                    countdownText.text = Mathf.Max(0, Mathf.CeilToInt(_countdownSeconds)).ToString();
+            }
+
+            RefreshVoteCooldown();
+            TickVotePanelGrace();
+            TickLocationConfirm();
         }
 
         // ============================== 渲染 ==============================
@@ -171,20 +200,14 @@ namespace ChangPai.Game
             if (potText != null)
                 potText.text = room.WallRemain > 0 ? $"余牌 {room.WallRemain}" : string.Empty;
 
-            for (int i = 0; i < seatViews.Length; i++)
+            // 服务端 players 含全部玩家；显示位固定以自己为 0 号（最下方），其他人按座位顺序环绕。
+            int selfSeat = FindSelfSeat(room);
+            for (int view = 0; view < seatViews.Length; view++)
             {
-                if (seatViews[i] == null) continue;
-                SeatInfo seat = null;
-                foreach (var item in room.Seats)
-                {
-                    if (item.Seat == i)
-                    {
-                        seat = item;
-                        break;
-                    }
-                }
-                if (seat != null) seatViews[i].Bind(seat);
-                else seatViews[i].SetEmpty();
+                if (seatViews[view] == null) continue;
+                SeatInfo seat = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, seatViews.Length) == view);
+                if (seat != null) seatViews[view].Bind(seat);
+                else seatViews[view].SetEmpty();
             }
 
             RefreshProfileText(room);
@@ -203,6 +226,8 @@ namespace ChangPai.Game
             RefreshInviteButton(room);
             RefreshDeclareButton(room);
             RefreshLocationConfirm(room);
+            RefreshExitButton(room);
+            RefreshDissolveVotePanel(room);
 
             RenderPlayAreas(room);
             RenderMelds(room);
@@ -242,6 +267,17 @@ namespace ChangPai.Game
             return 0;
         }
 
+        /// <summary>
+        /// 服务端座位号 → 牌桌显示位：自己固定在 0（最下方），其他人按 seat 顺序环绕排布。
+        /// 座位视图、牌河、副露都使用同一套映射，保证牌桌随自己视角旋转。
+        /// </summary>
+        private static int SeatToViewIndex(int seat, int selfSeat, int viewCount)
+        {
+            if (viewCount <= 0) return 0;
+            int offset = (seat - selfSeat) % viewCount;
+            return offset < 0 ? offset + viewCount : offset;
+        }
+
         /// <summary>收到服务器推送的 GameStartEvent 后，才进入本局行牌阶段。</summary>
         private void OnGameStarted(RoomState room)
         {
@@ -262,11 +298,15 @@ namespace ChangPai.Game
             var bySeat = new List<int>[playAreaRoots.Length];
             for (int i = 0; i < bySeat.Length; i++) bySeat[i] = new List<int>();
 
+            int selfSeat = FindSelfSeat(room);
             foreach (var cardId in room.TableCards)
             {
                 if (cardId <= 0) continue;
-                if (room.GetPlayedSeatMap().TryGetValue(cardId, out int seat) && seat >= 0 && seat < bySeat.Length)
-                    bySeat[seat].Add(cardId);
+                if (room.GetPlayedSeatMap().TryGetValue(cardId, out int seat))
+                {
+                    int view = SeatToViewIndex(seat, selfSeat, bySeat.Length);
+                    if (view >= 0 && view < bySeat.Length) bySeat[view].Add(cardId);
+                }
             }
 
             for (int seat = 0; seat < playAreaRoots.Length; seat++)
@@ -306,12 +346,13 @@ namespace ChangPai.Game
             if (room == null || cardPrefab == null) return;
             ClearCards(meldRoots);
 
-            for (int seat = 0; seat < meldRoots.Length; seat++)
+            int selfSeat = FindSelfSeat(room);
+            for (int view = 0; view < meldRoots.Length; view++)
             {
-                var root = meldRoots[seat];
+                var root = meldRoots[view];
                 if (root == null) continue;
 
-                var seatInfo = room.Seats.Find(s => s.Seat == seat);
+                var seatInfo = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, meldRoots.Length) == view);
                 if (seatInfo == null || seatInfo.Melds.Count == 0) continue;
 
                 var cards = new List<CardInfo>();
@@ -329,7 +370,7 @@ namespace ChangPai.Game
                 for (int i = 0; i < cards.Count; i++)
                 {
                     var clone = Instantiate(cardPrefab, root);
-                    clone.name = $"MeldCard_{seat}_{i}";
+                    clone.name = $"MeldCard_{view}_{i}";
                     clone.Bind(cards[i]);
                     DisableInteraction(clone);
 
@@ -564,7 +605,10 @@ namespace ChangPai.Game
 
         // ============================== 位置相近 ==============================
 
-        /// <summary>冲突未确认且自己参与冲突时弹出确认窗；确认/退出后按钮各自处理。</summary>
+        /// <summary>
+        /// 对齐 H5：自己卷入冲突且未确认时弹出锁定弹窗；点「确认继续」后保留等待态，
+        /// 服务端确认（或冲突解除）后自动关闭；8 秒未生效则关闭并提示重试。
+        /// </summary>
         private void RefreshLocationConfirm(RoomState room)
         {
             if (room == null) return;
@@ -575,19 +619,23 @@ namespace ChangPai.Game
                 ? room.LocationConflicts.Count > 0
                 : IsUserInConflict(room, selfId);
             bool need = involved && room.LocationConfirmPending > 0 && !IsSelfLocationConfirmed(room);
+
             if (!need)
             {
-                _locationConfirmShown = false;
+                _locationConfirmSent = false;
+                CloseLocationPanel();
                 return;
             }
 
-            if (_locationConfirmShown || uiManager == null) return;
-            _locationConfirmShown = true;
+            // 已提交确认：等待服务端广播，超时由 TickLocationConfirm 处理。
+            if (_locationConfirmSent) return;
+            if (_locationPanel != null && _locationPanel.IsOpen) return;
+            if (uiManager == null) return;
 
             var args = new LocationConfirmPanel.Args
             {
                 Warning = BuildLocationWarning(room),
-                OnConfirm = () => TableReq.ConfirmLocation(OnActionFailed),
+                OnConfirm = OnLocationConfirmClicked,
                 OnLeave = () =>
                 {
                     TableReq.LeaveRoom(room.RoomId.ToString());
@@ -596,7 +644,44 @@ namespace ChangPai.Game
                 },
             };
 
-            uiManager.Show<LocationConfirmPanel>(args);
+            _locationPanel = uiManager.Show<LocationConfirmPanel>(args);
+        }
+
+        private void OnLocationConfirmClicked()
+        {
+            TableReq.ConfirmLocation(error =>
+            {
+                _locationConfirmSent = false;
+                OnActionFailed(error);
+                if (_locationPanel != null && _locationPanel.IsOpen) _locationPanel.ResetToConfirm();
+            });
+
+            // 未连接时上面的失败回调会恢复按钮，不进入等待态。
+            if (!GameNet.IsConnected) return;
+
+            _locationConfirmSent = true;
+            _locationConfirmSentAt = Time.unscaledTime;
+            if (_locationPanel != null && _locationPanel.IsOpen) _locationPanel.ShowSubmitted();
+        }
+
+        /// <summary>提交确认后 8 秒仍未生效（丢包/断线）时关闭弹窗并提示重试，避免永久锁死。</summary>
+        private void TickLocationConfirm()
+        {
+            if (!_locationConfirmSent) return;
+            if (Time.unscaledTime - _locationConfirmSentAt < 8f) return;
+
+            _locationConfirmSent = false;
+            CloseLocationPanel();
+            AppBootstrap.ShowToast("位置确认未生效，请重试");
+
+            var room = TableManager.Room;
+            if (room != null) RefreshLocationConfirm(room);
+        }
+
+        private void CloseLocationPanel()
+        {
+            if (_locationPanel != null && _locationPanel.IsOpen) _locationPanel.Close();
+            _locationPanel = null;
         }
 
         /// <summary>服务端 user_id（字符串）；座位模型里保存的就是原始 id。</summary>
@@ -622,49 +707,101 @@ namespace ChangPai.Game
             return seat != null && seat.LocationConfirmed;
         }
 
-        /// <summary>列出与自己位置相近的玩家及大致距离。</summary>
+        /// <summary>按 H5 列出所有卷入冲突的玩家，显示坐标及与自己大致的距离。</summary>
         private static string BuildLocationWarning(RoomState room)
         {
             string myUserId = SelfUserId(room);
-            var myLocation = room.ConflictLocations.Find(l => l.UserId == myUserId);
+            var myLocation = FindLocation(room, myUserId);
 
-            var lines = new List<string>();
+            var involvedIds = new List<string>();
             foreach (var pair in room.LocationConflicts)
             {
-                string otherId;
-                if (pair.UserIdA == myUserId) otherId = pair.UserIdB;
-                else if (pair.UserIdB == myUserId) otherId = pair.UserIdA;
-                else continue;
+                if (!string.IsNullOrEmpty(pair.UserIdA) && !involvedIds.Contains(pair.UserIdA))
+                    involvedIds.Add(pair.UserIdA);
+                if (!string.IsNullOrEmpty(pair.UserIdB) && !involvedIds.Contains(pair.UserIdB))
+                    involvedIds.Add(pair.UserIdB);
+            }
 
-                var otherSeat = room.Seats.Find(s => s.UserId == otherId);
-                string name = otherSeat != null ? otherSeat.Nickname : "玩家";
+            var seats = new List<SeatInfo>();
+            foreach (var id in involvedIds)
+            {
+                var seat = room.Seats.Find(s => s.UserId == id);
+                if (seat != null) seats.Add(seat);
+            }
+            seats.Sort((a, b) => a.Seat.CompareTo(b.Seat));
 
-                string distance = "位置相近";
-                if (myLocation != null)
+            var lines = new List<string>();
+            foreach (var seat in seats)
+            {
+                var location = FindLocation(room, seat.UserId);
+                string detail;
+                if (location == null)
                 {
-                    var otherLocation = room.ConflictLocations.Find(l => l.UserId == otherId);
-                    if (otherLocation != null &&
-                        LocationService.IsValid(myLocation.Latitude, myLocation.Longitude) &&
-                        LocationService.IsValid(otherLocation.Latitude, otherLocation.Longitude))
-                    {
-                        double meters = LocationService.DistanceMeters(
-                            myLocation.Latitude, myLocation.Longitude,
-                            otherLocation.Latitude, otherLocation.Longitude);
-                        distance = "约 " + LocationService.FormatDistance(meters);
-                    }
+                    detail = "位置未知";
+                }
+                else if (seat.UserId == myUserId)
+                {
+                    detail = "我的位置：" + FormatCoord(location);
+                }
+                else if (myLocation != null)
+                {
+                    double meters = LocationService.DistanceMeters(
+                        myLocation.Latitude, myLocation.Longitude,
+                        location.Latitude, location.Longitude);
+                    detail = FormatCoord(location) + "（距您约 " + LocationService.FormatDistance(meters) + "）";
+                }
+                else
+                {
+                    detail = FormatCoord(location);
                 }
 
-                lines.Add($"· {name}（{distance}）");
+                string name = string.IsNullOrEmpty(seat.Nickname) ? "玩家" : seat.Nickname;
+                lines.Add("· " + name + "\n    " + detail);
             }
 
             if (lines.Count == 0) lines.Add("· 检测到同房间玩家位置相近");
 
-            return "检测到以下玩家与你的位置相近（500 米内），请确认是否继续游戏：\n\n" +
-                   string.Join("\n", lines);
+            return "检测到以下玩家位置相近，请确认后继续本局：\n\n" + string.Join("\n", lines);
+        }
+
+        /// <summary>优先取服务端下发的全量坐标（locations），兼容只下发冲突坐标的旧字段。</summary>
+        private static PlayerLocationInfo FindLocation(RoomState room, string userId)
+        {
+            if (string.IsNullOrEmpty(userId)) return null;
+
+            var location = room.Locations.Find(l => l.UserId == userId);
+            if (location != null) return location;
+
+            location = room.ConflictLocations.Find(l => l.UserId == userId);
+            if (location != null) return location;
+
+            var seat = room.Seats.Find(s => s.UserId == userId);
+            if (seat != null && LocationService.IsValid(seat.Latitude, seat.Longitude))
+            {
+                return new PlayerLocationInfo
+                {
+                    UserId = seat.UserId,
+                    Latitude = seat.Latitude,
+                    Longitude = seat.Longitude,
+                };
+            }
+            return null;
+        }
+
+        /// <summary>坐标文本与 H5 一致：保留三位小数。</summary>
+        private static string FormatCoord(PlayerLocationInfo location)
+        {
+            return location.Latitude.ToString("0.000", CultureInfo.InvariantCulture)
+                   + ", " + location.Longitude.ToString("0.000", CultureInfo.InvariantCulture);
         }
 
         private void OnLocationConflict(Api.LocationConflictEvent push)
         {
+            // 与 H5 一致：全房提示哪些玩家位置相近，需要确认后才能开局。
+            if (push != null && push.Nicknames.Count > 0)
+            {
+                AppBootstrap.ShowToast("检测到 " + string.Join("、", push.Nicknames) + " 位置相近，需确认后才能开局");
+            }
             if (TableManager.Room != null) RenderRoom(TableManager.Room);
         }
 
@@ -838,29 +975,260 @@ namespace ChangPai.Game
                 SelfName = self != null ? self.Nickname : "我",
                 Player1Name = player1 != null ? player1.Nickname : "—",
                 Player2Name = player2 != null ? player2.Nickname : "—",
-                Distance12 = FormatDistance(player1, player2),
-                DistanceSelf1 = FormatDistance(self, player1),
-                DistanceSelf2 = FormatDistance(self, player2),
+                Distance12 = FormatDistance(room, player1, player2),
+                DistanceSelf1 = FormatDistance(room, self, player1),
+                DistanceSelf2 = FormatDistance(room, self, player2),
             };
 
             uiManager.Show<PlayerDistancePanel>(args);
         }
 
-        private static string FormatDistance(SeatInfo from, SeatInfo to)
+        /// <summary>取服务端下发的全量坐标（locations）计算距离；未上报定位的玩家显示「定位未知」。</summary>
+        private static string FormatDistance(RoomState room, SeatInfo from, SeatInfo to)
         {
             if (from == null || to == null) return "未知";
-            if (!LocationService.IsValid(from.Latitude, from.Longitude)) return "定位未知";
-            if (!LocationService.IsValid(to.Latitude, to.Longitude)) return "定位未知";
+
+            var fromLocation = FindLocation(room, from.UserId);
+            var toLocation = FindLocation(room, to.UserId);
+            if (fromLocation == null || toLocation == null) return "定位未知";
 
             double meters = LocationService.DistanceMeters(
-                from.Latitude, from.Longitude, to.Latitude, to.Longitude);
+                fromLocation.Latitude, fromLocation.Longitude,
+                toLocation.Latitude, toLocation.Longitude);
             return LocationService.FormatDistance(meters);
         }
 
         private void OnExitClicked()
         {
+            var room = TableManager.Room;
+            if (room == null || uiManager == null) return;
+
+            // 行牌中所有人只能发起/参与解散投票（与 H5 一致）
+            if (room.State == 2)
+            {
+                if (room.DissolveVote != null)
+                {
+                    AppBootstrap.ShowToast("解散投票进行中，请等待其他玩家表态");
+                    return;
+                }
+                if (IsVoteCooldown(room))
+                {
+                    AppBootstrap.ShowToast("解散投票冷却中，请稍后再试");
+                    return;
+                }
+
+                uiManager.Show<ExitRoomPanel>(new ExitRoomPanel.Args
+                {
+                    Title = "发起解散投票？",
+                    Message = "本局进行中，需所有在线玩家同意后才会解散。\n\n" + BuildSessionStandings(room),
+                    ConfirmLabel = "发起投票",
+                    OnConfirm = () => TableReq.VoteDissolve(room.RoomId.ToString(), true, OnActionFailed),
+                });
+                return;
+            }
+
+            var args = new ExitRoomPanel.Args();
+            if (IsSelfOwner(room))
+            {
+                args.Title = "确认解散房间？";
+                args.Message = "本场未打完的局将提前结束。\n\n" + BuildSessionStandings(room);
+                args.ConfirmLabel = "确认解散";
+                args.OnConfirm = () => TableReq.Dissolve(room.RoomId.ToString(), OnActionFailed);
+            }
+            else
+            {
+                args.Title = "退出房间";
+                args.Message = "确定要退出当前房间吗？";
+                args.ConfirmLabel = "确定退出";
+                args.OnConfirm = () =>
+                {
+                    if (!TableReq.LeaveRoom(room.RoomId.ToString()))
+                        TableManager.LeaveRoomLocally();
+                };
+            }
+            uiManager.Show<ExitRoomPanel>(args);
+        }
+
+        /// <summary>自己是否为房主：优先按座位上的服务端 user_id 比较。</summary>
+        private static bool IsSelfOwner(RoomState room)
+        {
+            if (room == null || string.IsNullOrEmpty(room.OwnerId)) return false;
+
+            var self = room.Seats.Find(s => s.Seat == FindSelfSeat(room));
+            if (self != null && !string.IsNullOrEmpty(self.UserId))
+                return self.UserId == room.OwnerId;
+
+            return PlayerData.Info != null && PlayerData.Info.PlayerId == ProtoMapper.ParseUserId(room.OwnerId);
+        }
+
+        private static bool IsVoteCooldown(RoomState room)
+        {
+            return room != null &&
+                   room.VoteCooldownUntilMs > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        }
+
+        /// <summary>本场战绩摘要，供解散/投票确认弹窗展示（与 H5 一致）。</summary>
+        private static string BuildSessionStandings(RoomState room)
+        {
+            bool playing = room.State == 2;
+            int completed = playing ? Math.Max(0, room.RoundIndex - 1) : room.RoundIndex;
+            string head = playing
+                ? $"已完成 {completed}/{room.TotalRounds} 局（当前局未结算）"
+                : $"已完成 {completed}/{room.TotalRounds} 局";
+
+            var seats = new List<SeatInfo>(room.Seats);
+            seats.Sort((a, b) => a.Seat.CompareTo(b.Seat));
+            var parts = new List<string>(seats.Count);
+            foreach (var seat in seats)
+            {
+                string delta = seat.Score > 0 ? "+" + seat.Score : seat.Score.ToString();
+                parts.Add($"{seat.Nickname} {delta}");
+            }
+
+            return head + "：" + (parts.Count > 0 ? string.Join(" · ", parts) : "—");
+        }
+
+        // ============================== 解散投票 ==============================
+
+        private static string SeatName(RoomState room, int seat)
+        {
+            var info = room.Seats.Find(s => s.Seat == seat);
+            return info != null ? info.Nickname : $"座位 {seat + 1}";
+        }
+
+        /// <summary>投票进行中弹出不可关闭的投票面板；无投票且不在等待结果时收起。</summary>
+        private void RefreshDissolveVotePanel(RoomState room)
+        {
             if (uiManager == null) return;
-            uiManager.Show<ExitRoomPanel>();
+
+            var vote = room != null && room.State == 2 ? room.DissolveVote : null;
+            if (vote != null)
+            {
+                _votePanelGraceUntil = 0f;
+                var panel = uiManager.Show<DissolveVotePanel>(new DissolveVotePanel.Args
+                {
+                    OnFinished = OnVoteFinished,
+                });
+                if (panel != null)
+                {
+                    _votePanel = panel;
+                    panel.Bind(room);
+                }
+                return;
+            }
+
+            // 服务器先清空投票状态、随后才下发投票结果：留一小段等待时间，避免结果面板被提前关掉。
+            if (_votePanel != null && _votePanel.IsOpen && !_votePanel.AwaitingResult &&
+                _votePanelGraceUntil <= 0f)
+                _votePanelGraceUntil = Time.unscaledTime + 3f;
+        }
+
+        /// <summary>投票结果迟迟未到（如断线）时兜底关闭投票面板。</summary>
+        private void TickVotePanelGrace()
+        {
+            if (_votePanel == null || !_votePanel.IsOpen || _votePanel.AwaitingResult) return;
+            if (_votePanelGraceUntil <= 0f || Time.unscaledTime < _votePanelGraceUntil) return;
+
+            _votePanelGraceUntil = 0f;
+            _votePanel.Close();
+            _votePanel = null;
+
+            if (_leavePending) LeaveNow();
+        }
+
+        private void OnVoteResult(Api.DissolveVoteResult result)
+        {
+            if (result == null) return;
+            var room = TableManager.Room;
+
+            if (_votePanel != null && _votePanel.IsOpen)
+            {
+                // 面板展示最终投票状态后自动关闭，再走 OnFinished 的后续逻辑。
+                _votePanelGraceUntil = 0f;
+                _votePanel.ApplyResult(result, room);
+                return;
+            }
+
+            ShowVoteResultToast(result, room);
+        }
+
+        /// <summary>投票面板自动关闭后的后续逻辑：结果提示 + 房间状态刷新；房间已解散则回大厅。</summary>
+        private void OnVoteFinished(Api.DissolveVoteResult result)
+        {
+            _votePanel = null;
+            _votePanelGraceUntil = 0f;
+
+            if (_leavePending)
+            {
+                LeaveNow();
+                return;
+            }
+
+            ShowVoteResultToast(result, TableManager.Room);
+            if (TableManager.Room != null) RenderRoom(TableManager.Room);
+        }
+
+        private static void ShowVoteResultToast(Api.DissolveVoteResult result, RoomState room)
+        {
+            if (result == null) return;
+            string initiator = room != null ? SeatName(room, result.InitiatorSeat) : "玩家";
+
+            if (result.Passed)
+            {
+                AppBootstrap.ShowToast("全员同意解散，房间即将关闭");
+            }
+            else
+            {
+                string rejector = result.RejectorSeat >= 0 && room != null
+                    ? SeatName(room, result.RejectorSeat)
+                    : "有玩家";
+                AppBootstrap.ShowToast($"{rejector} 拒绝了 {initiator} 发起的解散投票");
+            }
+        }
+
+        /// <summary>按钮文案与显隐：准备阶段房主「解散房间」、其他人「退出房间」；行牌中统一「解散房间」。</summary>
+        private void RefreshExitButton(RoomState room)
+        {
+            if (exitButton == null) return;
+            if (_exitButtonText == null) _exitButtonText = exitButton.GetComponentInChildren<Text>();
+
+            if (room != null && room.State == 2)
+            {
+                RefreshVoteCooldown();
+                return;
+            }
+
+            exitButton.interactable = true;
+            if (_exitButtonText != null)
+                _exitButtonText.text = IsSelfOwner(room) ? "解散房间" : "退出房间";
+        }
+
+        /// <summary>行牌中无投票时刷新「解散房间」按钮的冷却倒计时。</summary>
+        private void RefreshVoteCooldown()
+        {
+            var room = TableManager.Room;
+            if (exitButton == null || room == null || room.State != 2) return;
+            if (_exitButtonText == null) _exitButtonText = exitButton.GetComponentInChildren<Text>();
+
+            if (room.DissolveVote != null)
+            {
+                exitButton.interactable = true;
+                if (_exitButtonText != null) _exitButtonText.text = "解散房间";
+                return;
+            }
+
+            long remainMs = room.VoteCooldownUntilMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (remainMs > 0)
+            {
+                exitButton.interactable = false;
+                if (_exitButtonText != null)
+                    _exitButtonText.text = $"解散（{Mathf.CeilToInt(remainMs / 1000f)}s）";
+            }
+            else
+            {
+                exitButton.interactable = true;
+                if (_exitButtonText != null) _exitButtonText.text = "解散房间";
+            }
         }
 
         private void OnActionFailed(string message)
@@ -873,6 +1241,19 @@ namespace ChangPai.Game
 
         private void BackToLobby()
         {
+            // 解散投票通过时，先让面板把「全员同意」展示完，再回大厅。
+            if (_votePanel != null && _votePanel.IsOpen && _votePanel.AwaitingResult)
+            {
+                _leavePending = true;
+                return;
+            }
+
+            LeaveNow();
+        }
+
+        private void LeaveNow()
+        {
+            _leavePending = false;
             PlayerData.PendingRoom = null;
             SceneFlow.LoadLobby();
         }

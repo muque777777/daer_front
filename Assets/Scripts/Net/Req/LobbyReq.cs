@@ -58,6 +58,7 @@ namespace ChangPai.Net
                 CompetitionId = settings.CompetitionId ?? string.Empty,
                 Rules = settings.ToApiRuleConfig(),
             };
+            AttachLocation(request);
 
             GameNet.Req(MessageIds.CreateRoomReq, request);
         }
@@ -71,10 +72,29 @@ namespace ChangPai.Net
                 return;
             }
 
-            GameNet.Req(MessageIds.JoinRoomReq, new Api.JoinRoomRequest
+            var request = new Api.JoinRoomRequest
             {
                 RoomId = roomId ?? string.Empty,
-            });
+            };
+            AttachLocation(request);
+
+            GameNet.Req(MessageIds.JoinRoomReq, request);
+        }
+
+        /// <summary>带上缓存的定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
+        private static void AttachLocation(Api.CreateRoomRequest request)
+        {
+            if (request == null || !ChangPai.Core.LocationService.HasLocation) return;
+            request.Lat = ChangPai.Core.LocationService.Latitude;
+            request.Lng = ChangPai.Core.LocationService.Longitude;
+        }
+
+        /// <summary>带上缓存的定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
+        private static void AttachLocation(Api.JoinRoomRequest request)
+        {
+            if (request == null || !ChangPai.Core.LocationService.HasLocation) return;
+            request.Lat = ChangPai.Core.LocationService.Latitude;
+            request.Lng = ChangPai.Core.LocationService.Longitude;
         }
     }
 }

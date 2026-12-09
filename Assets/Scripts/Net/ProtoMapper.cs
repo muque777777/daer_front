@@ -145,6 +145,7 @@ namespace ChangPai.Net
             target ??= new RoomState();
 
             target.RoomId = ParseRoomId(src.RoomId);
+            target.OwnerId = src.OwnerId ?? string.Empty;
             target.CompetitionId = src.CompetitionId ?? string.Empty;
             target.BaseScore = src.BaseScore;
             target.RoundIndex = Math.Max(1, src.CurrentRound);
@@ -153,6 +154,15 @@ namespace ChangPai.Net
             if (target.CountdownMs <= 0) target.CountdownMs = 20000;
             if (target.Pot <= 0) target.Pot = (long)src.BaseScore * 5;
             target.RulesText = BuildRulesText(src.Rules);
+            target.VoteCooldownUntilMs = src.VoteCooldownUntilMs;
+            target.DissolveVote = null;
+            if (src.DissolveVote != null)
+            {
+                var vote = new DissolveVoteInfo { InitiatorSeat = src.DissolveVote.InitiatorSeat };
+                vote.AgreeSeats.AddRange(src.DissolveVote.AgreeSeats);
+                vote.PendingSeats.AddRange(src.DissolveVote.PendingSeats);
+                target.DissolveVote = vote;
+            }
 
             ApplyPlayers(src.Players, target);
             ApplyLocations(src, target);
@@ -223,9 +233,14 @@ namespace ChangPai.Net
                     Online = true,
                     LocationConfirmed = player.LocationConfirmed,
                     Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
+                    AvatarUrl = player.AvatarUrl ?? string.Empty,
                 };
-                if (PlayerData.Info != null && PlayerData.Info.PlayerId == seat.PlayerId)
+                // 兼容服务端未下发自己头像的旧数据：回退到本地微信头像。
+                if (string.IsNullOrEmpty(seat.AvatarUrl) &&
+                    PlayerData.Info != null && PlayerData.Info.PlayerId == seat.PlayerId)
+                {
                     seat.AvatarUrl = PlayerData.Info.AvatarUrl;
+                }
                 if (previous.TryGetValue(player.Seat, out var old))
                 {
                     seat.CardCount = old.CardCount;
@@ -248,6 +263,23 @@ namespace ChangPai.Net
                     UserIdA = pair.UserIdA,
                     UserIdB = pair.UserIdB,
                 });
+            }
+
+            target.Locations.Clear();
+            foreach (var location in src.Locations)
+            {
+                var info = new PlayerLocationInfo
+                {
+                    UserId = location.UserId,
+                    Latitude = location.Lat,
+                    Longitude = location.Lng,
+                };
+                target.Locations.Add(info);
+
+                var seat = target.Seats.Find(s => s.UserId == location.UserId);
+                if (seat == null) continue;
+                seat.Latitude = location.Lat;
+                seat.Longitude = location.Lng;
             }
 
             target.ConflictLocations.Clear();

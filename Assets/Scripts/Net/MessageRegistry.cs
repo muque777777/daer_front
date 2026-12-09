@@ -20,6 +20,7 @@ namespace ChangPai.Net
             { MessageIds.VoicePush, VoiceEvent.Parser },
             { MessageIds.GameStatePush, GameState.Parser },
             { MessageIds.GameResultPush, GameResult.Parser },
+            { MessageIds.VoteResultPush, DissolveVoteResult.Parser },
             { MessageIds.HeartbeatResp, HeartbeatResp.Parser },
             { MessageIds.ReconnectResp, ReconnectResp.Parser },
 

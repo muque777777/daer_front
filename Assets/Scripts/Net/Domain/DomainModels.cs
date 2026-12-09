@@ -52,7 +52,7 @@ namespace ChangPai.Proto
         public int Seat;
         public long PlayerId;
         public string Nickname = string.Empty;
-        /// <summary>座位头像地址（目前仅自己使用微信头像）。</summary>
+        /// <summary>座位头像地址（服务端下发，可能为空；为空时展示占位图）。</summary>
         public string AvatarUrl = string.Empty;
         public long Gold;
         public int Score;
@@ -92,10 +92,20 @@ namespace ChangPai.Proto
         public double Longitude;
     }
 
+    /// <summary>行牌中的解散投票状态。</summary>
+    public sealed class DissolveVoteInfo
+    {
+        public int InitiatorSeat;
+        public readonly List<int> AgreeSeats = new List<int>();
+        public readonly List<int> PendingSeats = new List<int>();
+    }
+
     /// <summary>牌桌/房间视图模型。</summary>
     public sealed class RoomState
     {
         public long RoomId;
+        /// <summary>房主 user_id；只有房主可以发起解散。</summary>
+        public string OwnerId = string.Empty;
         public string CompetitionId = string.Empty;
         public int BaseScore;
         public int RoundIndex = 1;
@@ -126,6 +136,8 @@ namespace ChangPai.Proto
         public readonly List<LocationConflictPair> LocationConflicts = new List<LocationConflictPair>();
         /// <summary>冲突参与者坐标，供确认弹窗展示大致位置。</summary>
         public readonly List<PlayerLocationInfo> ConflictLocations = new List<PlayerLocationInfo>();
+        /// <summary>房间内所有已上报定位的玩家坐标（无论是否位置相近），供距离展示使用。</summary>
+        public readonly List<PlayerLocationInfo> Locations = new List<PlayerLocationInfo>();
 
         /// <summary>是否处于爆牌声明阶段。</summary>
         public bool Declaring;
@@ -133,6 +145,11 @@ namespace ChangPai.Proto
         public bool SelfCanDeclareBao;
         /// <summary>本次声明截止时间（客户端本地毫秒时间戳）。</summary>
         public long DeclareDeadlineMs;
+
+        /// <summary>行牌中的解散投票；null 表示没有进行中的投票。</summary>
+        public DissolveVoteInfo DissolveVote;
+        /// <summary>下一轮解散投票最早可发起时间（Unix 毫秒）；0 表示可立即发起。</summary>
+        public long VoteCooldownUntilMs;
     }
 
     /// <summary>大厅推荐房间。</summary>

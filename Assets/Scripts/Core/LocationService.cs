@@ -6,13 +6,57 @@ namespace ChangPai.Core
 {
     /// <summary>
     /// 微信小游戏定位封装：统一返回 gcj02 经纬度。
-    /// 编辑器/非小游戏环境下返回演示坐标，保证牌桌距离功能可本地联调。
+    /// 优先精确位置；类目/后台未开通 wx.getLocation 权限时回退模糊定位（误差可达数百米）。
     /// </summary>
     public static class LocationService
     {
         /// <summary>演示坐标（湖南常德），仅编辑器与定位失败兜底使用。</summary>
         public const double DemoLatitude = 29.0300;
         public const double DemoLongitude = 111.6900;
+
+        /// <summary>是否已取得可用于上报的定位。</summary>
+        public static bool HasLocation { get; private set; }
+
+        /// <summary>最近一次成功获取的纬度（gcj02）。</summary>
+        public static double Latitude { get; private set; }
+
+        /// <summary>最近一次成功获取的经度（gcj02）。</summary>
+        public static double Longitude { get; private set; }
+
+        private static bool _requesting;
+        private static float _locatedAt;
+
+        /// <summary>
+        /// 登录后调用一次：获取并缓存当前定位，供创建/加入房间时随请求上报（同 H5 的 geoCoords）。
+        /// 用户拒绝授权或获取失败时静默跳过，服务端视为未上报，不阻断进房。
+        /// </summary>
+        public static void WarmUp()
+        {
+#if UNITY_EDITOR
+            // 编辑器没有真实定位，不上报演示坐标，避免本地多客户端测试被误判为“位置相近”。
+            return;
+#else
+            if (_requesting) return;
+            if (HasLocation && Time.realtimeSinceStartup - _locatedAt < 300f) return;
+
+            _requesting = true;
+            Get((lat, lng) =>
+            {
+                _requesting = false;
+                if (!IsValid(lat, lng)) return;
+
+                Latitude = lat;
+                Longitude = lng;
+                _locatedAt = Time.realtimeSinceStartup;
+                HasLocation = true;
+                Debug.Log($"[Location] 已缓存定位 lat={lat} lng={lng}");
+            }, error =>
+            {
+                _requesting = false;
+                Debug.LogWarning("[Location] 未取得定位，创建/加入房间将不上报坐标: " + error);
+            });
+#endif
+        }
 
         /// <summary>获取当前定位；onFail 在用户拒绝授权或定位失败时触发。</summary>
         public static void Get(Action<double, double> onSuccess, Action<string> onFail = null)
@@ -47,27 +91,8 @@ namespace ChangPai.Core
 #if !UNITY_EDITOR
         private static void RequestLocation(Action<double, double> onSuccess, Action<string> onFail)
         {
-            // 小游戏精确地理位置（wx.getLocation）受类目与后台接口权限限制，游戏类目无法开通，
-            // 官方建议改用模糊地理位置；模糊定位失败时再退回精确位置兜底。
-            WX.GetFuzzyLocation(new GetFuzzyLocationOption
-            {
-                type = "gcj02",
-                success = result =>
-                {
-                    Debug.Log($"[Location] 模糊定位成功 lat={result.latitude} lng={result.longitude}");
-                    onSuccess(result.latitude, result.longitude);
-                },
-                fail = result =>
-                {
-                    string fuzzyError = string.IsNullOrEmpty(result.errMsg) ? "模糊定位失败" : result.errMsg;
-                    Debug.LogWarning("[Location] 模糊定位失败: " + fuzzyError + "，尝试精确位置");
-                    RequestPreciseLocation(onSuccess, onFail, fuzzyError);
-                },
-            });
-        }
-
-        private static void RequestPreciseLocation(Action<double, double> onSuccess, Action<string> onFail, string fuzzyError)
-        {
+            // 优先精确位置：wx.getFuzzyLocation 每次都会附加数百米级随机偏移，
+            // 两个挨在一起的手机也可能被算成相隔几百米，无法用于“位置相近”判定。
             WX.GetLocation(new GetLocationOption
             {
                 type = "gcj02",
@@ -80,9 +105,29 @@ namespace ChangPai.Core
                 },
                 fail = result =>
                 {
-                    string err = string.IsNullOrEmpty(result.errMsg) ? "定位失败" : result.errMsg;
-                    Debug.LogWarning("[Location] 定位失败: " + err);
-                    onFail?.Invoke(err + " | 模糊定位: " + fuzzyError);
+                    string preciseError = string.IsNullOrEmpty(result.errMsg) ? "定位失败" : result.errMsg;
+                    Debug.LogWarning("[Location] 精确定位失败: " + preciseError + "，尝试模糊定位");
+                    RequestFuzzyLocation(onSuccess, onFail, preciseError);
+                },
+            });
+        }
+
+        private static void RequestFuzzyLocation(Action<double, double> onSuccess, Action<string> onFail, string preciseError)
+        {
+            // 小游戏精确地理位置受类目与后台接口权限限制时，退回官方推荐的模糊定位。
+            WX.GetFuzzyLocation(new GetFuzzyLocationOption
+            {
+                type = "gcj02",
+                success = result =>
+                {
+                    Debug.Log($"[Location] 模糊定位成功 lat={result.latitude} lng={result.longitude}");
+                    onSuccess(result.latitude, result.longitude);
+                },
+                fail = result =>
+                {
+                    string err = string.IsNullOrEmpty(result.errMsg) ? "模糊定位失败" : result.errMsg;
+                    Debug.LogWarning("[Location] 模糊定位失败: " + err);
+                    onFail?.Invoke(err + " | 精确定位: " + preciseError);
                 },
             });
         }

@@ -139,6 +139,12 @@ namespace ChangPai.Game
                 NetworkManager.Instance.ReconnectFinished += OnReconnectRefresh;
 
             LobbyReq.RequestLobbyInfo(OnRequestFailed);
+
+            // 重登/断线恢复：登录完成后、房间推送处理器注册好之后再补发 Resume。
+            // 分享邀请优先，避免把玩家拉回旧房间。
+            if (string.IsNullOrEmpty(PlayerData.PendingInviteRoomId) && NetworkManager.Exists)
+                NetworkManager.Instance.ResumePendingRoom();
+
             TryEnterInviteRoom();
             ShopReq.GetWallet(resp =>
             {
@@ -200,7 +206,9 @@ namespace ChangPai.Game
         private void OnRoomUpdated(RoomState room)
         {
             if (!SceneFlow.IsLobby) return;
-            if (room.State >= 1) SceneFlow.LoadTable();
+            // 登录后补发的 Resume 会推送房间状态（可能还在等待开局，State=0），
+            // 只要大厅收到房间状态就说明恢复了房间，直接回到牌桌。
+            SceneFlow.LoadTable();
         }
 
         private void OnGameStarted(RoomState room)

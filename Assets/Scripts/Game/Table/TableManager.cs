@@ -30,6 +30,9 @@ namespace ChangPai.Game
         /// <summary>收到本局结算推送。</summary>
         public static event Action<Api.GameResult> GameResultReceived;
 
+        /// <summary>收到一轮解散投票结束的通知。</summary>
+        public static event Action<Api.DissolveVoteResult> VoteResultReceived;
+
         /// <summary>操作失败，参数为可直接展示的错误文案。</summary>
         public static event Action<string> ActionFailed;
 
@@ -129,6 +132,10 @@ namespace ChangPai.Game
                 push => GameResultReceived?.Invoke(push),
                 message => Debug.LogWarning($"[Table] 结算推送处理失败: {message}"));
 
+            GameNet.Resp<Api.DissolveVoteResult>(MessageIds.VoteResultPush,
+                push => VoteResultReceived?.Invoke(push),
+                message => Debug.LogWarning($"[Table] 投票结果处理失败: {message}"));
+
             if (NetworkManager.Exists) NetworkManager.Instance.WireError += OnWireError;
         }
 
@@ -155,6 +162,7 @@ namespace ChangPai.Game
             GameNet.Unregister(MessageIds.LocationConflictPush);
             GameNet.Unregister(MessageIds.VoicePush);
             GameNet.Unregister(MessageIds.GameResultPush);
+            GameNet.Unregister(MessageIds.VoteResultPush);
 
             Room = null;
             RoomUpdated = null;
@@ -162,6 +170,7 @@ namespace ChangPai.Game
             LocationConflict = null;
             VoiceReceived = null;
             GameResultReceived = null;
+            VoteResultReceived = null;
             ActionFailed = null;
             LeftRoom = null;
             _gameStarted = false;

@@ -331,12 +331,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: faa9840772f2ebc45a0468f1d59a0fb6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  heartbeatInterval: 5
-  heartbeatTimeout: 12
-  reconnectBaseDelay: 1
-  reconnectMaxDelay: 10
-  connectTimeout: 6
-  reconnectRequestTimeout: 10
   SessionToken: 
   PlayerId: 0
 --- !u!4 &1319551801
@@ -404,6 +398,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   uiPrefabPath: UI/Panel_Login
+  uiPrefabs:
+  - {fileID: 6999024875738653944, guid: f1bffd44bbc96d9468144c9f2f702c93, type: 3}
+  - {fileID: 5095939627296633803, guid: e14737587de349c4aaf74cb5e43bf1c2, type: 3}
+  - {fileID: 7413619779540960543, guid: b5f9493b585624a4ca16987634956220, type: 3}
   loadingTip: "\u52A0\u8F7D\u4E2D..."
 --- !u!1 &1628928414
 GameObject:

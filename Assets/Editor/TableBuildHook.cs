@@ -30,7 +30,7 @@ namespace ChangPai.EditorTools
         [MenuItem("长牌/重建+Run 牌桌 _F5", false, 5)]
         public static void RebuildAndRun()
         {
-            const string tablePrefab = "Assets/Resources/UI/Panel_Table.prefab";
+            const string tablePrefab = "Assets/Prefabs/UI/Panel_Table.prefab";
 
             // Panel_Table 的控件位置是人工调好的：已存在时只运行、不重建。
             if (System.IO.File.Exists(tablePrefab))

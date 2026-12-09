@@ -31,6 +31,12 @@ namespace ChangPai.Net
         public const uint PassReq = 1304;
         public const uint DeclareBaoReq = 1305;
         public const uint VoiceReq = 1306;
+        public const uint ClaimChiReq = 1307;
+        public const uint ClaimPengReq = 1308;
+        public const uint ClaimZhaoReq = 1309;
+        public const uint ClaimHuReq = 1310;
+        public const uint SelfDrawWinReq = 1311;
+        public const uint DeclareQuadReq = 1312;
 
         // 服务端推送（room.proto / game.proto）
         public const uint RoomStatePush = 2001;

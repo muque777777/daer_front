@@ -60,11 +60,29 @@ namespace ChangPai.Game
         [SerializeField] private Text circleText;
         [SerializeField] private Text lastDiscardText;
 
-        private float _countdownSeconds;
+        [Header("操作栏")]
+        [Tooltip("可选；预制件未配置时会在运行时自动创建")]
+        [SerializeField] private RectTransform actionBar;
+
         private bool _gameStarted;
-        private int _lastResultSeq = -1;
+        private long _lastResultSeq = -1;
+        private string _lastResultRoundId = string.Empty;
+        private int _lastResultRound = -1;
         private long _inviteRoomId;
         private bool _everStarted;
+
+        // 运行时操作栏（胡/碰/招/吃/过/自摸/打牌）
+        private RectTransform _actionBar;
+        private Button _btnClaimHu;
+        private Button _btnClaimPeng;
+        private Button _btnClaimZhao;
+        private Button _btnClaimChi;
+        private Button _btnActionPass;
+        private Button _btnSelfWin;
+        private Button _btnDiscardAction;
+        private Button _btnDeclareBao;
+        private readonly List<Button> _activeActionButtons = new List<Button>();
+        private readonly List<Button> _quadButtons = new List<Button>();
 
         private Text _playButtonText;
         private Text _exitButtonText;
@@ -102,6 +120,7 @@ namespace ChangPai.Game
             }
 
             EnsureReadyButton();
+            EnsureActionBar();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
             if (inviteButton != null) inviteButton.onClick.AddListener(OnInviteClicked);
         }
@@ -146,16 +165,32 @@ namespace ChangPai.Game
 
         protected virtual void Update()
         {
-            if (_countdownSeconds > 0f)
-            {
-                _countdownSeconds -= Time.deltaTime;
-                if (countdownText != null)
-                    countdownText.text = Mathf.Max(0, Mathf.CeilToInt(_countdownSeconds)).ToString();
-            }
-
+            RefreshCountdown();
             RefreshVoteCooldown();
             TickVotePanelGrace();
             TickLocationConfirm();
+        }
+
+        /// <summary>用服务端下发的绝对截止时间刷新牌桌倒计时（mm:ss）。</summary>
+        private void RefreshCountdown()
+        {
+            if (countdownText == null) return;
+
+            var room = TableManager.Room;
+            if (room == null || room.State != 2 || room.DeadlineAtMs <= 0)
+            {
+                if (countdownText.text.Length > 0) countdownText.text = string.Empty;
+                return;
+            }
+
+            long remainMs = room.DeadlineAtMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            countdownText.text = FormatCountdown(remainMs);
+        }
+
+        private static string FormatCountdown(long remainMs)
+        {
+            int total = Mathf.Max(0, Mathf.CeilToInt(remainMs / 1000f));
+            return (total / 60).ToString("00") + ":" + (total % 60).ToString("00");
         }
 
         // ============================== 渲染 ==============================
@@ -185,12 +220,8 @@ namespace ChangPai.Game
             }
             if (room.State == 2 || room.State == 3) _everStarted = true;
 
-            // 只有行牌阶段才倒计时；等待准备/局间不显示读秒
-            _countdownSeconds = room.State == 2 ? room.CountdownMs / 1000f : 0f;
-            if (countdownText != null)
-                countdownText.text = _countdownSeconds > 0f
-                    ? Mathf.CeilToInt(_countdownSeconds).ToString()
-                    : string.Empty;
+            // 读取服务端绝对截止时间，行牌/声明/响应阶段都显示倒计时
+            RefreshCountdown();
 
             if (roomInfoText != null)
             {
@@ -202,20 +233,30 @@ namespace ChangPai.Game
 
             // 服务端 players 含全部玩家；显示位固定以自己为 0 号（最下方），其他人按座位顺序环绕。
             int selfSeat = FindSelfSeat(room);
+            bool hasActiveSeat = room.State == 2 && (room.Phase == "playing" || room.Phase == "claiming");
             for (int view = 0; view < seatViews.Length; view++)
             {
                 if (seatViews[view] == null) continue;
                 SeatInfo seat = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, seatViews.Length) == view);
-                if (seat != null) seatViews[view].Bind(seat);
-                else seatViews[view].SetEmpty();
+                if (seat != null)
+                {
+                    seatViews[view].Bind(seat);
+                    // 当前操作玩家头像显示呼吸框
+                    seatViews[view].SetCurrent(hasActiveSeat && seat.Seat == room.CurrentSeat);
+                }
+                else
+                {
+                    seatViews[view].SetEmpty();
+                }
             }
 
             RefreshProfileText(room);
 
             if (handView != null) handView.ApplyCards(room.MyCards);
+            ApplyRecommendation(room);
 
             if (stateText != null)
-                stateText.text = BuildStateText(room);
+                stateText.text = AppendRecommendation(room, BuildStateText(room));
 
             if (exposedText != null)
                 exposedText.text = room.ExposedCard != null ? $"翻墙  {CardText(room.ExposedCard)}" : "翻墙  —";
@@ -225,6 +266,7 @@ namespace ChangPai.Game
             RefreshReadyButton(room);
             RefreshInviteButton(room);
             RefreshDeclareButton(room);
+            RefreshActions(room);
             RefreshLocationConfirm(room);
             RefreshExitButton(room);
             RefreshDissolveVotePanel(room);
@@ -250,7 +292,20 @@ namespace ChangPai.Game
                 return "等待其他玩家声明爆牌";
             }
 
-            if (phase == "claiming") return "等待回应";
+            if (phase == "claiming")
+            {
+                var opts = room.ClaimOptions;
+                if (opts != null && opts.MustClaim) return "必须响应：胡/碰/招";
+                if (opts != null && opts.Any) return "轮到你响应：胡/碰/招/吃/过";
+                return "等待其他玩家响应";
+            }
+            if (room.DrawAckRequired)
+            {
+                var opts = room.ClaimOptions;
+                if (opts != null && opts.MustClaim) return "必须响应：胡/碰/招";
+                if (opts != null && opts.Any) return "翻牌可操作：胡/碰/招/吃/过";
+                return "翻牌后请选择操作";
+            }
             if (phase == "finished") return "本局结束";
 
             return room.CurrentSeat == FindSelfSeat(room) ? "轮到你出牌" : "等待其他玩家出牌";
@@ -462,6 +517,87 @@ namespace ChangPai.Game
         private static string CardText(CardInfo card)
         {
             return ChangPaiCard.TryFrom(card, out var model) ? model.Text : "?";
+        }
+
+        // ============================== 推荐 ==============================
+
+        /// <summary>手牌中高亮服务端推荐打出的牌。</summary>
+        private void ApplyRecommendation(RoomState room)
+        {
+            if (handView == null) return;
+
+            var rec = room != null ? room.Recommendation : null;
+            if (rec != null && rec.Action == "discard" && rec.Card != null)
+                handView.SetRecommendedCards(new[] { rec.Card });
+            else
+                handView.SetRecommendedCards(null);
+        }
+
+        private static string AppendRecommendation(RoomState room, string text)
+        {
+            var rec = room != null ? room.Recommendation : null;
+            if (rec == null || string.IsNullOrEmpty(rec.Action)) return text;
+
+            string label = RecommendationLabel(rec);
+            return string.IsNullOrEmpty(label) ? text : text + " · 推荐：" + label;
+        }
+
+        private static string RecommendationLabel(RecommendationInfo rec)
+        {
+            switch (rec.Action)
+            {
+                case "discard": return rec.Card != null ? "打 " + CardText(rec.Card) : "打牌";
+                case "self_draw_win": return "自摸";
+                case "declare_quad": return rec.Card != null ? "招/拢 " + CardText(rec.Card) : "招/拢";
+                case "claim_hu": return "胡";
+                case "claim_zhao": return "招";
+                case "claim_peng": return "碰";
+                case "claim_chi": return "吃";
+                case "pass": return "过";
+                case "declare_bao": return "爆牌";
+                default: return rec.Action;
+            }
+        }
+
+        private static bool IsRecommendedChi(RoomState room, ChiOptionInfo option)
+        {
+            var rec = room != null ? room.Recommendation : null;
+            if (rec == null || rec.Action != "claim_chi" || option == null) return false;
+
+            return SameFaceSet(new[] { option.First, option.Second }, rec.Cards);
+        }
+
+        private static bool IsRecommendedCompare(RoomState room, IList<CardInfo> compare)
+        {
+            var rec = room != null ? room.Recommendation : null;
+            if (rec == null || rec.Action != "claim_chi" || rec.CompareCards.Count == 0) return false;
+
+            return SameFaceSet(compare, rec.CompareCards);
+        }
+
+        private static bool SameFace(CardInfo a, CardInfo b)
+        {
+            return a != null && b != null && a.Rank == b.Rank && a.Suit == b.Suit;
+        }
+
+        private static bool SameFaceSet(IList<CardInfo> a, IList<CardInfo> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+
+            var used = new bool[b.Count];
+            foreach (var card in a)
+            {
+                bool found = false;
+                for (int i = 0; i < b.Count; i++)
+                {
+                    if (used[i] || !SameFace(card, b[i])) continue;
+                    used[i] = true;
+                    found = true;
+                    break;
+                }
+                if (!found) return false;
+            }
+            return true;
         }
 
         private void RefreshProfileText(RoomState room)
@@ -839,13 +975,37 @@ namespace ChangPai.Game
         private void OnGameResultReceived(Api.GameResult result)
         {
             if (result == null) return;
-            if (result.ResultSeq <= _lastResultSeq) return;
+
+            // 同一局的同一条结算可能被重复推送（断线快照等），按「牌局 roundId + resultSeq」去重。
+            // 不能只比较 resultSeq：新的一场 resultSeq 会从 1 重新计数，会被误判成重复而不再弹结算。
+            bool duplicated = !string.IsNullOrEmpty(result.RoundId)
+                ? result.ResultSeq == _lastResultSeq && string.Equals(result.RoundId, _lastResultRoundId)
+                : result.ResultSeq == _lastResultSeq && result.Round == _lastResultRound;
+            if (duplicated) return;
+
             _lastResultSeq = result.ResultSeq;
+            _lastResultRoundId = result.RoundId ?? string.Empty;
+            _lastResultRound = result.Round;
 
             Debug.Log($"[Table] 收到结算：reason={result.Reason} round={result.Round} final={result.FinalRound} " +
                       $"bao={result.BaoType} special={result.Special} patterns={string.Join(",", result.Patterns)}");
 
-            if (uiManager != null) uiManager.Show<GameResultPanel>(result);
+            if (uiManager == null) return;
+
+            var room = TableManager.Room;
+            // 本局已结束（standard 胡牌/黄庄）才显示「准备下一局」；血战中间胡继续行牌。
+            bool roundEnd = result.FinalRound ||
+                            (room != null && (room.State == 1 || room.State == 3 || room.Phase == "finished"));
+
+            // 上次结算还没关就来了新结算时，先关掉旧面板，保证按新结果重新渲染。
+            if (uiManager.IsOpen<GameResultPanel>()) uiManager.Hide<GameResultPanel>();
+
+            uiManager.Show<GameResultPanel>(new GameResultPanel.Args
+            {
+                Result = result,
+                CanReadyNext = roundEnd && !result.FinalRound,
+                OnReadyNext = OnReadyClicked,
+            });
         }
 
         private void OnReadyClicked()
@@ -926,6 +1086,7 @@ namespace ChangPai.Game
             }
 
             TableReq.PlayCards(TableManager.Room, ids, OnActionFailed);
+            HideActionBarUntilNextState();
         }
 
         /// <summary>「过」按钮：放弃本次响应。</summary>
@@ -938,12 +1099,404 @@ namespace ChangPai.Game
             }
 
             TableReq.Pass(OnActionFailed);
+            HideActionBarUntilNextState();
             AppBootstrap.ShowToast("已过牌");
         }
 
         private void OnHintClicked()
         {
-            AppBootstrap.ShowToast("开发中，尽情期待");
+            var rec = TableManager.Room != null ? TableManager.Room.Recommendation : null;
+            if (rec == null || string.IsNullOrEmpty(rec.Action))
+            {
+                AppBootstrap.ShowToast("暂无推荐，等待服务端提示");
+                return;
+            }
+
+            string label = RecommendationLabel(rec);
+            AppBootstrap.ShowToast(string.IsNullOrEmpty(rec.Reason)
+                ? $"推荐：{label}"
+                : $"推荐：{label}\n{rec.Reason}");
+        }
+
+        // ============================== 操作栏（吃/碰/招/胡/提/自摸） ==============================
+
+        /// <summary>预制件没有操作栏时，运行时创建一行上下文按钮。</summary>
+        private void EnsureActionBar()
+        {
+            if (actionBar != null)
+            {
+                _actionBar = actionBar;
+            }
+            else
+            {
+                var go = new GameObject("_trActionBar", typeof(RectTransform));
+                _actionBar = (RectTransform)go.transform;
+                _actionBar.SetParent(transform, false);
+                var uiRoot = transform.Find("UI");
+                if (uiRoot != null) _actionBar.SetSiblingIndex(uiRoot.GetSiblingIndex());
+
+                _actionBar.anchorMin = new Vector2(0.5f, 0f);
+                _actionBar.anchorMax = new Vector2(0.5f, 0f);
+                _actionBar.pivot = new Vector2(0.5f, 0f);
+                // 放在自己牌河与中央最后出牌之间的空白带，避免遮挡任何牌
+                _actionBar.anchoredPosition = new Vector2(0f, 730f);
+                _actionBar.sizeDelta = new Vector2(1040f, 76f);
+            }
+
+            _btnClaimHu = CreateActionButton("_btnClaimHu", "胡", OnClaimHuClicked);
+            _btnClaimPeng = CreateActionButton("_btnClaimPeng", "碰", OnClaimPengClicked);
+            _btnClaimZhao = CreateActionButton("_btnClaimZhao", "招", OnClaimZhaoClicked);
+            _btnClaimChi = CreateActionButton("_btnClaimChi", "吃", OnClaimChiClicked);
+            _btnActionPass = CreateActionButton("_btnActionPass", "过", OnPassClicked);
+            _btnSelfWin = CreateActionButton("_btnSelfWin", "自摸", OnSelfDrawWinClicked);
+            _btnDiscardAction = CreateActionButton("_btnDiscardAction", "打牌", OnDiscardActionClicked);
+            _btnDeclareBao = CreateActionButton("_btnDeclareBao", "爆牌", OnDeclareBaoClicked);
+
+            _actionBar.gameObject.SetActive(false);
+        }
+
+        private Button CreateActionButton(string name, string label, Action onClick)
+        {
+            var button = RuntimeUi.CreateButton(name, _actionBar, label, 30,
+                new Vector2(176f, 76f), Vector2.zero, onClick, RuntimeUi.ButtonColor);
+            var text = button.GetComponentInChildren<Text>();
+            if (text != null)
+            {
+                text.color = RuntimeUi.TextColor;
+                text.resizeTextForBestFit = true;
+                text.resizeTextMinSize = 16;
+                text.resizeTextMaxSize = 30;
+            }
+            button.gameObject.SetActive(false);
+            return button;
+        }
+
+        /// <summary>根据当前阶段显示可执行操作；行牌中自己的回合同时展示自摸/提/打牌。</summary>
+        private void RefreshActions(RoomState room)
+        {
+            if (_actionBar == null) return;
+
+            var opts = room != null ? room.ClaimOptions : null;
+            bool claiming = room != null && room.State == 2 &&
+                            (room.Phase == "claiming" || room.DrawAckRequired);
+            // 服务端在别人响应阶段也会推 claiming，只有本家有实际吃/碰/招/胡选项时才显示操作栏
+            bool hasClaim = opts != null &&
+                            (opts.CanHu || opts.CanPeng || opts.CanZhao || opts.CanChi ||
+                             opts.ChiOptions.Count > 0);
+            bool claimActing = claiming && (hasClaim || (opts != null && opts.MustClaim) || room.DrawAckRequired);
+            bool declaring = room != null && room.State == 2 && room.Declaring;
+            bool myTurn = room != null && room.State == 2 && room.Phase == "playing" &&
+                          room.CurrentSeat == FindSelfSeat(room);
+
+            bool visible = claimActing || declaring || myTurn;
+            // 操作栏出现时隐藏底部固定行，避免两排按钮重叠
+            SetFixedActionsVisible(!visible);
+            _actionBar.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            SetButtonActive(_btnClaimHu, false);
+            SetButtonActive(_btnClaimPeng, false);
+            SetButtonActive(_btnClaimZhao, false);
+            SetButtonActive(_btnClaimChi, false);
+            SetButtonActive(_btnActionPass, false);
+            SetButtonActive(_btnSelfWin, false);
+            SetButtonActive(_btnDiscardAction, false);
+            SetButtonActive(_btnDeclareBao, false);
+            foreach (var button in _quadButtons)
+            {
+                if (button != null) RuntimeUi.Destroy(button.gameObject);
+            }
+            _quadButtons.Clear();
+            _activeActionButtons.Clear();
+
+            var rec = room.Recommendation;
+            string recAction = rec != null ? rec.Action : string.Empty;
+
+            if (claimActing)
+            {
+                if (opts != null && opts.CanHu) ShowAction(_btnClaimHu, "胡", recAction == "claim_hu");
+                if (opts != null && opts.CanPeng) ShowAction(_btnClaimPeng, "碰", recAction == "claim_peng");
+                if (opts != null && opts.CanZhao) ShowAction(_btnClaimZhao, "招", recAction == "claim_zhao");
+                if (opts != null && opts.CanChi) ShowAction(_btnClaimChi, "吃", recAction == "claim_chi");
+                // 只有确实有可响应的牌（或有摸牌确认）时才给「过」
+                if (opts != null && !opts.MustClaim && (hasClaim || room.DrawAckRequired))
+                    ShowAction(_btnActionPass, "过", recAction == "pass");
+            }
+            else if (declaring)
+            {
+                int selfSeat = FindSelfSeat(room);
+                var self = room.Seats.Find(s => s.Seat == selfSeat);
+                bool responded = self != null && self.DeclareResponded;
+
+                if (room.SelfCanSpecialWin)
+                    ShowAction(_btnSelfWin, "起手胡", recAction == "self_draw_win");
+
+                AddQuadButtons(room, rec, recAction);
+
+                if (!responded)
+                {
+                    if (room.SelfCanDeclareBao)
+                        ShowAction(_btnDeclareBao, "爆牌（叫牌）", recAction == "declare_bao");
+                    ShowAction(_btnActionPass, "不爆", recAction == "pass");
+                }
+            }
+            else
+            {
+                if (room.SelfCanSpecialWin) ShowAction(_btnSelfWin, "自摸胡", recAction == "self_draw_win");
+
+                AddQuadButtons(room, rec, recAction);
+
+                bool discardRecommended = rec != null && rec.Action == "discard" && rec.Card != null;
+                ShowAction(_btnDiscardAction,
+                    discardRecommended ? "打牌：" + CardText(rec.Card) : "打牌",
+                    discardRecommended);
+            }
+
+            LayoutActionButtons();
+        }
+
+        /// <summary>把当前可提/垅的牌各做成一个按钮（声明阶段与行牌阶段共用）。</summary>
+        private void AddQuadButtons(RoomState room, RecommendationInfo rec, string recAction)
+        {
+            foreach (var card in room.SelfQuadCards)
+            {
+                var quadCard = card;
+                var button = CreateActionButton("_btnQuad", "招/拢", () => OnQuadClicked(quadCard));
+                _quadButtons.Add(button);
+
+                bool recommended = recAction == "declare_quad" && rec != null && SameFace(rec.Card, quadCard);
+                ShowAction(button, "招/拢 " + CardText(quadCard), recommended);
+            }
+        }
+
+        private void ShowAction(Button button, string label, bool recommended)
+        {
+            if (button == null) return;
+
+            button.gameObject.SetActive(true);
+            _activeActionButtons.Add(button);
+
+            var text = button.GetComponentInChildren<Text>();
+            if (text != null)
+            {
+                text.text = recommended ? label + " ·荐" : label;
+                text.color = recommended ? new Color32(0x3A, 0x2E, 0x10, 0xFF) : RuntimeUi.TextColor;
+            }
+
+            var image = button.GetComponent<Image>();
+            if (image != null) image.color = recommended ? RuntimeUi.ButtonAccent : RuntimeUi.ButtonColor;
+        }
+
+        private void LayoutActionButtons()
+        {
+            int count = _activeActionButtons.Count;
+            if (count == 0) return;
+
+            const float gap = 10f;
+            float width = Mathf.Clamp((1040f - (count - 1) * gap) / count, 120f, 176f);
+            float total = count * width + (count - 1) * gap;
+            float start = -total * 0.5f + width * 0.5f;
+
+            for (int i = 0; i < count; i++)
+            {
+                var rect = (RectTransform)_activeActionButtons[i].transform;
+                rect.sizeDelta = new Vector2(width, 76f);
+                rect.anchoredPosition = new Vector2(start + i * (width + gap), 0f);
+            }
+        }
+
+        private void SetFixedActionsVisible(bool visible)
+        {
+            // 操作栏只隐藏重复的「出牌/过」，保留理牌、提示、距离等工具按钮。
+            SetButtonActive(playButton, visible);
+            SetButtonActive(passButton, visible);
+        }
+
+        /// <summary>发出操作后先收起操作栏，等服务器新状态到达再按需显示，避免已出牌后残留按钮。</summary>
+        private void HideActionBarUntilNextState()
+        {
+            if (_actionBar != null) _actionBar.gameObject.SetActive(false);
+            SetFixedActionsVisible(true);
+        }
+
+        private static void SetButtonActive(Button button, bool active)
+        {
+            if (button != null && button.gameObject.activeSelf != active)
+                button.gameObject.SetActive(active);
+        }
+
+        private void OnClaimHuClicked()
+        {
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+            TableReq.ClaimHu(OnActionFailed);
+            HideActionBarUntilNextState();
+        }
+
+        private void OnClaimPengClicked()
+        {
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+            TableReq.ClaimPeng(OnActionFailed);
+            HideActionBarUntilNextState();
+        }
+
+        private void OnClaimZhaoClicked()
+        {
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+            TableReq.ClaimZhao(OnActionFailed);
+            HideActionBarUntilNextState();
+        }
+
+        private void OnSelfDrawWinClicked()
+        {
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+            TableReq.SelfDrawWin(OnActionFailed);
+            HideActionBarUntilNextState();
+        }
+
+        private void OnDeclareBaoClicked()
+        {
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+            TableReq.DeclareBao(OnActionFailed);
+            HideActionBarUntilNextState();
+        }
+
+        private void OnQuadClicked(CardInfo card)
+        {
+            if (card == null) return;
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+            TableReq.DeclareQuad(card, OnActionFailed);
+            HideActionBarUntilNextState();
+        }
+
+        private void OnDiscardActionClicked()
+        {
+            var room = TableManager.Room;
+            if (room == null) return;
+
+            var rec = room.Recommendation;
+            if (rec != null && rec.Action == "discard" && rec.Card != null)
+            {
+                var mine = room.MyCards.Find(c => SameFace(c, rec.Card));
+                if (mine != null)
+                {
+                    PlayCards(new List<int> { mine.Id });
+                    return;
+                }
+            }
+
+            AppBootstrap.ShowToast("请拖拽牌过线出牌");
+        }
+
+        /// <summary>点「吃」：单个吃法直接执行；多个吃法先让玩家选择，再按需选择比牌列。</summary>
+        private void OnClaimChiClicked()
+        {
+            var room = TableManager.Room;
+            var opts = room != null ? room.ClaimOptions : null;
+            if (opts == null || opts.ChiOptions.Count == 0)
+            {
+                AppBootstrap.ShowToast("当前没有可吃组合");
+                return;
+            }
+
+            if (opts.ChiOptions.Count == 1 || uiManager == null)
+            {
+                ChooseChi(room, opts.ChiOptions[0]);
+                return;
+            }
+
+            var args = new ActionChoicePanel.Args
+            {
+                Title = "选择吃法",
+                Subtitle = "请选择要用手牌中哪两张与桌面牌组成吃",
+            };
+            for (int i = 0; i < opts.ChiOptions.Count; i++)
+            {
+                var option = opts.ChiOptions[i];
+                args.Items.Add(new ActionChoicePanel.Item
+                {
+                    Label = $"吃法 {i + 1}：{CardText(option.First)} {CardText(option.Second)}",
+                    Detail = option.CompareOptions.Count > 0 ? "可比牌（同面三张）" : "普通吃",
+                    Recommended = IsRecommendedChi(room, option),
+                });
+            }
+
+            var options = opts.ChiOptions;
+            args.OnPick = index =>
+            {
+                if (index >= 0 && index < options.Count) ChooseChi(room, options[index]);
+            };
+            uiManager.Show<ActionChoicePanel>(args);
+        }
+
+        private void ChooseChi(RoomState room, ChiOptionInfo option)
+        {
+            if (option == null) return;
+
+            var cards = new List<CardInfo> { option.First, option.Second };
+            if (option.CompareOptions.Count == 0)
+            {
+                TableReq.ClaimChi(cards, null, OnActionFailed);
+                HideActionBarUntilNextState();
+                return;
+            }
+
+            if (option.CompareOptions.Count == 1 || uiManager == null)
+            {
+                TableReq.ClaimChi(cards, option.CompareOptions[0], OnActionFailed);
+                HideActionBarUntilNextState();
+                return;
+            }
+
+            var args = new ActionChoicePanel.Args
+            {
+                Title = "选择比牌列",
+                Subtitle = "手牌中与舍牌同面的牌可组成多列，请选择一列整列移入明牌",
+            };
+            for (int i = 0; i < option.CompareOptions.Count; i++)
+            {
+                var compare = option.CompareOptions[i];
+                var texts = new List<string>(compare.Count);
+                foreach (var card in compare) texts.Add(CardText(card));
+                args.Items.Add(new ActionChoicePanel.Item
+                {
+                    Label = $"比牌 {i + 1}：{string.Join(" ", texts)}",
+                    Detail = "整列移入明牌",
+                    Recommended = IsRecommendedCompare(room, compare),
+                });
+            }
+
+            var compares = option.CompareOptions;
+            args.OnPick = index =>
+            {
+                if (index < 0 || index >= compares.Count) return;
+                TableReq.ClaimChi(cards, compares[index], OnActionFailed);
+                HideActionBarUntilNextState();
+            };
+            uiManager.Show<ActionChoicePanel>(args);
         }
 
         private void OnRulesClicked()

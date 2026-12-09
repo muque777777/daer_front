@@ -4,6 +4,7 @@ using ChangPai.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ChangPai.EditorTools
 {
@@ -20,11 +21,14 @@ namespace ChangPai.EditorTools
         private const string LegacyTablePrefabPath = LegacyPanelFolder + "/Panel_Table.prefab";
         private const string DissolvePrefabPath = PanelFolder + "/Panel_DissolveVote.prefab";
         private const string LocationPrefabPath = PanelFolder + "/Panel_LocationConfirm.prefab";
+        private const string SeatPrefabPath = "Assets/Prefabs/Table/Seat.prefab";
         private const string ScenePath = "Assets/Scenes/Main.unity";
 
         [InitializeOnLoadMethod]
         private static void QueueEnsure()
         {
+            // 编辑器失焦时不暂停运行，避免网络心跳中断导致不断重连。
+            PlayerSettings.runInBackground = true;
             EditorApplication.delayCall += EnsureWhenReady;
         }
 
@@ -55,11 +59,179 @@ namespace ChangPai.EditorTools
         /// <summary>可重复执行：迁移预制件、补齐牌桌弹窗、接线场景加载器。</summary>
         public static void Ensure()
         {
+            PlayerSettings.runInBackground = true;
             MoveLegacyPrefabs();
             EnsureDissolveVotePrefab();
             EnsureLocationConfirmPrefab();
+            EnsureSeatActiveFrame();
+            EnsureTableActionBar();
+            EnsureTableLayout();
             WireIntoTable();
             WireSceneLoader();
+        }
+
+        /// <summary>给 Panel_Table.prefab 补上操作栏节点并绑定 TableController.actionBar。</summary>
+        private static void EnsureTableActionBar()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(TablePrefabPath) == null) return;
+
+            var contents = PrefabUtility.LoadPrefabContents(TablePrefabPath);
+            if (contents == null) return;
+
+            try
+            {
+                var controller = contents.GetComponent<TableController>();
+                if (controller == null) return;
+
+                var so = new SerializedObject(controller);
+                var prop = so.FindProperty("actionBar");
+                if (prop == null) return;
+
+                var bar = contents.transform.Find("_trActionBar") as RectTransform;
+                bool changed = false;
+                if (bar == null)
+                {
+                    var go = new GameObject("_trActionBar", typeof(RectTransform));
+                    bar = (RectTransform)go.transform;
+                    bar.SetParent(contents.transform, false);
+
+                    var uiRoot = contents.transform.Find("UI");
+                    if (uiRoot != null) bar.SetSiblingIndex(uiRoot.GetSiblingIndex());
+                    changed = true;
+                }
+
+                // 操作栏固定在牌河（540..634）与最后出牌（945..1085）之间的空白带，
+                // 保证吃/碰/招/胡/比牌等按钮不遮挡任何牌。
+                changed |= SetRect(bar,
+                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0f, 730f), new Vector2(1040f, 76f));
+
+                if (prop.objectReferenceValue != bar)
+                {
+                    prop.objectReferenceValue = bar;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    changed = true;
+                }
+
+                if (changed) PrefabUtility.SaveAsPrefabAsset(contents, TablePrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        /// <summary>按参考视频调整现有 Panel_Table 预制件的倒计时与出牌线位置。</summary>
+        private static void EnsureTableLayout()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(TablePrefabPath) == null) return;
+
+            var contents = PrefabUtility.LoadPrefabContents(TablePrefabPath);
+            if (contents == null) return;
+
+            try
+            {
+                bool changed = false;
+
+                // 倒计时：牌桌上方正中央，避开状态文字与牌堆
+                var countdown = contents.transform.Find("_txtCountdown") as RectTransform;
+                if (countdown != null)
+                {
+                    changed |= SetRect(countdown,
+                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        new Vector2(0f, 560f), new Vector2(240f, 100f));
+                }
+
+                // 出牌线：手牌上方、底部固定按钮下方
+                var playLine = contents.transform.Find("_trPlayLine") as RectTransform;
+                if (playLine != null)
+                {
+                    changed |= SetRect(playLine,
+                        new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                        new Vector2(0f, 344f), new Vector2(1000f, 14f));
+                }
+
+                if (changed) PrefabUtility.SaveAsPrefabAsset(contents, TablePrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        /// <summary>设置 RectTransform 的锚点/位置/尺寸，返回是否有变化。</summary>
+        private static bool SetRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
+            Vector2 anchoredPosition, Vector2 sizeDelta)
+        {
+            if (rect.anchorMin == anchorMin && rect.anchorMax == anchorMax && rect.pivot == pivot &&
+                rect.anchoredPosition == anchoredPosition && rect.sizeDelta == sizeDelta)
+                return false;
+
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = pivot;
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = sizeDelta;
+            return true;
+        }
+
+        /// <summary>给 Seat.prefab 补上头像呼吸框节点并绑定 SeatView.activeFrame。</summary>
+        private static void EnsureSeatActiveFrame()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SeatPrefabPath) == null) return;
+
+            var contents = PrefabUtility.LoadPrefabContents(SeatPrefabPath);
+            if (contents == null) return;
+
+            try
+            {
+                var seatView = contents.GetComponent<SeatView>();
+                var avatar = contents.transform.Find("Avatar") as RectTransform;
+                if (seatView == null || avatar == null) return;
+
+                bool changed = false;
+                var existing = contents.transform.Find("ActiveFrame");
+                var frame = existing != null ? existing.GetComponent<Image>() : null;
+
+                if (frame == null)
+                {
+                    var go = new GameObject("ActiveFrame", typeof(RectTransform), typeof(Image));
+                    var rect = (RectTransform)go.transform;
+                    rect.SetParent(contents.transform, false);
+                    rect.anchorMin = avatar.anchorMin;
+                    rect.anchorMax = avatar.anchorMax;
+                    rect.pivot = avatar.pivot;
+                    rect.localScale = Vector3.one;
+
+                    Vector2 grow = new Vector2(16f, 16f);
+                    rect.sizeDelta = avatar.sizeDelta + grow;
+                    // 以 Avatar 中心为基准四周外扩，保证边框均匀
+                    rect.anchoredPosition = avatar.anchoredPosition
+                        + new Vector2((avatar.pivot.x - 0.5f) * grow.x, (avatar.pivot.y - 0.5f) * grow.y);
+                    rect.SetSiblingIndex(avatar.GetSiblingIndex());
+
+                    frame = go.GetComponent<Image>();
+                    frame.raycastTarget = false;
+                    changed = true;
+                }
+
+                frame.color = new Color(1f, 0.84f, 0.33f, 0.6f);
+
+                var so = new SerializedObject(seatView);
+                var prop = so.FindProperty("activeFrame");
+                if (prop != null && prop.objectReferenceValue != frame)
+                {
+                    prop.objectReferenceValue = frame;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    changed = true;
+                }
+
+                if (changed) PrefabUtility.SaveAsPrefabAsset(contents, SeatPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
         }
 
         /// <summary>把 Assets/Resources/UI 下的预制件全部迁到 Assets/Prefabs/UI（保留 GUID）。</summary>

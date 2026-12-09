@@ -17,6 +17,15 @@ namespace ChangPai.Game
         [SerializeField] private Image avatarImage;
         [SerializeField] private GameObject offlineMask;
         [SerializeField] private GameObject infoRoot;
+        [Tooltip("当前操作玩家的呼吸头像框；未配置时运行时自动创建")]
+        [SerializeField] private Image activeFrame;
+
+        private static readonly Color FramePulse = new Color(1f, 0.84f, 0.33f, 0.6f);
+        private bool _isCurrent;
+        private bool _frameChecked;
+
+        /// <summary>当前是否轮到该座位操作（头像显示呼吸框）。</summary>
+        public bool IsCurrent => _isCurrent;
 
         protected virtual void OnEnable()
         {
@@ -28,6 +37,16 @@ namespace ChangPai.Game
 
         protected virtual void Update()
         {
+            if (!_isCurrent || activeFrame == null) return;
+
+            // 呼吸式脉冲：透明度与轻微缩放循环变化，标记当前操作玩家。
+            float pulse = (Mathf.Sin(Time.unscaledTime * 4.2f) + 1f) * 0.5f;
+            var color = FramePulse;
+            color.a = Mathf.Lerp(0.22f, 0.95f, pulse);
+            activeFrame.color = color;
+
+            float scale = Mathf.Lerp(0.98f, 1.05f, pulse);
+            activeFrame.rectTransform.localScale = new Vector3(scale, scale, 1f);
         }
 
         protected virtual void OnDisable()
@@ -58,10 +77,11 @@ namespace ChangPai.Game
                 else if (seat.Out) stateText.text = "已胡";
                 else
                 {
-                    // 庄 / 爆牌 / 已准备 可同时存在，用「·」拼接展示。
+                    // 庄 / 爆牌 / 托管 / 已准备 可同时存在，用「·」拼接展示。
                     string tags = string.Empty;
                     if (seat.IsDealer) tags = "庄";
                     if (seat.Bao) tags = tags.Length == 0 ? "爆" : tags + "·爆";
+                    if (seat.Trustee) tags = tags.Length == 0 ? "托管" : tags + "·托管";
                     if (tags.Length == 0 && seat.Ready) tags = "已准备";
                     stateText.text = tags;
                 }
@@ -70,8 +90,59 @@ namespace ChangPai.Game
             SetActive(cardCountText != null ? cardCountText.gameObject : null, seat.CardCount > 0);
         }
 
+        /// <summary>标记当前操作玩家：头像外圈显示呼吸框。</summary>
+        public void SetCurrent(bool active)
+        {
+            EnsureActiveFrame();
+            _isCurrent = active;
+            if (activeFrame == null) return;
+
+            activeFrame.gameObject.SetActive(active);
+            activeFrame.rectTransform.localScale = Vector3.one;
+            if (active) activeFrame.color = FramePulse;
+        }
+
+        /// <summary>首次需要时在 Avatar 背后创建略大的金色外框（预制件未配置时兜底）。</summary>
+        private void EnsureActiveFrame()
+        {
+            if (activeFrame != null || _frameChecked) return;
+            _frameChecked = true;
+            if (avatarImage == null) return;
+
+            var avatarRect = avatarImage.rectTransform;
+            var parent = avatarRect.parent;
+            if (parent == null) return;
+
+            var existing = parent.Find("ActiveFrame");
+            if (existing != null) activeFrame = existing.GetComponent<Image>();
+            if (activeFrame == null)
+            {
+                var go = new GameObject("ActiveFrame", typeof(RectTransform), typeof(Image));
+                var rect = (RectTransform)go.transform;
+                rect.SetParent(parent, false);
+                rect.anchorMin = avatarRect.anchorMin;
+                rect.anchorMax = avatarRect.anchorMax;
+                rect.pivot = avatarRect.pivot;
+                rect.localScale = Vector3.one;
+
+                Vector2 grow = new Vector2(16f, 16f);
+                rect.sizeDelta = avatarRect.sizeDelta + grow;
+                // 以 Avatar 中心为基准四周外扩，保持边框均匀。
+                rect.anchoredPosition = avatarRect.anchoredPosition
+                    + new Vector2((avatarRect.pivot.x - 0.5f) * grow.x, (avatarRect.pivot.y - 0.5f) * grow.y);
+                rect.SetSiblingIndex(avatarRect.GetSiblingIndex());
+
+                activeFrame = go.GetComponent<Image>();
+                activeFrame.raycastTarget = false;
+            }
+
+            activeFrame.color = FramePulse;
+            activeFrame.gameObject.SetActive(_isCurrent);
+        }
+
         public void SetEmpty(string tip = "等待加入")
         {
+            SetCurrent(false);
             SetActive(infoRoot, true);
             if (nameText != null) nameText.text = tip;
             if (avatarImage != null) AvatarLoader.Load(string.Empty, avatarImage);

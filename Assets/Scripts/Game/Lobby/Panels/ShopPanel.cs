@@ -145,8 +145,14 @@ namespace ChangPai.Game
             visible.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
 
             float stride = RowHeight + RowGap;
+            // 严格按实际排版高度设置，避免内容下方出现大片空白和可拖动的假区间。
             _listContent.sizeDelta = new Vector2(0f, Mathf.Max(1f, visible.Count * stride));
-            if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
+            if (_scroll != null)
+            {
+                _scroll.StopMovement();
+                Canvas.ForceUpdateCanvases();
+                _scroll.verticalNormalizedPosition = 1f;
+            }
 
             for (int i = 0; i < visible.Count; i++)
             {
@@ -176,16 +182,27 @@ namespace ChangPai.Game
             if (product.Kind == "item" && _inventory.TryGetValue(product.ProductId, out long owned) && owned > 0)
                 title += $"  (已拥有 {owned})";
 
-            RuntimeUi.CreateText("Name", row.transform, title, 30, RuntimeUi.TextColor,
+            var nameLabel = RuntimeUi.CreateText("Name", row.transform, title, 30, RuntimeUi.TextColor,
                 TextAnchor.MiddleLeft, new Vector2(430f, 44f), new Vector2(-150f, 26f));
-            RuntimeUi.CreateText("Desc", row.transform, product.Description, 22, RuntimeUi.MutedColor,
+            // 固定宽度的文本用 Best Fit 自动缩字号，避免文字溢出被裁掉。
+            nameLabel.resizeTextForBestFit = true;
+            nameLabel.resizeTextMinSize = 16;
+            nameLabel.resizeTextMaxSize = 30;
+
+            var descLabel = RuntimeUi.CreateText("Desc", row.transform, product.Description, 22, RuntimeUi.MutedColor,
                 TextAnchor.MiddleLeft, new Vector2(470f, 36f), new Vector2(-130f, -24f), true);
+            descLabel.resizeTextForBestFit = true;
+            descLabel.resizeTextMinSize = 14;
+            descLabel.resizeTextMaxSize = 22;
 
             string price = product.Kind == "recharge"
                 ? $"¥{product.PriceFen / 100f:0.##}  /  {product.Diamonds + product.BonusDiamonds}钻"
                 : $"{product.Diamonds} 钻";
-            RuntimeUi.CreateText("Price", row.transform, price, 26, RuntimeUi.ButtonAccent,
+            var priceLabel = RuntimeUi.CreateText("Price", row.transform, price, 26, RuntimeUi.ButtonAccent,
                 TextAnchor.MiddleRight, new Vector2(240f, 44f), new Vector2(140f, 26f));
+            priceLabel.resizeTextForBestFit = true;
+            priceLabel.resizeTextMinSize = 14;
+            priceLabel.resizeTextMaxSize = 26;
 
             RuntimeUi.CreateButton("Buy", row.transform, product.Kind == "recharge" ? "充值" : "购买", 26,
                 new Vector2(150f, 58f), new Vector2(310f, -24f), () => OnBuyClicked(product));

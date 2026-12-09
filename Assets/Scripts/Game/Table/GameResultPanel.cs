@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using ChangPai.Game;
 using ChangPai.UI;
@@ -10,9 +11,19 @@ namespace ChangPai.Game
     /// <summary>本局结算：爆牌类型、番型、各座位得失分与本场累计。</summary>
     public sealed class GameResultPanel : UIPanel
     {
+        /// <summary>结算参数：本局结果 + 「准备下一局」回调。</summary>
+        public sealed class Args
+        {
+            public Api.GameResult Result;
+            public bool CanReadyNext;
+            public Action OnReadyNext;
+        }
+
         private RectTransform _content;
         private RectTransform _actionsRoot;
         private Api.GameResult _result;
+        private bool _canReadyNext;
+        private Action _onReadyNext;
 
         protected override void Awake()
         {
@@ -28,7 +39,20 @@ namespace ChangPai.Game
 
         protected override void OnOpen(object args)
         {
-            _result = args as Api.GameResult;
+            var options = args as Args;
+            if (options != null)
+            {
+                _result = options.Result;
+                _canReadyNext = options.CanReadyNext;
+                _onReadyNext = options.OnReadyNext;
+            }
+            else
+            {
+                _result = args as Api.GameResult;
+                _canReadyNext = false;
+                _onReadyNext = null;
+            }
+
             Render();
         }
 
@@ -125,8 +149,26 @@ namespace ChangPai.Game
                     TextAnchor.MiddleCenter, new Vector2(500f, 50f), new Vector2(0f, y));
             }
 
-            RuntimeUi.CreateButton("Continue", _actionsRoot, "继续", 28, new Vector2(260f, 72f),
-                new Vector2(0f, -460f), Close, RuntimeUi.ButtonAccent);
+            if (_canReadyNext)
+            {
+                RuntimeUi.CreateButton("Close", _actionsRoot, "关闭", 28, new Vector2(240f, 72f),
+                    new Vector2(-150f, -460f), Close, RuntimeUi.ButtonColor);
+                RuntimeUi.CreateButton("ReadyNext", _actionsRoot, "准备下一局", 28, new Vector2(280f, 72f),
+                    new Vector2(170f, -460f), OnReadyNextClicked, RuntimeUi.ButtonAccent);
+            }
+            else
+            {
+                RuntimeUi.CreateButton("Continue", _actionsRoot, "关闭", 28, new Vector2(260f, 72f),
+                    new Vector2(0f, -460f), Close, RuntimeUi.ButtonAccent);
+            }
+        }
+
+        /// <summary>关闭结算并立即准备下一局（与 H5 一致：关闭弹窗 + 发送 ready）。</summary>
+        private void OnReadyNextClicked()
+        {
+            var callback = _onReadyNext;
+            Close();
+            callback?.Invoke();
         }
 
         private static string FormatDelta(int delta)

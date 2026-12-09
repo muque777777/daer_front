@@ -232,6 +232,7 @@ namespace ChangPai.Net
                     Ready = player.Ready,
                     Online = true,
                     LocationConfirmed = player.LocationConfirmed,
+                    Trustee = player.Trustee,
                     Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
                     AvatarUrl = player.AvatarUrl ?? string.Empty,
                 };
@@ -314,7 +315,19 @@ namespace ChangPai.Net
             target.LastCardIsDraw = src.LastCardIsDraw;
             target.Declaring = src.Phase == "declaring";
             target.SelfCanDeclareBao = src.SelfCanDeclareBao;
+            target.SelfCanSpecialWin = src.SelfCanSpecialWin;
             target.DeclareDeadlineMs = src.DeclareDeadlineMs;
+            target.DeadlineAtMs = target.Declaring ? src.DeclareDeadlineMs : src.ClaimDeadlineMs;
+            target.DrawAckRequired = src.DrawAckRequired;
+            target.ResultSeq = src.ResultSeq;
+            target.ClaimOptions = ToClaimOptions(src.ClaimOptions);
+            target.Recommendation = ToRecommendation(src.Recommendation);
+            target.SelfQuadCards.Clear();
+            foreach (var card in src.SelfQuadCards)
+            {
+                var info = ToDomainCard(card);
+                if (info != null) target.SelfQuadCards.Add(info);
+            }
             target.CountdownMs = target.Declaring && src.DeclareDeadlineMs > 0
                 ? Math.Max(0, (int)(src.DeclareDeadlineMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
                 : src.ClaimDeadlineMs > 0
@@ -368,6 +381,64 @@ namespace ChangPai.Net
             ApplyHand(src.SelfHand, target);
             ApplyTableCards(src, target);
             return target;
+        }
+
+        private static ClaimOptionsInfo ToClaimOptions(Daer.Api.ClaimOptions src)
+        {
+            var result = new ClaimOptionsInfo();
+            if (src == null) return result;
+
+            result.CanHu = src.CanHu;
+            result.CanPeng = src.CanPeng;
+            result.CanZhao = src.CanZhao;
+            result.CanChi = src.CanChi;
+            result.MustClaim = src.MustClaim;
+
+            foreach (var option in src.ChiOptions)
+            {
+                var info = new ChiOptionInfo
+                {
+                    First = ToDomainCard(option.First),
+                    Second = ToDomainCard(option.Second),
+                };
+                foreach (var compare in option.CompareOptions)
+                {
+                    var cards = new List<CardInfo>();
+                    foreach (var card in compare.Cards)
+                    {
+                        var cardInfo = ToDomainCard(card);
+                        if (cardInfo != null) cards.Add(cardInfo);
+                    }
+                    if (cards.Count > 0) info.CompareOptions.Add(cards);
+                }
+                if (info.First != null && info.Second != null) result.ChiOptions.Add(info);
+            }
+
+            return result;
+        }
+
+        private static RecommendationInfo ToRecommendation(Daer.Api.ActionRecommendation src)
+        {
+            if (src == null || string.IsNullOrEmpty(src.Action)) return null;
+
+            var result = new RecommendationInfo
+            {
+                Action = src.Action,
+                Card = ToDomainCard(src.Card),
+                Reason = src.Reason ?? string.Empty,
+                Score = src.Score,
+            };
+            foreach (var card in src.Cards)
+            {
+                var info = ToDomainCard(card);
+                if (info != null) result.Cards.Add(info);
+            }
+            foreach (var card in src.CompareCards)
+            {
+                var info = ToDomainCard(card);
+                if (info != null) result.CompareCards.Add(info);
+            }
+            return result;
         }
 
         private static void ApplyHand(IEnumerable<Daer.Api.Card> cards, RoomState target)

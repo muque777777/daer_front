@@ -372,9 +372,10 @@ namespace ChangPai.EditorTools
                 new Vector2(-40f, -380f), new Vector2(380f, 130f));
 
             // ---- 中间牌局信息 ----
+            // 倒计时放在牌桌上方中央，给下方牌河/最后出牌/操作按钮留出空白区
             var countdown = UIKit.AddText(root, "_txtCountdown", "20", 64, UIKit.Gold);
             UIKit.Place(countdown.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 250f), new Vector2(200f, 96f));
+                new Vector2(0f, 560f), new Vector2(240f, 100f));
 
             var state = UIKit.AddText(root, "_txtState", "等待开局...", 30, UIKit.Green);
             UIKit.Place(state.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -421,7 +422,7 @@ namespace ChangPai.EditorTools
             playZone.anchorMax = new Vector2(0.5f, 0f);
             playZone.pivot = new Vector2(0.5f, 0f);
             playZone.anchoredPosition = new Vector2(0f, 344f);
-            playZone.sizeDelta = new Vector2(1000f, 20f);
+            playZone.sizeDelta = new Vector2(1000f, 14f);
 
             var playHint = UIKit.Create("_trPlayHint", playZone);
             UIKit.Stretch(playHint);

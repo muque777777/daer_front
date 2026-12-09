@@ -315,8 +315,14 @@ namespace ChangPai.Game
         private void ResizeList(float y)
         {
             if (_listContent == null) return;
-            _listContent.sizeDelta = new Vector2(0f, Mathf.Max(1000f, -y + 40f));
-            if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
+            // 严格按实际排版高度设置，避免内容下方出现大片空白和可拖动的假区间。
+            _listContent.sizeDelta = new Vector2(0f, Mathf.Max(1f, -y + 32f));
+            if (_scroll != null)
+            {
+                _scroll.StopMovement();
+                Canvas.ForceUpdateCanvases();
+                _scroll.verticalNormalizedPosition = 1f;
+            }
         }
 
         private RectTransform AddRow(string name, float height, ref float y)
@@ -326,21 +332,60 @@ namespace ChangPai.Game
             row.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             row.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             row.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            y -= height + 10f;
+            y -= height + 8f;
             return row.rectTransform;
         }
 
         private void AddText(string text, int size, Color color, ref float y)
         {
-            RuntimeUi.CreateText("Line", _listContent, text, size, color, TextAnchor.MiddleLeft,
-                new Vector2(800f, 50f), new Vector2(0f, y - 25f));
-            y -= 58f;
+            // 单行放不下时自动换行，并按行数给足高度，避免长行被遮罩裁掉看不到结尾。
+            const float width = 780f;
+            float height = EstimateHeight(text, size, width);
+            var label = RuntimeUi.CreateText("Line", _listContent, text, size, color, TextAnchor.MiddleLeft,
+                new Vector2(width, height), new Vector2(0f, y - height * 0.5f), true);
+
+            // 关键：必须锚在内容顶部，否则内容变高时文字会随中心点一起下移，最后几行会漂到内容矩形外、滑不到。
+            var rect = label.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, y - height * 0.5f);
+
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            y -= height + 6f;
+        }
+
+        /// <summary>按字符宽度粗估换行后的行数，给文本留出足够高度。</summary>
+        private static float EstimateHeight(string text, int size, float width)
+        {
+            if (string.IsNullOrEmpty(text)) return size + 10f;
+
+            float used = 0f;
+            int lines = 1;
+            foreach (char c in text)
+            {
+                float w = c > 0x2E80 ? size : size * 0.56f;
+                if (used + w > width)
+                {
+                    lines++;
+                    used = w;
+                }
+                else
+                {
+                    used += w;
+                }
+            }
+            return lines * (size + 8f) + 4f;
         }
 
         private static void AddTextTo(RectTransform row, string text, int size, Color color, TextAnchor anchor,
             Vector2 sizeDelta, Vector2 position)
         {
-            RuntimeUi.CreateText("Text", row, text, size, color, anchor, sizeDelta, position);
+            var label = RuntimeUi.CreateText("Text", row, text, size, color, anchor, sizeDelta, position);
+            // 固定宽度的单行文本用 Best Fit 自动缩字号，避免文字溢出被裁掉。
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 16;
+            label.resizeTextMaxSize = size;
         }
 
         private RectTransform AddActionButton(string label, Vector2 position, System.Action action, Color? color = null)

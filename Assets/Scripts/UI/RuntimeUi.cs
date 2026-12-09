@@ -135,6 +135,7 @@ namespace ChangPai.UI
             var scroll = scrollImage.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
+            // Elastic：保留拖动/滑到头后的回弹手感。
             scroll.movementType = ScrollRect.MovementType.Elastic;
             scroll.scrollSensitivity = 32f;
 

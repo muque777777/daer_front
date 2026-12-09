@@ -46,6 +46,38 @@ namespace ChangPai.Proto
         public readonly List<CardInfo> Cards = new List<CardInfo>();
     }
 
+    /// <summary>一种吃法：两张手牌 + 可选的比牌整列。</summary>
+    public sealed class ChiOptionInfo
+    {
+        public CardInfo First;
+        public CardInfo Second;
+        public readonly List<List<CardInfo>> CompareOptions = new List<List<CardInfo>>();
+    }
+
+    /// <summary>当前可执行的响应操作（来自 GameState.claim_options）。</summary>
+    public sealed class ClaimOptionsInfo
+    {
+        public bool CanHu;
+        public bool CanPeng;
+        public bool CanZhao;
+        public bool CanChi;
+        public bool MustClaim;
+        public readonly List<ChiOptionInfo> ChiOptions = new List<ChiOptionInfo>();
+
+        public bool Any => CanHu || CanPeng || CanZhao || CanChi;
+    }
+
+    /// <summary>服务端推荐的下一步操作。</summary>
+    public sealed class RecommendationInfo
+    {
+        public string Action = string.Empty;
+        public CardInfo Card;
+        public readonly List<CardInfo> Cards = new List<CardInfo>();
+        public readonly List<CardInfo> CompareCards = new List<CardInfo>();
+        public string Reason = string.Empty;
+        public int Score;
+    }
+
     /// <summary>座位视图模型。</summary>
     public sealed class SeatInfo
     {
@@ -75,6 +107,8 @@ namespace ChangPai.Proto
         public bool Bao;
         /// <summary>本轮声明阶段是否已响应（爆牌或过）。</summary>
         public bool DeclareResponded;
+        /// <summary>是否处于托管状态。</summary>
+        public bool Trustee;
     }
 
     /// <summary>两个座位的位置相近冲突（无向）。</summary>
@@ -143,8 +177,22 @@ namespace ChangPai.Proto
         public bool Declaring;
         /// <summary>自己当前是否可以先爆牌。</summary>
         public bool SelfCanDeclareBao;
+        /// <summary>自己当前是否可以起手特殊胡（黑开等）。</summary>
+        public bool SelfCanSpecialWin;
         /// <summary>本次声明截止时间（客户端本地毫秒时间戳）。</summary>
         public long DeclareDeadlineMs;
+        /// <summary>当前阶段的服务端截止时间（Unix 毫秒）；0 表示不限时。</summary>
+        public long DeadlineAtMs;
+        /// <summary>当前可执行的响应操作。</summary>
+        public ClaimOptionsInfo ClaimOptions = new ClaimOptionsInfo();
+        /// <summary>服务端推荐操作；null 表示没有推荐。</summary>
+        public RecommendationInfo Recommendation;
+        /// <summary>当前可以提/垅的牌。</summary>
+        public readonly List<CardInfo> SelfQuadCards = new List<CardInfo>();
+        /// <summary>翻牌后是否需要本家确认出牌。</summary>
+        public bool DrawAckRequired;
+        /// <summary>本局结算序号（血战多次胡时用于去重）。</summary>
+        public int ResultSeq;
 
         /// <summary>行牌中的解散投票；null 表示没有进行中的投票。</summary>
         public DissolveVoteInfo DissolveVote;

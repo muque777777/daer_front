@@ -32,6 +32,9 @@ namespace ChangPai.Game
         private static readonly Color FrameNormal = new Color(1f, 1f, 1f, 0f);
         private static readonly Color FrameSelected = new Color(1f, 0.85f, 0.3f, 1f);
         private static readonly Color FrameAboveLine = new Color(1f, 0.35f, 0.25f, 1f);
+        private static readonly Color FrameRecommended = new Color(0.35f, 0.95f, 0.6f, 1f);
+
+        private bool _recommended;
 
         private Vector2 _homePosition;
         private float _homeRotation;
@@ -76,6 +79,7 @@ namespace ChangPai.Game
         {
             Data = card;
             Selected = false;
+            _recommended = false;
 
             if (card != null && ChangPaiCard.TryFrom(card, out var model))
             {
@@ -139,9 +143,19 @@ namespace ChangPai.Game
         public void SetSelected(bool selected)
         {
             Selected = selected;
-            if (frameImage != null) frameImage.color = selected ? FrameSelected : FrameNormal;
+            if (frameImage != null) frameImage.color = CurrentFrameColor;
             if (_moveRoutine == null && !_dragging) ApplyTransform();
         }
+
+        /// <summary>服务端推荐打的牌：绿色高亮（选中时以选中色优先）。</summary>
+        public void SetRecommended(bool recommended)
+        {
+            if (_recommended == recommended) return;
+            _recommended = recommended;
+            if (frameImage != null) frameImage.color = CurrentFrameColor;
+        }
+
+        private Color CurrentFrameColor => Selected ? FrameSelected : _recommended ? FrameRecommended : FrameNormal;
 
         public void SetScale(float scale)
         {
@@ -200,7 +214,7 @@ namespace ChangPai.Game
                 _scale = 1f;
                 if (Rect != null) Rect.localScale = Vector3.one * BaseScale;
                 if (canvasGroup != null) canvasGroup.alpha = 1f;
-                if (frameImage != null) frameImage.color = Selected ? FrameSelected : FrameNormal;
+                if (frameImage != null) frameImage.color = CurrentFrameColor;
             }
         }
 
@@ -211,7 +225,7 @@ namespace ChangPai.Game
         {
             if (!_dragging) return;
             if (frameImage != null)
-                frameImage.color = above ? FrameAboveLine : FrameNormal;
+                frameImage.color = above ? FrameAboveLine : CurrentFrameColor;
         }
 
         // ---- Unity 事件接口 ----

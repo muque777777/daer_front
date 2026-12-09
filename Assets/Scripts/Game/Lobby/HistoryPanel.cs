@@ -82,20 +82,20 @@ namespace ChangPai.Game
 
         private void AddRoundRow(Api.GameHistoryRound round, ref float y)
         {
-            var row = AddRow("Round_" + round.RoundId, 140f, ref y);
+            var row = AddRow("Round_" + round.RoundId, 122f, ref y);
             AddTextTo(row, $"房间 {round.RoomId}    第 {round.Round}/{round.Rounds} 局    {ReasonName(round.Reason)}",
-                28, RuntimeUi.TextColor, TextAnchor.MiddleLeft, new Vector2(620f, 42f), new Vector2(-80f, 34f));
+                28, RuntimeUi.TextColor, TextAnchor.MiddleLeft, new Vector2(620f, 40f), new Vector2(-80f, 30f));
             AddTextTo(row,
                 $"{FormatTime(round.FinishedAt)}    座位 {round.MySeat}    本局 {FormatDelta(round.MyDelta)}    累计 {FormatDelta(round.MyMatchTotal)}",
-                23, RuntimeUi.MutedColor, TextAnchor.MiddleLeft, new Vector2(620f, 36f), new Vector2(-80f, -12f));
+                23, RuntimeUi.MutedColor, TextAnchor.MiddleLeft, new Vector2(620f, 34f), new Vector2(-80f, -10f));
 
             if (!string.IsNullOrEmpty(round.CompetitionId))
             {
                 AddTextTo(row, $"比赛 {round.CompetitionId}", 22, RuntimeUi.ButtonAccent,
-                    TextAnchor.MiddleLeft, new Vector2(300f, 30f), new Vector2(-240f, -48f));
+                    TextAnchor.MiddleLeft, new Vector2(300f, 28f), new Vector2(-240f, -42f));
             }
 
-            RuntimeUi.CreateButton("Open", row.transform, "详情", 24, new Vector2(120f, 58f),
+            RuntimeUi.CreateButton("Open", row.transform, "详情", 24, new Vector2(120f, 56f),
                 new Vector2(300f, 0f), () => OpenDetail(round.RoundId));
         }
 
@@ -143,7 +143,7 @@ namespace ChangPai.Game
             AddText("玩家得分", 30, RuntimeUi.ButtonAccent, ref y);
             foreach (var player in detail.Players)
             {
-                var row = AddRow("P_" + player.Seat, 88f, ref y);
+                var row = AddRow("P_" + player.Seat, 76f, ref y);
                 AddTextTo(row, $"座位 {player.Seat}  {player.Nickname}", 26, RuntimeUi.TextColor,
                     TextAnchor.MiddleLeft, new Vector2(400f, 40f), new Vector2(-170f, 0f));
                 AddTextTo(row, $"本局 {FormatDelta(player.Delta)}    累计 {FormatDelta(player.MatchTotal)}",
@@ -151,12 +151,17 @@ namespace ChangPai.Game
             }
 
             AddText("行牌记录", 30, RuntimeUi.ButtonAccent, ref y);
+            // 行牌记录里用昵称代替座位号，先按座位建昵称表。
+            var seatNames = new System.Collections.Generic.Dictionary<int, string>();
+            foreach (var player in detail.Players)
+                seatNames[player.Seat] = player.Nickname;
+
             foreach (var action in detail.Actions)
             {
                 var cards = FormatCards(action.Cards);
                 var line = new StringBuilder();
                 line.Append(action.Seq).Append(". ").Append(ActionName(action.Type));
-                if (action.Seat >= 0) line.Append("  座位 ").Append(action.Seat);
+                if (action.Seat >= 0) line.Append("  ").Append(SeatName(seatNames, action.Seat));
                 if (!string.IsNullOrEmpty(cards)) line.Append("  ").Append(cards);
                 if (!string.IsNullOrEmpty(action.Detail)) line.Append("  ").Append(action.Detail);
                 AddText(line.ToString(), 23, RuntimeUi.TextColor, ref y);
@@ -177,8 +182,14 @@ namespace ChangPai.Game
         private void ResizeList(float y)
         {
             if (_listContent == null) return;
-            _listContent.sizeDelta = new Vector2(0f, Mathf.Max(1000f, -y + 40f));
-            if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
+            // 严格按实际排版高度设置，不再强撑到 1000，避免内容下方出现大片空白和可拖动的假区间。
+            _listContent.sizeDelta = new Vector2(0f, Mathf.Max(1f, -y + 32f));
+            if (_scroll != null)
+            {
+                _scroll.StopMovement();
+                Canvas.ForceUpdateCanvases();
+                _scroll.verticalNormalizedPosition = 1f;
+            }
         }
 
         private RectTransform AddRow(string name, float height, ref float y)
@@ -188,21 +199,60 @@ namespace ChangPai.Game
             row.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             row.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             row.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            y -= height + 10f;
+            y -= height + 8f;
             return row.rectTransform;
         }
 
         private void AddText(string text, int size, Color color, ref float y)
         {
-            RuntimeUi.CreateText("Line", _listContent, text, size, color, TextAnchor.MiddleLeft,
-                new Vector2(800f, 50f), new Vector2(0f, y - 25f));
-            y -= 58f;
+            // 单行放不下时自动换行，并按行数给足高度，避免长行被遮罩裁掉看不到结尾。
+            const float width = 780f;
+            float height = EstimateHeight(text, size, width);
+            var label = RuntimeUi.CreateText("Line", _listContent, text, size, color, TextAnchor.MiddleLeft,
+                new Vector2(width, height), new Vector2(0f, y - height * 0.5f), true);
+
+            // 关键：必须锚在内容顶部，否则内容变高时文字会随中心点一起下移，最后几行会漂到内容矩形外、滑不到。
+            var rect = label.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, y - height * 0.5f);
+
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            y -= height + 6f;
+        }
+
+        /// <summary>按字符宽度粗估换行后的行数，给文本留出足够高度。</summary>
+        private static float EstimateHeight(string text, int size, float width)
+        {
+            if (string.IsNullOrEmpty(text)) return size + 10f;
+
+            float used = 0f;
+            int lines = 1;
+            foreach (char c in text)
+            {
+                float w = c > 0x2E80 ? size : size * 0.56f;
+                if (used + w > width)
+                {
+                    lines++;
+                    used = w;
+                }
+                else
+                {
+                    used += w;
+                }
+            }
+            return lines * (size + 8f) + 4f;
         }
 
         private static void AddTextTo(RectTransform row, string text, int size, Color color, TextAnchor anchor,
             Vector2 sizeDelta, Vector2 position)
         {
-            RuntimeUi.CreateText("Text", row, text, size, color, anchor, sizeDelta, position);
+            var label = RuntimeUi.CreateText("Text", row, text, size, color, anchor, sizeDelta, position);
+            // 固定宽度的单行文本用 Best Fit 自动缩字号，避免文字溢出被裁掉。
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 16;
+            label.resizeTextMaxSize = size;
         }
 
         private void AddActionButton(string label, Vector2 position, Action action)
@@ -240,6 +290,13 @@ namespace ChangPai.Game
         {
             if (unixSeconds <= 0) return "-";
             return DateTimeOffset.FromUnixTimeSeconds(unixSeconds).ToLocalTime().ToString("MM-dd HH:mm");
+        }
+
+        private static string SeatName(System.Collections.Generic.Dictionary<int, string> names, int seat)
+        {
+            if (names != null && names.TryGetValue(seat, out var name) && !string.IsNullOrEmpty(name))
+                return name;
+            return "玩家" + seat;
         }
 
         private static string FormatDelta(int delta)

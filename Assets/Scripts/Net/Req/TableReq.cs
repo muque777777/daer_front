@@ -66,6 +66,104 @@ namespace ChangPai.Net
             GameNet.Req(MessageIds.PassReq, new Api.PassRequest());
         }
 
+        /// <summary>碰。</summary>
+        public static void ClaimPeng(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.ClaimPengReq, new Api.ClaimPengRequest());
+        }
+
+        /// <summary>招（明杠）。</summary>
+        public static void ClaimZhao(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.ClaimZhaoReq, new Api.ClaimZhaoRequest());
+        }
+
+        /// <summary>胡（响应别人打出的牌）。</summary>
+        public static void ClaimHu(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.ClaimHuReq, new Api.ClaimHuRequest());
+        }
+
+        /// <summary>自摸/起手胡。</summary>
+        public static void SelfDrawWin(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.SelfDrawWinReq, new Api.SelfDrawWinRequest());
+        }
+
+        /// <summary>提/垅（暗杠）：card 必须来自 self_quad_cards。</summary>
+        public static void DeclareQuad(CardInfo card, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.DeclareQuadReq,
+                new Api.DeclareQuadRequest { Card = ToProtoCard(card) });
+        }
+
+        /// <summary>吃：cards 为两张手牌，compareCards 为可选的三张比牌整列。</summary>
+        public static void ClaimChi(IList<CardInfo> cards, IList<CardInfo> compareCards, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            if (cards == null || cards.Count != 2)
+            {
+                onError?.Invoke("吃牌数据错误");
+                return;
+            }
+
+            var request = new Api.ClaimChiRequest();
+            request.Cards.Add(ToProtoCard(cards[0]));
+            request.Cards.Add(ToProtoCard(cards[1]));
+            if (compareCards != null)
+            {
+                foreach (var card in compareCards)
+                    request.CompareCards.Add(ToProtoCard(card));
+            }
+
+            GameNet.Req(MessageIds.ClaimChiReq, request);
+        }
+
+        private static Api.Card ToProtoCard(CardInfo card)
+        {
+            if (card == null) return new Api.Card();
+            return new Api.Card
+            {
+                Rank = card.Rank,
+                Suit = ProtoMapper.SuitToProto(card.Suit),
+            };
+        }
+
         /// <summary>位置相近确认：继续游戏。</summary>
         public static void ConfirmLocation(Action<string> onError = null)
         {

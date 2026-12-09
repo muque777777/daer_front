@@ -344,6 +344,24 @@ namespace ChangPai.Net
                 case MessageIds.DeclareBaoReq:
                     gameCmd = new GameCmd { ClientMsgId = NewMsgId(), DeclareBao = new DeclareBaoRequest() };
                     break;
+                case MessageIds.ClaimChiReq:
+                    gameCmd = new GameCmd { ClientMsgId = NewMsgId(), ClaimChi = body as ClaimChiRequest };
+                    break;
+                case MessageIds.ClaimPengReq:
+                    gameCmd = new GameCmd { ClientMsgId = NewMsgId(), ClaimPeng = new ClaimPengRequest() };
+                    break;
+                case MessageIds.ClaimZhaoReq:
+                    gameCmd = new GameCmd { ClientMsgId = NewMsgId(), ClaimZhao = new ClaimZhaoRequest() };
+                    break;
+                case MessageIds.ClaimHuReq:
+                    gameCmd = new GameCmd { ClientMsgId = NewMsgId(), ClaimHu = new ClaimHuRequest() };
+                    break;
+                case MessageIds.SelfDrawWinReq:
+                    gameCmd = new GameCmd { ClientMsgId = NewMsgId(), SelfDrawWin = new SelfDrawWinRequest() };
+                    break;
+                case MessageIds.DeclareQuadReq:
+                    gameCmd = new GameCmd { ClientMsgId = NewMsgId(), DeclareQuad = body as DeclareQuadRequest };
+                    break;
                 case MessageIds.VoiceReq:
                 {
                     var voice = body as VoiceRequest ?? new VoiceRequest();

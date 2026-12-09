@@ -160,6 +160,31 @@ namespace ChangPai.Game
             }
         }
 
+        /// <summary>高亮服务端推荐的出牌（按点数/花色匹配，传 null 或空集合清除）。</summary>
+        public void SetRecommendedCards(IList<CardInfo> cards)
+        {
+            foreach (var view in _views)
+            {
+                if (view == null || view.Data == null)
+                {
+                    view?.SetRecommended(false);
+                    continue;
+                }
+
+                bool recommended = false;
+                if (cards != null)
+                {
+                    foreach (var card in cards)
+                    {
+                        if (card == null || card.Rank != view.Data.Rank || card.Suit != view.Data.Suit) continue;
+                        recommended = true;
+                        break;
+                    }
+                }
+                view.SetRecommended(recommended);
+            }
+        }
+
         /// <summary>
         /// 本地理牌：随机选择「按牌型分组」或「按点数排序」重排手牌。
         /// 只改变 UI 展示顺序，不与服务器交互；保证每次点击后顺序都会变化。

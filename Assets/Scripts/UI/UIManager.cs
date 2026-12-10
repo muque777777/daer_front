@@ -27,6 +27,9 @@ namespace ChangPai.UI
         /// <summary>当前打开的面板数量（自测用）。</summary>
         public int OpenCount => _openStack.Count;
 
+        /// <summary>任意面板关闭后触发（用于场结算等需要等待弹窗关闭再展示的场景）。</summary>
+        public event Action<UIPanel> PanelClosed;
+
         protected virtual void Awake()
         {
             Instance = this;
@@ -138,6 +141,7 @@ namespace ChangPai.UI
             _openStack.Remove(panel);
             if (panel == null) return;
 
+            PanelClosed?.Invoke(panel);
             RemoveCached(panel);
             DestroyPanel(panel.gameObject);
         }

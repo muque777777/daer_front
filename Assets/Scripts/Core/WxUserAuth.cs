@@ -188,10 +188,51 @@ namespace ChangPai.Core
                 DestroyButton();
                 var profile = result != null ? ToProfile(result.userInfo) : new WxUserProfile();
                 LogProfile("userInfoButton", profile);
-                onProfile?.Invoke(profile);
-                onTap?.Invoke();
+                // 首次授权时按钮回调可能只返回昵称、头像为空；此时 scope.userInfo 已生效，
+                // 再取一次 userInfo（老账号“已授权”分支走的就是这条路径，通常能拿到头像）。
+                RefreshMissingAvatar(profile, onProfile, onTap);
             });
             _button.Show();
+        }
+
+        private static void RefreshMissingAvatar(WxUserProfile fallback, Action<WxUserProfile> onProfile, Action onTap)
+        {
+            if (!string.IsNullOrEmpty(fallback.AvatarUrl))
+            {
+                onProfile?.Invoke(fallback);
+                onTap?.Invoke();
+                return;
+            }
+
+            try
+            {
+                WX.GetUserInfo(new GetUserInfoOption
+                {
+                    lang = "zh_CN",
+                    withCredentials = false,
+                    success = result =>
+                    {
+                        var refreshed = result != null ? ToProfile(result.userInfo) : fallback;
+                        if (string.IsNullOrEmpty(refreshed.Nickname)) refreshed.Nickname = fallback.Nickname;
+                        LogProfile("getUserInfoAfterTap", refreshed);
+
+                        // 仍为空时保留按钮回调的昵称，避免被匿名昵称覆盖。
+                        onProfile?.Invoke(string.IsNullOrEmpty(refreshed.AvatarUrl) ? fallback : refreshed);
+                        onTap?.Invoke();
+                    },
+                    fail = _ =>
+                    {
+                        onProfile?.Invoke(fallback);
+                        onTap?.Invoke();
+                    },
+                });
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[WxAuth] 补取用户信息异常: " + e.Message);
+                onProfile?.Invoke(fallback);
+                onTap?.Invoke();
+            }
         }
 
         private static void DestroyButton()

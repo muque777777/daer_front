@@ -1,10 +1,16 @@
 using System;
+using System.Collections;
+using System.IO;
 using System.Text;
+using ChangPai.Core;
 using ChangPai.Game;
 using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.UI;
 using Api = Daer.Api;
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+using WeChatWASM;
+#endif
 
 namespace ChangPai.Game
 {
@@ -24,6 +30,9 @@ namespace ChangPai.Game
         private Api.GameResult _result;
         private bool _canReadyNext;
         private Action _onReadyNext;
+        private bool _savingScreenshot;
+        private Button _screenshotButton;
+        private Text _screenshotLabel;
 
         protected override void Awake()
         {
@@ -151,17 +160,145 @@ namespace ChangPai.Game
 
             if (_canReadyNext)
             {
-                RuntimeUi.CreateButton("Close", _actionsRoot, "关闭", 28, new Vector2(240f, 72f),
-                    new Vector2(-150f, -460f), Close, RuntimeUi.ButtonColor);
-                RuntimeUi.CreateButton("ReadyNext", _actionsRoot, "准备下一局", 28, new Vector2(280f, 72f),
-                    new Vector2(170f, -460f), OnReadyNextClicked, RuntimeUi.ButtonAccent);
+                _screenshotButton = RuntimeUi.CreateButton("Screenshot", _actionsRoot, "保存截图", 26,
+                    new Vector2(220f, 72f), new Vector2(-270f, -460f), OnScreenshotClicked,
+                    new Color32(0x3A, 0x7B, 0xD5, 0xFF));
+                RuntimeUi.CreateButton("Close", _actionsRoot, "关闭", 28, new Vector2(200f, 72f),
+                    new Vector2(0f, -460f), Close, RuntimeUi.ButtonColor);
+                RuntimeUi.CreateButton("ReadyNext", _actionsRoot, "准备下一局", 26, new Vector2(240f, 72f),
+                    new Vector2(270f, -460f), OnReadyNextClicked, RuntimeUi.ButtonAccent);
             }
             else
             {
-                RuntimeUi.CreateButton("Continue", _actionsRoot, "关闭", 28, new Vector2(260f, 72f),
-                    new Vector2(0f, -460f), Close, RuntimeUi.ButtonAccent);
+                _screenshotButton = RuntimeUi.CreateButton("Screenshot", _actionsRoot, "保存截图", 26,
+                    new Vector2(240f, 72f), new Vector2(-140f, -460f), OnScreenshotClicked,
+                    new Color32(0x3A, 0x7B, 0xD5, 0xFF));
+                RuntimeUi.CreateButton("Continue", _actionsRoot, "关闭", 28, new Vector2(240f, 72f),
+                    new Vector2(140f, -460f), Close, RuntimeUi.ButtonAccent);
+            }
+
+            _screenshotLabel = _screenshotButton != null
+                ? _screenshotButton.GetComponentInChildren<Text>()
+                : null;
+        }
+
+        /// <summary>点击「保存截图」：截取当前画面并保存到手机相册（微信环境）或本地目录（编辑器）。</summary>
+        private void OnScreenshotClicked()
+        {
+            if (_savingScreenshot) return;
+            StartCoroutine(CaptureAndSaveScreenshot());
+        }
+
+        private IEnumerator CaptureAndSaveScreenshot()
+        {
+            _savingScreenshot = true;
+            SetScreenshotButtonState("保存中…", false);
+            yield return new WaitForEndOfFrame();
+
+            Texture2D shot = null;
+            bool success = false;
+            string error = null;
+            try
+            {
+                shot = ScreenCapture.CaptureScreenshotAsTexture();
+                if (shot == null)
+                {
+                    error = "截图失败，请重试";
+                }
+                else
+                {
+                    byte[] png = shot.EncodeToPNG();
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+                    success = SaveScreenshotToAlbum(png);
+#else
+                    success = SaveScreenshotToLocal(png, out error);
+#endif
+                }
+            }
+            catch (Exception e)
+            {
+                error = e.Message;
+                Debug.LogWarning("[Screenshot] 截图异常: " + e);
+            }
+            finally
+            {
+                if (shot != null) Destroy(shot);
+            }
+
+            if (success)
+            {
+                SetScreenshotButtonState("已保存", false);
+                AppBootstrap.ShowToast("截图已保存");
+                // 冷却 2 秒，避免连续点击保存多张
+                yield return new WaitForSecondsRealtime(2f);
+            }
+            else
+            {
+                AppBootstrap.ShowToast("保存失败：" + (string.IsNullOrEmpty(error) ? "请重试" : error));
+            }
+
+            SetScreenshotButtonState("保存截图", true);
+            _savingScreenshot = false;
+        }
+
+        private void SetScreenshotButtonState(string label, bool interactable)
+        {
+            if (_screenshotButton != null) _screenshotButton.interactable = interactable;
+            if (_screenshotLabel != null) _screenshotLabel.text = label;
+        }
+
+        private static string ScreenshotFileName()
+        {
+            return "changpai_jiesuan_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
+        }
+
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+        /// <summary>
+        /// 写入微信用户目录后调用保存到相册接口。
+        /// 注意：微信回调里不能直接操作 Unity UI（可能非主线程导致提示不显示），
+        /// 因此这里只负责发起保存，成功提示由外层协程在主线程统一给出。
+        /// </summary>
+        private static bool SaveScreenshotToAlbum(byte[] png)
+        {
+            try
+            {
+                string path = WX.env.USER_DATA_PATH + "/" + ScreenshotFileName();
+                WX.GetFileSystemManager().WriteFileSync(path, png);
+                WX.SaveImageToPhotosAlbum(new SaveImageToPhotosAlbumOption
+                {
+                    filePath = path,
+                    fail = res => Debug.LogWarning("[Screenshot] 保存相册失败: " +
+                                                   (res != null ? res.errMsg : "未知错误")),
+                });
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Screenshot] 保存相册异常: " + e);
+                return false;
             }
         }
+#else
+        /// <summary>编辑器/非微信平台兜底：保存到 persistentDataPath。</summary>
+        private static bool SaveScreenshotToLocal(byte[] png, out string error)
+        {
+            error = null;
+            try
+            {
+                string dir = Path.Combine(Application.persistentDataPath, "Screenshots");
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, ScreenshotFileName());
+                File.WriteAllBytes(path, png);
+                return true;
+            }
+            catch (Exception e)
+            {
+                error = e.Message;
+                Debug.LogWarning("[Screenshot] 保存截图异常: " + e);
+                return false;
+            }
+        }
+#endif
 
         /// <summary>关闭结算并立即准备下一局（与 H5 一致：关闭弹窗 + 发送 ready）。</summary>
         private void OnReadyNextClicked()

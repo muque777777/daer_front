@@ -31,8 +31,6 @@ namespace ChangPai.Game
         [SerializeField] private CardView cardPrefab;
 
         [Header("按钮")]
-        [SerializeField] private Button playButton;
-        [SerializeField] private Button passButton;
         [SerializeField] private Button hintButton;
         [SerializeField] private Button sortButton;
         [SerializeField] private Button distanceButton;
@@ -44,6 +42,7 @@ namespace ChangPai.Game
         [Tooltip("可选；预制件未配置时会在运行时自动创建")]
         [SerializeField] private Button readyButton;
         private Text _readyButtonText;
+        private Button _lastSessionButton;
 
         [Header("邀请")]
         [Tooltip("与准备按钮并排显示；仅房间从未开局时出现")]
@@ -71,6 +70,27 @@ namespace ChangPai.Game
         private long _inviteRoomId;
         private bool _everStarted;
 
+        // 发牌音效去重：同一房间同一局只响一次。
+        private long _lastDealRoomId;
+        private int _lastDealRound = -1;
+
+        // 音效状态对比：服务端不推送具体动作，只能按手牌数/牌河/副露的变化识别摸牌、出牌、碰吃杠。
+        private bool _audioSnapshotReady;
+        private bool _suppressAudioUntilPlaying;
+        private long _audioRoomId;
+        private int _audioRoundIndex = -1;
+        private string _audioPrevPhase = string.Empty;
+        private int _audioPrevCurrentSeat = -1;
+        private int _audioPrevTableCount;
+        private int _audioPrevMyCards;
+        private readonly Dictionary<int, int> _audioPrevHandCounts = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> _audioPrevMeldCounts = new Dictionary<int, int>();
+
+        // 倒计时读秒：同一截止时间只在最后几秒逐秒响一次。
+        private const int TickSoundSeconds = 5;
+        private long _tickDeadlineMs;
+        private int _tickSecond = -1;
+
         // 运行时操作栏（胡/碰/招/吃/过/自摸/打牌）
         private RectTransform _actionBar;
         private Button _btnClaimHu;
@@ -84,7 +104,6 @@ namespace ChangPai.Game
         private readonly List<Button> _activeActionButtons = new List<Button>();
         private readonly List<Button> _quadButtons = new List<Button>();
 
-        private Text _playButtonText;
         private Text _exitButtonText;
 
         // 位置相近确认弹窗（H5：确认后保留等待态，服务端确认后自动关闭；8 秒未生效可重试）。
@@ -97,10 +116,15 @@ namespace ChangPai.Game
         private float _votePanelGraceUntil;
         private bool _leavePending;
 
+        // 场结算：本局结算弹窗还开着时先挂起，等玩家关闭后再展示。
+        private Api.SessionResult _pendingSession;
+
+        // 底牌/圈牌：顶部中间的牌面显示容器（运行时创建）。
+        private RectTransform _exposedCardRoot;
+        private RectTransform _circleCardRoot;
+
         protected virtual void Awake()
         {
-            if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
-            if (passButton != null) passButton.onClick.AddListener(OnPassClicked);
             if (hintButton != null) hintButton.onClick.AddListener(OnHintClicked);
             if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
             if (sortButton != null) sortButton.onClick.AddListener(OnSortClicked);
@@ -108,7 +132,6 @@ namespace ChangPai.Game
             if (rulesButton != null) rulesButton.onClick.AddListener(OnRulesClicked);
             if (voiceButton != null) voiceButton.onClick.AddListener(OnVoiceClicked);
 
-            _playButtonText = playButton != null ? playButton.GetComponentInChildren<Text>() : null;
             _exitButtonText = exitButton != null ? exitButton.GetComponentInChildren<Text>() : null;
             if (_exitButtonText != null)
             {
@@ -120,7 +143,9 @@ namespace ChangPai.Game
             }
 
             EnsureReadyButton();
+            EnsureLastSessionButton();
             EnsureActionBar();
+            BuildSpecialCardDisplay();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
             if (inviteButton != null) inviteButton.onClick.AddListener(OnInviteClicked);
         }
@@ -136,6 +161,9 @@ namespace ChangPai.Game
             TableManager.VoiceReceived += OnVoiceReceived;
             TableManager.GameResultReceived += OnGameResultReceived;
             TableManager.VoteResultReceived += OnVoteResult;
+            TableManager.SessionResultReceived += OnSessionResultReceived;
+            TableManager.LastSessionUpdated += OnLastSessionUpdated;
+            if (uiManager != null) uiManager.PanelClosed += OnPanelClosed;
 
             if (handView != null) handView.PlayRequested += OnCardDraggedToPlay;
 
@@ -160,6 +188,9 @@ namespace ChangPai.Game
             TableManager.VoiceReceived -= OnVoiceReceived;
             TableManager.GameResultReceived -= OnGameResultReceived;
             TableManager.VoteResultReceived -= OnVoteResult;
+            TableManager.SessionResultReceived -= OnSessionResultReceived;
+            TableManager.LastSessionUpdated -= OnLastSessionUpdated;
+            if (uiManager != null) uiManager.PanelClosed -= OnPanelClosed;
             TableManager.Dispose();
         }
 
@@ -179,12 +210,31 @@ namespace ChangPai.Game
             var room = TableManager.Room;
             if (room == null || room.State != 2 || room.DeadlineAtMs <= 0)
             {
+                _tickDeadlineMs = 0;
+                _tickSecond = -1;
                 if (countdownText.text.Length > 0) countdownText.text = string.Empty;
                 return;
             }
 
             long remainMs = room.DeadlineAtMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             countdownText.text = FormatCountdown(remainMs);
+            PlayTickIfNeeded(room.DeadlineAtMs, Mathf.Max(0, Mathf.CeilToInt(remainMs / 1000f)));
+        }
+
+        /// <summary>最后几秒逐秒播放倒计时音效；同一截止时间内不重复。</summary>
+        private void PlayTickIfNeeded(long deadlineMs, int remainSeconds)
+        {
+            if (deadlineMs != _tickDeadlineMs)
+            {
+                _tickDeadlineMs = deadlineMs;
+                _tickSecond = -1;
+            }
+
+            if (remainSeconds <= 0 || remainSeconds > TickSoundSeconds) return;
+            if (remainSeconds == _tickSecond) return;
+
+            _tickSecond = remainSeconds;
+            GameAudio.PlayTick();
         }
 
         private static string FormatCountdown(long remainMs)
@@ -259,13 +309,13 @@ namespace ChangPai.Game
                 stateText.text = AppendRecommendation(room, BuildStateText(room));
 
             if (exposedText != null)
-                exposedText.text = room.ExposedCard != null ? $"翻墙  {CardText(room.ExposedCard)}" : "翻墙  —";
+                exposedText.text = "底牌";
             if (circleText != null)
-                circleText.text = room.CircleCard != null ? $"圈牌  {CardText(room.CircleCard)}" : "圈牌  —";
+                circleText.text = "圈牌";
 
             RefreshReadyButton(room);
+            RefreshLastSessionButton(room);
             RefreshInviteButton(room);
-            RefreshDeclareButton(room);
             RefreshActions(room);
             RefreshLocationConfirm(room);
             RefreshExitButton(room);
@@ -274,6 +324,219 @@ namespace ChangPai.Game
             RenderPlayAreas(room);
             RenderMelds(room);
             RenderLastDiscard(room);
+            RenderSpecialCards(room);
+            UpdateAudioStateDiff(room);
+        }
+
+        // ============================== 动作音效 ==============================
+
+        /// <summary>
+        /// 服务端只推送牌局快照，没有独立的动作事件；这里对比上一次快照，
+        /// 识别摸牌（手牌数增加）、出牌（牌河增加）、碰/吃/招/垅（副露增加）和轮到自己。
+        /// </summary>
+        private void UpdateAudioStateDiff(RoomState room)
+        {
+            if (room == null)
+            {
+                _audioSnapshotReady = false;
+                return;
+            }
+
+            // 换房间或换局时重建基线，避免把发牌/重连快照当成摸牌、出牌。
+            if (!_audioSnapshotReady || room.RoomId != _audioRoomId || room.RoundIndex != _audioRoundIndex)
+            {
+                _audioRoomId = room.RoomId;
+                _audioRoundIndex = room.RoundIndex;
+                _audioSnapshotReady = true;
+                CaptureAudioSnapshot(room);
+                return;
+            }
+
+            bool inGame = room.State == 2 && _gameStarted;
+            // 开局后的第一份真正的行牌快照只用来建立基线，响铃交给洗牌/发牌音效。
+            bool suppressDiff = inGame && _suppressAudioUntilPlaying;
+            bool roundPhase = room.Phase == "playing" || room.Phase == "claiming" || room.Phase == "declaring";
+
+            if (inGame)
+            {
+                if (!suppressDiff)
+                {
+                    PlayDrawIfNeeded(room);
+                    if (room.TableCards.Count > _audioPrevTableCount) GameAudio.PlayDiscard();
+                    PlayMeldSounds(room);
+                }
+
+                PlayTurnIfNeeded(room, suppressDiff && room.Phase == "playing");
+                if (suppressDiff && roundPhase) _suppressAudioUntilPlaying = false;
+            }
+
+            CaptureAudioSnapshot(room);
+        }
+
+        private void CaptureAudioSnapshot(RoomState room)
+        {
+            _audioPrevPhase = room.Phase ?? string.Empty;
+            _audioPrevCurrentSeat = room.CurrentSeat;
+            _audioPrevTableCount = room.TableCards.Count;
+            _audioPrevMyCards = room.MyCards.Count;
+
+            _audioPrevHandCounts.Clear();
+            _audioPrevMeldCounts.Clear();
+            foreach (var seat in room.Seats)
+            {
+                _audioPrevHandCounts[seat.Seat] = seat.CardCount;
+                _audioPrevMeldCounts[seat.Seat] = seat.Melds.Count;
+            }
+        }
+
+        private void PlayDrawIfNeeded(RoomState room)
+        {
+            bool drew = room.MyCards.Count > _audioPrevMyCards;
+            if (!drew)
+            {
+                foreach (var seat in room.Seats)
+                {
+                    if (_audioPrevHandCounts.TryGetValue(seat.Seat, out int previous) && seat.CardCount > previous)
+                    {
+                        drew = true;
+                        break;
+                    }
+                }
+            }
+            if (drew) GameAudio.PlayDraw();
+        }
+
+        /// <summary>本回合新增的副露：招/垅按杠、碰、吃分别播放。</summary>
+        private void PlayMeldSounds(RoomState room)
+        {
+            bool gang = false;
+            bool peng = false;
+            bool chi = false;
+
+            foreach (var seat in room.Seats)
+            {
+                int previous = _audioPrevMeldCounts.TryGetValue(seat.Seat, out int count) ? count : 0;
+                if (seat.Melds.Count <= previous) continue;
+
+                for (int i = previous; i < seat.Melds.Count; i++)
+                {
+                    switch ((Api.MeldKind)seat.Melds[i].Kind)
+                    {
+                        case Api.MeldKind.MeldZhao:
+                        case Api.MeldKind.MeldLong:
+                            gang = true;
+                            break;
+                        case Api.MeldKind.MeldPeng:
+                            peng = true;
+                            break;
+                        case Api.MeldKind.MeldChi:
+                            chi = true;
+                            break;
+                    }
+                }
+            }
+
+            if (gang) GameAudio.PlayGang();
+            else if (peng) GameAudio.PlayPeng();
+            else if (chi) GameAudio.PlayChi();
+        }
+
+        /// <summary>行牌阶段轮到自己时播放提示音；force 用于开局后的第一份快照。</summary>
+        private void PlayTurnIfNeeded(RoomState room, bool force)
+        {
+            if (room.Phase != "playing" || room.CurrentSeat != FindSelfSeat(room)) return;
+
+            bool entered = force || _audioPrevPhase != "playing" || _audioPrevCurrentSeat != room.CurrentSeat;
+            if (entered) GameAudio.PlayTurn();
+        }
+
+        /// <summary>把预制件里的「翻墙/圈牌」文本改造成顶部中间的牌面展示（底牌/圈牌）。</summary>
+        private void BuildSpecialCardDisplay()
+        {
+            if (exposedText != null)
+            {
+                PlaceSpecialLabel(exposedText, "底牌", new Vector2(-150f, 50f));
+                _exposedCardRoot = CreateSpecialCardRoot("_trExposedCard", exposedText.transform.parent,
+                    new Vector2(-150f, -30f));
+            }
+            if (circleText != null)
+            {
+                PlaceSpecialLabel(circleText, "圈牌", new Vector2(150f, 50f));
+                _circleCardRoot = CreateSpecialCardRoot("_trCircleCard", circleText.transform.parent,
+                    new Vector2(150f, -30f));
+            }
+
+            // 底牌/牌堆/圈牌整体下移到牌桌中部；同时把「最后出牌」下移，避免出牌后与它们重叠。
+            var deck = transform.Find("_trDeckRoot") as RectTransform;
+            if (deck != null) deck.anchoredPosition = new Vector2(0f, 0f);
+
+            // 层级放在牌堆之上、按钮和结算弹窗之下，避免牌面盖住结算弹窗。
+            int cardIndex = deck != null ? deck.GetSiblingIndex() + 1 : transform.childCount - 1;
+            if (_exposedCardRoot != null) _exposedCardRoot.SetSiblingIndex(cardIndex);
+            if (_circleCardRoot != null) _circleCardRoot.SetSiblingIndex(cardIndex + 1);
+
+            if (lastDiscardText != null)
+                lastDiscardText.rectTransform.anchoredPosition = new Vector2(0f, -125f);
+            if (lastDiscardRoot != null)
+                lastDiscardRoot.anchoredPosition = new Vector2(0f, -200f);
+        }
+
+        private static void PlaceSpecialLabel(Text label, string text, Vector2 position)
+        {
+            label.text = text;
+            var rect = label.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(180f, 36f);
+            label.alignment = TextAnchor.MiddleCenter;
+        }
+
+        private static RectTransform CreateSpecialCardRoot(string name, Transform parent, Vector2 position)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(128f, 196f);
+            rect.anchoredPosition = position;
+            rect.localScale = Vector3.one;
+            return rect;
+        }
+
+        /// <summary>刷新底牌/圈牌的牌面；服务端没有该牌时隐藏牌面。</summary>
+        private void RenderSpecialCards(RoomState room)
+        {
+            RenderSpecialCard(_exposedCardRoot, room != null ? room.ExposedCard : null);
+            RenderSpecialCard(_circleCardRoot, room != null ? room.CircleCard : null);
+        }
+
+        private void RenderSpecialCard(RectTransform root, CardInfo card)
+        {
+            if (root == null) return;
+
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                var child = root.GetChild(i);
+                if (child.GetComponent<CardView>() != null) Destroy(child.gameObject);
+            }
+
+            if (card == null || cardPrefab == null) return;
+
+            var clone = Instantiate(cardPrefab, root);
+            clone.name = "SpecialCard";
+            clone.Bind(card);
+            DisableInteraction(clone);
+
+            var rect = clone.Rect;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.localScale = Vector3.one * 0.6f;
         }
 
         private string BuildStateText(RoomState room)
@@ -338,6 +601,21 @@ namespace ChangPai.Game
         {
             _gameStarted = true;
             _everStarted = true;
+            // 开局后的第一份行牌快照建立音效基线，避免把发牌当成摸牌。
+            _suppressAudioUntilPlaying = true;
+
+            // 每局只播放一次洗牌/发牌音效（重连重推 GameStartEvent 时不重复播放）。
+            if (room != null)
+            {
+                if (room.RoomId != _lastDealRoomId)
+                {
+                    _lastDealRoomId = room.RoomId;
+                    _lastDealRound = -1;
+                }
+                if (room.RoundIndex == _lastDealRound) return;
+                _lastDealRound = room.RoundIndex;
+            }
+            GameAudio.PlayShuffleAndDeal();
         }
 
         private const float PlayAreaCardWidth = 128f;
@@ -682,6 +960,43 @@ namespace ChangPai.Game
             return seat != null && seat.Ready;
         }
 
+        // ============================== 上场战绩 ==============================
+
+        /// <summary>局间/等待阶段在准备按钮旁显示「上场战绩」，回看最近一场场结算。</summary>
+        private void EnsureLastSessionButton()
+        {
+            if (_lastSessionButton != null) return;
+
+            float x = inviteButton != null ? -175f : -300f;
+            var button = RuntimeUi.CreateButton("_btnLastSession", transform, "上场战绩", 28,
+                new Vector2(260f, 110f), new Vector2(x, -180f), OnLastSessionClicked, RuntimeUi.ButtonColor);
+
+            var rect = (RectTransform)button.transform;
+            // 排到 UI 弹窗层之前，避免按钮盖在弹窗上面
+            var uiRoot = transform.Find("UI");
+            if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
+
+            button.gameObject.SetActive(false);
+            _lastSessionButton = button;
+        }
+
+        private void RefreshLastSessionButton(RoomState room)
+        {
+            if (_lastSessionButton == null) return;
+            bool show = room != null && (room.State == 1 || room.State == 3) && TableManager.LastSession != null;
+            _lastSessionButton.gameObject.SetActive(show);
+        }
+
+        private void OnLastSessionUpdated()
+        {
+            RefreshLastSessionButton(TableManager.Room);
+        }
+
+        private void OnLastSessionClicked()
+        {
+            ShowSessionResult(TableManager.LastSession);
+        }
+
         // ============================== 邀请 ==============================
 
         /// <summary>仅在房间等待开局且从未开过局时，与准备按钮并排显示。</summary>
@@ -720,23 +1035,6 @@ namespace ChangPai.Game
 #else
             AppBootstrap.ShowToast($"邀请：{title}（仅微信小游戏可分享）");
 #endif
-        }
-
-        // ============================== 爆牌声明 ==============================
-
-        /// <summary>声明阶段把「出牌」按钮切换为「爆牌」，并限制非本人操作。</summary>
-        private void RefreshDeclareButton(RoomState room)
-        {
-            bool declaring = room != null && room.Declaring;
-
-            int selfSeat = FindSelfSeat(room);
-            var self = room.Seats.Find(s => s.Seat == selfSeat);
-            bool responded = self != null && self.DeclareResponded;
-            bool canDeclare = declaring && room.SelfCanDeclareBao && !responded;
-
-            if (_playButtonText != null) _playButtonText.text = declaring ? "爆牌" : "出牌";
-            if (playButton != null) playButton.interactable = !declaring || canDeclare;
-            if (passButton != null) passButton.interactable = !declaring || !responded;
         }
 
         // ============================== 位置相近 ==============================
@@ -990,6 +1288,8 @@ namespace ChangPai.Game
             Debug.Log($"[Table] 收到结算：reason={result.Reason} round={result.Round} final={result.FinalRound} " +
                       $"bao={result.BaoType} special={result.Special} patterns={string.Join(",", result.Patterns)}");
 
+            PlayResultAudio(result, TableManager.Room);
+
             if (uiManager == null) return;
 
             var room = TableManager.Room;
@@ -1006,6 +1306,60 @@ namespace ChangPai.Game
                 CanReadyNext = roundEnd && !result.FinalRound,
                 OnReadyNext = OnReadyClicked,
             });
+        }
+
+        /// <summary>本局结算音效：胡牌/自摸，再按自己的得失分播放胜利/失败结算音。</summary>
+        private void PlayResultAudio(Api.GameResult result, RoomState room)
+        {
+            if (result == null) return;
+
+            if (result.Reason == "hu")
+            {
+                if (string.Equals(result.WinType, "self_draw", StringComparison.Ordinal))
+                    GameAudio.PlayZimo();
+                else
+                    GameAudio.PlayHu();
+            }
+
+            int selfSeat = room != null ? FindSelfSeat(room) : 0;
+            int delta = selfSeat >= 0 && selfSeat < result.Deltas.Count ? result.Deltas[selfSeat] : 0;
+            // 延后一点播放，避免和胡牌/自摸音效完全重叠。
+            if (delta > 0) GameAudio.PlayWin(0.4f);
+            else if (delta < 0) GameAudio.PlayLose(0.4f);
+        }
+
+        /// <summary>任意弹窗关闭：若有挂起的场结算且已无弹窗，再展示出来。</summary>
+        private void OnPanelClosed(UIPanel panel)
+        {
+            if (_pendingSession == null || uiManager == null) return;
+            if (uiManager.OpenCount > 0) return;
+
+            var pending = _pendingSession;
+            _pendingSession = null;
+            ShowSessionResult(pending);
+        }
+
+        /// <summary>收到场结算：非中断场自动弹窗；已有弹窗时排队，关闭后再弹（与 H5 一致）。</summary>
+        private void OnSessionResultReceived(Api.SessionResult result)
+        {
+            if (result == null) return;
+            // 中途终止的场由随后的房间关闭流程统一展示，避免重复弹窗。
+            if (result.Aborted) return;
+            if (uiManager == null) return;
+
+            if (uiManager.OpenCount > 0)
+            {
+                _pendingSession = result;
+                return;
+            }
+            ShowSessionResult(result);
+        }
+
+        private void ShowSessionResult(Api.SessionResult result)
+        {
+            if (result == null || uiManager == null) return;
+            if (uiManager.IsOpen<SessionResultPanel>()) uiManager.Hide<SessionResultPanel>();
+            uiManager.Show<SessionResultPanel>(result);
         }
 
         private void OnReadyClicked()
@@ -1039,25 +1393,6 @@ namespace ChangPai.Game
             AppBootstrap.ShowToast("已理牌");
         }
 
-        private void OnPlayClicked()
-        {
-            var room = TableManager.Room;
-            if (room != null && room.Declaring)
-            {
-                var self = room.Seats.Find(s => s.Seat == FindSelfSeat(room));
-                if (room.SelfCanDeclareBao && (self == null || !self.DeclareResponded))
-                {
-                    TableReq.DeclareBao(OnActionFailed);
-                    return;
-                }
-
-                AppBootstrap.ShowToast("已声明，等待其他玩家");
-                return;
-            }
-
-            AppBootstrap.ShowToast("请拖拽牌过线出牌");
-        }
-
         /// <summary>手牌拖到出牌区松手后出牌。</summary>
         private void OnCardDraggedToPlay(List<CardInfo> cards)
         {
@@ -1066,7 +1401,7 @@ namespace ChangPai.Game
             var room = TableManager.Room;
             if (room != null && room.Declaring)
             {
-                AppBootstrap.ShowToast("请先完成爆牌声明");
+                ShowInvalidOperation("请先完成爆牌声明");
                 return;
             }
 
@@ -1100,6 +1435,7 @@ namespace ChangPai.Game
 
             TableReq.Pass(OnActionFailed);
             HideActionBarUntilNextState();
+            GameAudio.PlayPass();
             AppBootstrap.ShowToast("已过牌");
         }
 
@@ -1120,7 +1456,7 @@ namespace ChangPai.Game
 
         // ============================== 操作栏（吃/碰/招/胡/提/自摸） ==============================
 
-        /// <summary>预制件没有操作栏时，运行时创建一行上下文按钮。</summary>
+        /// <summary>预制件没有操作栏时，运行时创建一列上下文按钮（牌桌左侧）。</summary>
         private void EnsureActionBar()
         {
             if (actionBar != null)
@@ -1134,14 +1470,14 @@ namespace ChangPai.Game
                 _actionBar.SetParent(transform, false);
                 var uiRoot = transform.Find("UI");
                 if (uiRoot != null) _actionBar.SetSiblingIndex(uiRoot.GetSiblingIndex());
-
-                _actionBar.anchorMin = new Vector2(0.5f, 0f);
-                _actionBar.anchorMax = new Vector2(0.5f, 0f);
-                _actionBar.pivot = new Vector2(0.5f, 0f);
-                // 放在自己牌河与中央最后出牌之间的空白带，避免遮挡任何牌
-                _actionBar.anchoredPosition = new Vector2(0f, 730f);
-                _actionBar.sizeDelta = new Vector2(1040f, 76f);
             }
+
+            // 操作按钮移到牌桌左侧，竖向排列，避免和底部手牌/右侧工具按钮争位置。
+            _actionBar.anchorMin = new Vector2(0f, 0.5f);
+            _actionBar.anchorMax = new Vector2(0f, 0.5f);
+            _actionBar.pivot = new Vector2(0f, 0.5f);
+            _actionBar.anchoredPosition = new Vector2(28f, -60f);
+            _actionBar.sizeDelta = new Vector2(150f, 720f);
 
             _btnClaimHu = CreateActionButton("_btnClaimHu", "胡", OnClaimHuClicked);
             _btnClaimPeng = CreateActionButton("_btnClaimPeng", "碰", OnClaimPengClicked);
@@ -1189,8 +1525,6 @@ namespace ChangPai.Game
                           room.CurrentSeat == FindSelfSeat(room);
 
             bool visible = claimActing || declaring || myTurn;
-            // 操作栏出现时隐藏底部固定行，避免两排按钮重叠
-            SetFixedActionsVisible(!visible);
             _actionBar.gameObject.SetActive(visible);
             if (!visible) return;
 
@@ -1293,30 +1627,23 @@ namespace ChangPai.Game
             if (count == 0) return;
 
             const float gap = 10f;
-            float width = Mathf.Clamp((1040f - (count - 1) * gap) / count, 120f, 176f);
-            float total = count * width + (count - 1) * gap;
-            float start = -total * 0.5f + width * 0.5f;
+            const float width = 150f;
+            const float height = 76f;
+            float total = count * height + (count - 1) * gap;
+            float top = total * 0.5f - height * 0.5f;
 
             for (int i = 0; i < count; i++)
             {
                 var rect = (RectTransform)_activeActionButtons[i].transform;
-                rect.sizeDelta = new Vector2(width, 76f);
-                rect.anchoredPosition = new Vector2(start + i * (width + gap), 0f);
+                rect.sizeDelta = new Vector2(width, height);
+                rect.anchoredPosition = new Vector2(0f, top - i * (height + gap));
             }
-        }
-
-        private void SetFixedActionsVisible(bool visible)
-        {
-            // 操作栏只隐藏重复的「出牌/过」，保留理牌、提示、距离等工具按钮。
-            SetButtonActive(playButton, visible);
-            SetButtonActive(passButton, visible);
         }
 
         /// <summary>发出操作后先收起操作栏，等服务器新状态到达再按需显示，避免已出牌后残留按钮。</summary>
         private void HideActionBarUntilNextState()
         {
             if (_actionBar != null) _actionBar.gameObject.SetActive(false);
-            SetFixedActionsVisible(true);
         }
 
         private static void SetButtonActive(Button button, bool active)
@@ -1408,7 +1735,7 @@ namespace ChangPai.Game
                 }
             }
 
-            AppBootstrap.ShowToast("请拖拽牌过线出牌");
+            ShowInvalidOperation("请拖拽牌过线出牌");
         }
 
         /// <summary>点「吃」：单个吃法直接执行；多个吃法先让玩家选择，再按需选择比牌列。</summary>
@@ -1418,7 +1745,7 @@ namespace ChangPai.Game
             var opts = room != null ? room.ClaimOptions : null;
             if (opts == null || opts.ChiOptions.Count == 0)
             {
-                AppBootstrap.ShowToast("当前没有可吃组合");
+                ShowInvalidOperation("当前没有可吃组合");
                 return;
             }
 
@@ -1556,8 +1883,8 @@ namespace ChangPai.Game
             var room = TableManager.Room;
             if (room == null || uiManager == null) return;
 
-            // 行牌中所有人只能发起/参与解散投票（与 H5 一致）
-            if (room.State == 2)
+            // 牌局开始后（行牌/局间）所有人只能发起/参与解散投票（与 H5 一致）
+            if (room.State == 2 || room.State == 3)
             {
                 if (room.DissolveVote != null)
                 {
@@ -1573,7 +1900,8 @@ namespace ChangPai.Game
                 uiManager.Show<ExitRoomPanel>(new ExitRoomPanel.Args
                 {
                     Title = "发起解散投票？",
-                    Message = "本局进行中，需所有在线玩家同意后才会解散。\n\n" + BuildSessionStandings(room),
+                    Message = (room.State == 2 ? "本局进行中" : "本局已结束") +
+                              "，需所有在线玩家同意后才会解散。\n\n" + BuildSessionStandings(room),
                     ConfirmLabel = "发起投票",
                     OnConfirm = () => TableReq.VoteDissolve(room.RoomId.ToString(), true, OnActionFailed),
                 });
@@ -1654,7 +1982,7 @@ namespace ChangPai.Game
         {
             if (uiManager == null) return;
 
-            var vote = room != null && room.State == 2 ? room.DissolveVote : null;
+            var vote = room != null && (room.State == 2 || room.State == 3) ? room.DissolveVote : null;
             if (vote != null)
             {
                 _votePanelGraceUntil = 0f;
@@ -1739,13 +2067,13 @@ namespace ChangPai.Game
             }
         }
 
-        /// <summary>按钮文案与显隐：准备阶段房主「解散房间」、其他人「退出房间」；行牌中统一「解散房间」。</summary>
+        /// <summary>按钮文案：未开局时房主「解散房间」、其他人「退出房间」；开局后（行牌/局间）统一「投票解散」。</summary>
         private void RefreshExitButton(RoomState room)
         {
             if (exitButton == null) return;
             if (_exitButtonText == null) _exitButtonText = exitButton.GetComponentInChildren<Text>();
 
-            if (room != null && room.State == 2)
+            if (room != null && (room.State == 2 || room.State == 3))
             {
                 RefreshVoteCooldown();
                 return;
@@ -1756,17 +2084,18 @@ namespace ChangPai.Game
                 _exitButtonText.text = IsSelfOwner(room) ? "解散房间" : "退出房间";
         }
 
-        /// <summary>行牌中无投票时刷新「解散房间」按钮的冷却倒计时。</summary>
+        /// <summary>开局后无投票时刷新「投票解散」按钮的冷却倒计时。</summary>
         private void RefreshVoteCooldown()
         {
             var room = TableManager.Room;
-            if (exitButton == null || room == null || room.State != 2) return;
+            if (exitButton == null || room == null) return;
+            if (room.State != 2 && room.State != 3) return;
             if (_exitButtonText == null) _exitButtonText = exitButton.GetComponentInChildren<Text>();
 
             if (room.DissolveVote != null)
             {
                 exitButton.interactable = true;
-                if (_exitButtonText != null) _exitButtonText.text = "解散房间";
+                if (_exitButtonText != null) _exitButtonText.text = "投票中";
                 return;
             }
 
@@ -1775,17 +2104,24 @@ namespace ChangPai.Game
             {
                 exitButton.interactable = false;
                 if (_exitButtonText != null)
-                    _exitButtonText.text = $"解散（{Mathf.CeilToInt(remainMs / 1000f)}s）";
+                    _exitButtonText.text = $"投票（{Mathf.CeilToInt(remainMs / 1000f)}s）";
             }
             else
             {
                 exitButton.interactable = true;
-                if (_exitButtonText != null) _exitButtonText.text = "解散房间";
+                if (_exitButtonText != null) _exitButtonText.text = "投票解散";
             }
+        }
+
+        private static void ShowInvalidOperation(string message)
+        {
+            GameAudio.PlayError();
+            AppBootstrap.ShowToast(message);
         }
 
         private void OnActionFailed(string message)
         {
+            GameAudio.PlayError();
             AppBootstrap.ShowToast(message);
 
             if (TableManager.Room != null)

@@ -50,6 +50,9 @@ namespace ChangPai.Core
             // 失焦（切到后台/编辑器切窗口）时继续跑网络与倒计时，避免断线重连。
             Application.runInBackground = true;
 
+            // 读取音效/音乐开关并尝试播放背景音乐。
+            GameAudio.Init();
+
             // 同一个 GameRoot 上可能已经挂了 NetworkManager，只是它的 Awake 还没执行到
             // （Unity 不保证同一物体上组件的 Awake 顺序）。此时不能再新建一个，
             // 否则先 Awake 的那个会被后来者判定为重复实例，连带把整个 GameRoot 销毁。

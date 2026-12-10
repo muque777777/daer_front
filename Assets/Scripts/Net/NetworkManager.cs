@@ -29,16 +29,16 @@ namespace ChangPai.Net
     {
         // ==================== 服务器地址（后期只改这几行） ====================
         /// <summary>PC / 编辑器：Meta HTTP 服务地址。</summary>
-        public const string PcApiUrl = "http://192.168.0.23:18080";
+        public const string PcApiUrl = "http://192.168.0.13:18080";
 
         /// <summary>PC / 编辑器：Gateway WebSocket 地址。</summary>
-        public const string PcWsUrl = "ws://192.168.0.23:18081/ws";
+        public const string PcWsUrl = "ws://192.168.0.13:18081/ws";
 
         /// <summary>微信小游戏：Meta HTTP 服务地址（必须是完整可达地址）。</summary>
-        public const string MiniGameApiUrl = "http://192.168.0.23:18080";
+        public const string MiniGameApiUrl = "http://192.168.0.13:18080";
 
         /// <summary>微信小游戏：Gateway WebSocket 地址。</summary>
-        public const string MiniGameWsUrl = "ws://192.168.0.23:18081/ws";
+        public const string MiniGameWsUrl = "ws://192.168.0.13:18081/ws";
         // ======================================================================
 
         private const string PrefDeviceId = "daer.device_id";
@@ -100,6 +100,9 @@ namespace ChangPai.Net
 
         private readonly Dictionary<uint, PendingRequest> _pending = new Dictionary<uint, PendingRequest>();
         private readonly Dictionary<uint, Action<Envelope>> _handlers = new Dictionary<uint, Action<Envelope>>();
+        // 处理器归属 token：场景切换时旧界面晚销毁，不能误删新界面刚注册的同命令处理器。
+        private readonly Dictionary<uint, int> _handlerTokens = new Dictionary<uint, int>();
+        private int _nextHandlerToken;
         private readonly ConcurrentQueue<byte[]> _inbox = new ConcurrentQueue<byte[]>();
         private readonly WireCodec.FrameBuffer _frameBuffer = new WireCodec.FrameBuffer();
         private Envelope _pendingRoomState;
@@ -420,14 +423,16 @@ namespace ChangPai.Net
             return seq;
         }
 
-        /// <summary>注册消息处理（推送或回包），相同命令号会覆盖。</summary>
-        public void Register<T>(uint cmd, Action<T> handler) where T : class, IMessage<T>, new()
+        /// <summary>注册消息处理（推送或回包），相同命令号会覆盖。返回本次注册的 token，用于安全注销。</summary>
+        public int Register<T>(uint cmd, Action<T> handler) where T : class, IMessage<T>, new()
         {
+            int token = ++_nextHandlerToken;
             _handlers[cmd] = envelope =>
             {
                 try { handler(ProtocolCodec.ParseBody<T>(envelope)); }
                 catch (Exception e) { Debug.LogError($"[Net] 解析消息失败 cmd={cmd}: {e}"); }
             };
+            _handlerTokens[cmd] = token;
 
             // 场景切换时推送可能早于牌桌注册处理器到达，这里补投递最近一次状态。
             Envelope pending = null;
@@ -443,16 +448,30 @@ namespace ChangPai.Net
                 Debug.Log($"[Net] 补投递暂存推送 cmd={cmd}");
                 _handlers[cmd](pending);
             }
+
+            return token;
         }
 
-        public void RegisterRaw(uint cmd, Action<Envelope> handler)
+        public int RegisterRaw(uint cmd, Action<Envelope> handler)
         {
+            int token = ++_nextHandlerToken;
             _handlers[cmd] = handler;
+            _handlerTokens[cmd] = token;
+            return token;
         }
 
         public void Unregister(uint cmd)
         {
             _handlers.Remove(cmd);
+            _handlerTokens.Remove(cmd);
+        }
+
+        /// <summary>仅当命令号当前处理器仍属于该 token 时才注销，避免旧界面误删新界面的处理器。</summary>
+        public void Unregister(uint cmd, int token)
+        {
+            if (!_handlerTokens.TryGetValue(cmd, out var current) || current != token) return;
+            _handlers.Remove(cmd);
+            _handlerTokens.Remove(cmd);
         }
 
         // ============================== 连接流程 ==============================
@@ -1070,6 +1089,10 @@ namespace ChangPai.Net
                 case RoomEvent.BodyOneofCase.VoteResult:
                     Emit(MessageIds.VoteResultPush, roomEvent.VoteResult);
                     break;
+
+                case RoomEvent.BodyOneofCase.SessionResult:
+                    Emit(MessageIds.SessionResultPush, roomEvent.SessionResult);
+                    break;
             }
         }
 
@@ -1136,12 +1159,18 @@ namespace ChangPai.Net
 
             if (snapshot.HasResult && snapshot.Result != null)
                 Emit(MessageIds.GameResultPush, snapshot.Result);
+
+            // 快照里的最近一场场结算只用于「上场战绩」回看，不自动弹窗。
+            if (snapshot.HasLastSession && snapshot.LastSession != null)
+                Emit(MessageIds.LastSessionPush, snapshot.LastSession);
         }
 
         private void HandleRoomClosed(RoomClosed closed)
         {
             Debug.LogWarning($"[Net] 房间关闭 room={closed.RoomId} reason={closed.Reason}");
             string roomId = string.IsNullOrEmpty(closed.RoomId) ? _roomId : closed.RoomId;
+            // 与 H5 一致：回大厅后再展示解散结算（H5 先 showView('lobby') 再弹汇总）。
+            PlayerData.PendingRoomClosed = closed;
             ClearRoomLocally();
             Emit(MessageIds.LeaveRoomResp, new DissolveRoomResponse
             {

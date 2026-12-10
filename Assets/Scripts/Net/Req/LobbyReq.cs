@@ -51,6 +51,18 @@ namespace ChangPai.Net
             PendingBaseScore = settings.BaseScore;
             PendingRounds = settings.Rounds;
 
+            // 进房前强制重新定位，避免复用几分钟前甚至跨地点的旧坐标。
+            ChangPai.Core.LocationService.Refresh(_ => SendCreateRoom(settings, onError));
+        }
+
+        private static void SendCreateRoom(RoomRuleSettings settings, Action<string> onError)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
             var request = new Api.CreateRoomRequest
             {
                 GameMode = "classic",
@@ -72,6 +84,18 @@ namespace ChangPai.Net
                 return;
             }
 
+            // 进房前强制重新定位，避免复用几分钟前甚至跨地点的旧坐标。
+            ChangPai.Core.LocationService.Refresh(_ => SendJoinRoom(roomId, onError));
+        }
+
+        private static void SendJoinRoom(string roomId, Action<string> onError)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
             var request = new Api.JoinRoomRequest
             {
                 RoomId = roomId ?? string.Empty,
@@ -81,7 +105,7 @@ namespace ChangPai.Net
             GameNet.Req(MessageIds.JoinRoomReq, request);
         }
 
-        /// <summary>带上缓存的定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
+        /// <summary>带上本次定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
         private static void AttachLocation(Api.CreateRoomRequest request)
         {
             if (request == null || !ChangPai.Core.LocationService.HasLocation) return;
@@ -89,7 +113,7 @@ namespace ChangPai.Net
             request.Lng = ChangPai.Core.LocationService.Longitude;
         }
 
-        /// <summary>带上缓存的定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
+        /// <summary>带上本次定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
         private static void AttachLocation(Api.JoinRoomRequest request)
         {
             if (request == null || !ChangPai.Core.LocationService.HasLocation) return;

@@ -65,68 +65,77 @@ namespace Daer.Api {
             "eWVyTG9jYXRpb24SDwoHdXNlcl9pZBgBIAEoCRILCgNsYXQYAiABKAESCwoD",
             "bG5nGAMgASgBIlUKFUxvY2F0aW9uQ29uZmxpY3RFdmVudBIRCgluaWNrbmFt",
             "ZXMYASADKAkSKQoHcGxheWVycxgCIAMoCzIYLmRhZXIuYXBpLlBsYXllckxv",
-            "Y2F0aW9uIroBCgxSb29tU25hcHNob3QSIQoEcm9vbRgBIAEoCzITLmRhZXIu",
+            "Y2F0aW9uIoMCCgxSb29tU25hcHNob3QSIQoEcm9vbRgBIAEoCzITLmRhZXIu",
             "YXBpLlJvb21TdGF0ZRIhCgRnYW1lGAIgASgLMhMuZGFlci5hcGkuR2FtZVN0",
             "YXRlEiQKBnJlc3VsdBgDIAEoCzIULmRhZXIuYXBpLkdhbWVSZXN1bHQSEAoI",
             "aGFzX2dhbWUYBCABKAgSEgoKaGFzX3Jlc3VsdBgFIAEoCBIYChBwcm90b2Nv",
-            "bF92ZXJzaW9uGAYgASgFIsoBCgpSb29tUGxheWVyEg8KB3VzZXJfaWQYASAB",
-            "KAkSEAoIdXNlcm5hbWUYAiABKAkSEAoIbmlja25hbWUYAyABKAkSDQoFcmVh",
-            "ZHkYBCABKAgSEQoEc2VhdBgFIAEoBUgAiAEBEhoKEmxvY2F0aW9uX2NvbmZp",
-            "cm1lZBgGIAEoCBIPCgd0cnVzdGVlGAcgASgIEhsKE29mZmxpbmVfZGVhZGxp",
-            "bmVfbXMYCCABKAMSEgoKYXZhdGFyX3VybBgJIAEoCUIHCgVfc2VhdCJSCgxE",
-            "aXNzb2x2ZVZvdGUSFgoOaW5pdGlhdG9yX3NlYXQYASABKAUSEwoLYWdyZWVf",
-            "c2VhdHMYAiADKAUSFQoNcGVuZGluZ19zZWF0cxgDIAMoBSLhBAoJUm9vbVN0",
-            "YXRlEg8KB3Jvb21faWQYASABKAkSEAoIb3duZXJfaWQYAiABKAkSEQoJZ2Ft",
-            "ZV9tb2RlGAMgASgJEhMKC21heF9wbGF5ZXJzGAQgASgFEhIKCmJhc2Vfc2Nv",
-            "cmUYBSABKAUSDgoGcm91bmRzGAYgASgFEg4KBnN0YXR1cxgHIAEoCRIlCgdw",
-            "bGF5ZXJzGAggAygLMhQuZGFlci5hcGkuUm9vbVBsYXllchInCgVydWxlcxgJ",
-            "IAEoCzIYLmRhZXIuYXBpLkdhbWVSdWxlQ29uZmlnEhUKDWN1cnJlbnRfcm91",
-            "bmQYCiABKAUSFAoMdG90YWxfZGVsdGFzGAsgAygFEhoKEmFjdGlvbl9kZWFk",
-            "bGluZV9hdBgMIAEoAxIWCg5jb21wZXRpdGlvbl9pZBgNIAEoCRI2ChJsb2Nh",
-            "dGlvbl9jb25mbGljdHMYDiADKAsyGi5kYWVyLmFwaS5Mb2NhdGlvbkNvbmZs",
-            "aWN0EiAKGGxvY2F0aW9uX2NvbmZpcm1fcGVuZGluZxgPIAEoBRI0ChJjb25m",
-            "bGljdF9sb2NhdGlvbnMYECADKAsyGC5kYWVyLmFwaS5QbGF5ZXJMb2NhdGlv",
-            "bhIYChBwcm90b2NvbF92ZXJzaW9uGBEgASgFEi0KDWRpc3NvbHZlX3ZvdGUY",
-            "EiABKAsyFi5kYWVyLmFwaS5EaXNzb2x2ZVZvdGUSHgoWdm90ZV9jb29sZG93",
-            "bl91bnRpbF9tcxgTIAEoAxIrCglsb2NhdGlvbnMYFCADKAsyGC5kYWVyLmFw",
-            "aS5QbGF5ZXJMb2NhdGlvbiJNCgtQbGF5ZXJTY29yZRIMCgRzZWF0GAEgASgF",
-            "Eg8KB3VzZXJfaWQYAiABKAkSEAoIbmlja25hbWUYAyABKAkSDQoFZGVsdGEY",
-            "BCABKAUieAoOU2Vzc2lvblN1bW1hcnkSGAoQY29tcGxldGVkX3JvdW5kcxgB",
-            "IAEoBRIUCgx0b3RhbF9yb3VuZHMYAiABKAUSJQoGc2NvcmVzGAMgAygLMhUu",
-            "ZGFlci5hcGkuUGxheWVyU2NvcmUSDwoHYWJvcnRlZBgEIAEoCCKVAgoOR2Ft",
-            "ZVN0YXJ0RXZlbnQSDwoHcm9vbV9pZBgBIAEoCRIRCglnYW1lX21vZGUYAiAB",
-            "KAkSEgoKYmFzZV9zY29yZRgDIAEoBRIOCgZyb3VuZHMYBCABKAUSJQoHcGxh",
-            "eWVycxgFIAMoCzIULmRhZXIuYXBpLlJvb21QbGF5ZXISEgoKc3RhcnRlZF9h",
-            "dBgGIAEoAxInCgVydWxlcxgHIAEoCzIYLmRhZXIuYXBpLkdhbWVSdWxlQ29u",
-            "ZmlnEhUKDWN1cnJlbnRfcm91bmQYCCABKAUSFAoMdG90YWxfZGVsdGFzGAkg",
-            "AygFEhAKCHJvdW5kX2lkGAogASgJEhgKEHByb3RvY29sX3ZlcnNpb24YCyAB",
-            "KAUiaAoSRGlzc29sdmVWb3RlUmVzdWx0Eg4KBnBhc3NlZBgBIAEoCBIWCg5p",
-            "bml0aWF0b3Jfc2VhdBgCIAEoBRIVCg1yZWplY3Rvcl9zZWF0GAMgASgFEhMK",
-            "C2FncmVlX3NlYXRzGAQgAygFIp8DCglSb29tRXZlbnQSIwoEcm9vbRgBIAEo",
-            "CzITLmRhZXIuYXBpLlJvb21TdGF0ZUgAEikKBXN0YXJ0GAIgASgLMhguZGFl",
-            "ci5hcGkuR2FtZVN0YXJ0RXZlbnRIABIkCgVzdGF0ZRgDIAEoCzITLmRhZXIu",
-            "YXBpLkdhbWVTdGF0ZUgAEiYKBnJlc3VsdBgEIAEoCzIULmRhZXIuYXBpLkdh",
-            "bWVSZXN1bHRIABIlCgV2b2ljZRgFIAEoCzIULmRhZXIuYXBpLlZvaWNlRXZl",
-            "bnRIABI8ChFsb2NhdGlvbl9jb25mbGljdBgGIAEoCzIfLmRhZXIuYXBpLkxv",
-            "Y2F0aW9uQ29uZmxpY3RFdmVudEgAEioKCHNuYXBzaG90GAcgASgLMhYuZGFl",
-            "ci5hcGkuUm9vbVNuYXBzaG90SAASJgoGY2xvc2VkGAggASgLMhQuZGFlci5h",
-            "cGkuUm9vbUNsb3NlZEgAEjMKC3ZvdGVfcmVzdWx0GAkgASgLMhwuZGFlci5h",
-            "cGkuRGlzc29sdmVWb3RlUmVzdWx0SABCBgoEYm9keSJYCgpSb29tQ2xvc2Vk",
-            "Eg8KB3Jvb21faWQYASABKAkSDgoGcmVhc29uGAIgASgJEikKB3N1bW1hcnkY",
-            "AyABKAsyGC5kYWVyLmFwaS5TZXNzaW9uU3VtbWFyeSpNCghCYXNlTW9kZRIZ",
-            "ChVCQVNFX01PREVfVU5TUEVDSUZJRUQQABIRCg1CQVNFX01PREVfQUREEAES",
-            "EwoPQkFTRV9NT0RFX1BMQUlOEAIqdAoLUWlhTHVhbk1vZGUSGAoUUUlBX0xV",
-            "QU5fVU5TUEVDSUZJRUQQABIUChBRSUFfTFVBTl9ERUZBVUxUEAESEAoMUUlB",
-            "X0xVQU5fNV82EAISEAoMUUlBX0xVQU5fOF84EAMSEQoNUUlBX0xVQU5fOF8x",
-            "MBAEKrYCCgtTcGVjaWFsUGxheRIcChhTUEVDSUFMX1BMQVlfVU5TUEVDSUZJ",
-            "RUQQABIfChtTUEVDSUFMX1RIUkVFX0xPTkdfRk9VUl9LQU4QAxIPCgtTUEVD",
-            "SUFMX0dVSRAEEhoKFlNQRUNJQUxfVEhSRUVfWkhBT19XSU4QBRISCg5TUEVD",
-            "SUFMX0NJUkNMRRAGEhMKD1NQRUNJQUxfQUlSX0ZMWRAHEhkKFVNQRUNJQUxf",
-            "QkxBQ0tfT1BFTklORxAIEhMKD1NQRUNJQUxfS1VOX0dVSRAJEhYKElNQRUNJ",
-            "QUxfUkVEX0JPVFRPTRAKEhsKF1NQRUNJQUxfSEFMTF9CT1RUT01fR1VJEAsS",
-            "EwoPU1BFQ0lBTF9RUl9DT0RFEAwSGAoUU1BFQ0lBTF9CTE9PRF9CQVRUTEUQ",
-            "DUIqWihnaXRodWIuY29tL211cXVlNzc3Nzc3L2RhZXJfY29kZS9hcGk7YXBp",
-            "YgZwcm90bzM="));
+            "bF92ZXJzaW9uGAYgASgFEi0KDGxhc3Rfc2Vzc2lvbhgIIAEoCzIXLmRhZXIu",
+            "YXBpLlNlc3Npb25SZXN1bHQSGAoQaGFzX2xhc3Rfc2Vzc2lvbhgJIAEoCCLK",
+            "AQoKUm9vbVBsYXllchIPCgd1c2VyX2lkGAEgASgJEhAKCHVzZXJuYW1lGAIg",
+            "ASgJEhAKCG5pY2tuYW1lGAMgASgJEg0KBXJlYWR5GAQgASgIEhEKBHNlYXQY",
+            "BSABKAVIAIgBARIaChJsb2NhdGlvbl9jb25maXJtZWQYBiABKAgSDwoHdHJ1",
+            "c3RlZRgHIAEoCBIbChNvZmZsaW5lX2RlYWRsaW5lX21zGAggASgDEhIKCmF2",
+            "YXRhcl91cmwYCSABKAlCBwoFX3NlYXQiUgoMRGlzc29sdmVWb3RlEhYKDmlu",
+            "aXRpYXRvcl9zZWF0GAEgASgFEhMKC2FncmVlX3NlYXRzGAIgAygFEhUKDXBl",
+            "bmRpbmdfc2VhdHMYAyADKAUi4QQKCVJvb21TdGF0ZRIPCgdyb29tX2lkGAEg",
+            "ASgJEhAKCG93bmVyX2lkGAIgASgJEhEKCWdhbWVfbW9kZRgDIAEoCRITCgtt",
+            "YXhfcGxheWVycxgEIAEoBRISCgpiYXNlX3Njb3JlGAUgASgFEg4KBnJvdW5k",
+            "cxgGIAEoBRIOCgZzdGF0dXMYByABKAkSJQoHcGxheWVycxgIIAMoCzIULmRh",
+            "ZXIuYXBpLlJvb21QbGF5ZXISJwoFcnVsZXMYCSABKAsyGC5kYWVyLmFwaS5H",
+            "YW1lUnVsZUNvbmZpZxIVCg1jdXJyZW50X3JvdW5kGAogASgFEhQKDHRvdGFs",
+            "X2RlbHRhcxgLIAMoBRIaChJhY3Rpb25fZGVhZGxpbmVfYXQYDCABKAMSFgoO",
+            "Y29tcGV0aXRpb25faWQYDSABKAkSNgoSbG9jYXRpb25fY29uZmxpY3RzGA4g",
+            "AygLMhouZGFlci5hcGkuTG9jYXRpb25Db25mbGljdBIgChhsb2NhdGlvbl9j",
+            "b25maXJtX3BlbmRpbmcYDyABKAUSNAoSY29uZmxpY3RfbG9jYXRpb25zGBAg",
+            "AygLMhguZGFlci5hcGkuUGxheWVyTG9jYXRpb24SGAoQcHJvdG9jb2xfdmVy",
+            "c2lvbhgRIAEoBRItCg1kaXNzb2x2ZV92b3RlGBIgASgLMhYuZGFlci5hcGku",
+            "RGlzc29sdmVWb3RlEh4KFnZvdGVfY29vbGRvd25fdW50aWxfbXMYEyABKAMS",
+            "KwoJbG9jYXRpb25zGBQgAygLMhguZGFlci5hcGkuUGxheWVyTG9jYXRpb24i",
+            "TQoLUGxheWVyU2NvcmUSDAoEc2VhdBgBIAEoBRIPCgd1c2VyX2lkGAIgASgJ",
+            "EhAKCG5pY2tuYW1lGAMgASgJEg0KBWRlbHRhGAQgASgFIowBCg5TZXNzaW9u",
+            "U3VtbWFyeRIYChBjb21wbGV0ZWRfcm91bmRzGAEgASgFEhQKDHRvdGFsX3Jv",
+            "dW5kcxgCIAEoBRIlCgZzY29yZXMYAyADKAsyFS5kYWVyLmFwaS5QbGF5ZXJT",
+            "Y29yZRIPCgdhYm9ydGVkGAQgASgIEhIKCnNlc3Npb25faWQYBSABKAkiggIK",
+            "DVNlc3Npb25SZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRISCgpzZXNzaW9uX2lk",
+            "GAIgASgJEhgKEGNvbXBsZXRlZF9yb3VuZHMYAyABKAUSFAoMdG90YWxfcm91",
+            "bmRzGAQgASgFEiUKBnNjb3JlcxgFIAMoCzIVLmRhZXIuYXBpLlBsYXllclNj",
+            "b3JlEg8KB2Fib3J0ZWQYBiABKAgSEgoKZW5kX3JlYXNvbhgHIAEoCRISCgpz",
+            "dGFydGVkX2F0GAggASgDEhMKC2ZpbmlzaGVkX2F0GAkgASgDEg0KBXJhbmtz",
+            "GAogAygFEhgKEHByb3RvY29sX3ZlcnNpb24YCyABKAUilQIKDkdhbWVTdGFy",
+            "dEV2ZW50Eg8KB3Jvb21faWQYASABKAkSEQoJZ2FtZV9tb2RlGAIgASgJEhIK",
+            "CmJhc2Vfc2NvcmUYAyABKAUSDgoGcm91bmRzGAQgASgFEiUKB3BsYXllcnMY",
+            "BSADKAsyFC5kYWVyLmFwaS5Sb29tUGxheWVyEhIKCnN0YXJ0ZWRfYXQYBiAB",
+            "KAMSJwoFcnVsZXMYByABKAsyGC5kYWVyLmFwaS5HYW1lUnVsZUNvbmZpZxIV",
+            "Cg1jdXJyZW50X3JvdW5kGAggASgFEhQKDHRvdGFsX2RlbHRhcxgJIAMoBRIQ",
+            "Cghyb3VuZF9pZBgKIAEoCRIYChBwcm90b2NvbF92ZXJzaW9uGAsgASgFImgK",
+            "EkRpc3NvbHZlVm90ZVJlc3VsdBIOCgZwYXNzZWQYASABKAgSFgoOaW5pdGlh",
+            "dG9yX3NlYXQYAiABKAUSFQoNcmVqZWN0b3Jfc2VhdBgDIAEoBRITCgthZ3Jl",
+            "ZV9zZWF0cxgEIAMoBSLSAwoJUm9vbUV2ZW50EiMKBHJvb20YASABKAsyEy5k",
+            "YWVyLmFwaS5Sb29tU3RhdGVIABIpCgVzdGFydBgCIAEoCzIYLmRhZXIuYXBp",
+            "LkdhbWVTdGFydEV2ZW50SAASJAoFc3RhdGUYAyABKAsyEy5kYWVyLmFwaS5H",
+            "YW1lU3RhdGVIABImCgZyZXN1bHQYBCABKAsyFC5kYWVyLmFwaS5HYW1lUmVz",
+            "dWx0SAASJQoFdm9pY2UYBSABKAsyFC5kYWVyLmFwaS5Wb2ljZUV2ZW50SAAS",
+            "PAoRbG9jYXRpb25fY29uZmxpY3QYBiABKAsyHy5kYWVyLmFwaS5Mb2NhdGlv",
+            "bkNvbmZsaWN0RXZlbnRIABIqCghzbmFwc2hvdBgHIAEoCzIWLmRhZXIuYXBp",
+            "LlJvb21TbmFwc2hvdEgAEiYKBmNsb3NlZBgIIAEoCzIULmRhZXIuYXBpLlJv",
+            "b21DbG9zZWRIABIzCgt2b3RlX3Jlc3VsdBgJIAEoCzIcLmRhZXIuYXBpLkRp",
+            "c3NvbHZlVm90ZVJlc3VsdEgAEjEKDnNlc3Npb25fcmVzdWx0GAogASgLMhcu",
+            "ZGFlci5hcGkuU2Vzc2lvblJlc3VsdEgAQgYKBGJvZHkiWAoKUm9vbUNsb3Nl",
+            "ZBIPCgdyb29tX2lkGAEgASgJEg4KBnJlYXNvbhgCIAEoCRIpCgdzdW1tYXJ5",
+            "GAMgASgLMhguZGFlci5hcGkuU2Vzc2lvblN1bW1hcnkqTQoIQmFzZU1vZGUS",
+            "GQoVQkFTRV9NT0RFX1VOU1BFQ0lGSUVEEAASEQoNQkFTRV9NT0RFX0FERBAB",
+            "EhMKD0JBU0VfTU9ERV9QTEFJThACKnQKC1FpYUx1YW5Nb2RlEhgKFFFJQV9M",
+            "VUFOX1VOU1BFQ0lGSUVEEAASFAoQUUlBX0xVQU5fREVGQVVMVBABEhAKDFFJ",
+            "QV9MVUFOXzVfNhACEhAKDFFJQV9MVUFOXzhfOBADEhEKDVFJQV9MVUFOXzhf",
+            "MTAQBCq2AgoLU3BlY2lhbFBsYXkSHAoYU1BFQ0lBTF9QTEFZX1VOU1BFQ0lG",
+            "SUVEEAASHwobU1BFQ0lBTF9USFJFRV9MT05HX0ZPVVJfS0FOEAMSDwoLU1BF",
+            "Q0lBTF9HVUkQBBIaChZTUEVDSUFMX1RIUkVFX1pIQU9fV0lOEAUSEgoOU1BF",
+            "Q0lBTF9DSVJDTEUQBhITCg9TUEVDSUFMX0FJUl9GTFkQBxIZChVTUEVDSUFM",
+            "X0JMQUNLX09QRU5JTkcQCBITCg9TUEVDSUFMX0tVTl9HVUkQCRIWChJTUEVD",
+            "SUFMX1JFRF9CT1RUT00QChIbChdTUEVDSUFMX0hBTExfQk9UVE9NX0dVSRAL",
+            "EhMKD1NQRUNJQUxfUVJfQ09ERRAMEhgKFFNQRUNJQUxfQkxPT0RfQkFUVExF",
+            "EA1CKlooZ2l0aHViLmNvbS9tdXF1ZTc3Nzc3Ny9kYWVyX2NvZGUvYXBpO2Fw",
+            "aWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Daer.Api.GameReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Daer.Api.BaseMode), typeof(global::Daer.Api.QiaLuanMode), typeof(global::Daer.Api.SpecialPlay), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -146,15 +155,16 @@ namespace Daer.Api {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.LocationConflict), global::Daer.Api.LocationConflict.Parser, new[]{ "UserIdA", "UserIdB" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.PlayerLocation), global::Daer.Api.PlayerLocation.Parser, new[]{ "UserId", "Lat", "Lng" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.LocationConflictEvent), global::Daer.Api.LocationConflictEvent.Parser, new[]{ "Nicknames", "Players" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomSnapshot), global::Daer.Api.RoomSnapshot.Parser, new[]{ "Room", "Game", "Result", "HasGame", "HasResult", "ProtocolVersion" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomSnapshot), global::Daer.Api.RoomSnapshot.Parser, new[]{ "Room", "Game", "Result", "HasGame", "HasResult", "ProtocolVersion", "LastSession", "HasLastSession" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomPlayer), global::Daer.Api.RoomPlayer.Parser, new[]{ "UserId", "Username", "Nickname", "Ready", "Seat", "LocationConfirmed", "Trustee", "OfflineDeadlineMs", "AvatarUrl" }, new[]{ "Seat" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DissolveVote), global::Daer.Api.DissolveVote.Parser, new[]{ "InitiatorSeat", "AgreeSeats", "PendingSeats" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomState), global::Daer.Api.RoomState.Parser, new[]{ "RoomId", "OwnerId", "GameMode", "MaxPlayers", "BaseScore", "Rounds", "Status", "Players", "Rules", "CurrentRound", "TotalDeltas", "ActionDeadlineAt", "CompetitionId", "LocationConflicts", "LocationConfirmPending", "ConflictLocations", "ProtocolVersion", "DissolveVote", "VoteCooldownUntilMs", "Locations" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.PlayerScore), global::Daer.Api.PlayerScore.Parser, new[]{ "Seat", "UserId", "Nickname", "Delta" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.SessionSummary), global::Daer.Api.SessionSummary.Parser, new[]{ "CompletedRounds", "TotalRounds", "Scores", "Aborted" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.SessionSummary), global::Daer.Api.SessionSummary.Parser, new[]{ "CompletedRounds", "TotalRounds", "Scores", "Aborted", "SessionId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.SessionResult), global::Daer.Api.SessionResult.Parser, new[]{ "RoomId", "SessionId", "CompletedRounds", "TotalRounds", "Scores", "Aborted", "EndReason", "StartedAt", "FinishedAt", "Ranks", "ProtocolVersion" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameStartEvent), global::Daer.Api.GameStartEvent.Parser, new[]{ "RoomId", "GameMode", "BaseScore", "Rounds", "Players", "StartedAt", "Rules", "CurrentRound", "TotalDeltas", "RoundId", "ProtocolVersion" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DissolveVoteResult), global::Daer.Api.DissolveVoteResult.Parser, new[]{ "Passed", "InitiatorSeat", "RejectorSeat", "AgreeSeats" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomEvent), global::Daer.Api.RoomEvent.Parser, new[]{ "Room", "Start", "State", "Result", "Voice", "LocationConflict", "Snapshot", "Closed", "VoteResult" }, new[]{ "Body" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomEvent), global::Daer.Api.RoomEvent.Parser, new[]{ "Room", "Start", "State", "Result", "Voice", "LocationConflict", "Snapshot", "Closed", "VoteResult", "SessionResult" }, new[]{ "Body" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.RoomClosed), global::Daer.Api.RoomClosed.Parser, new[]{ "RoomId", "Reason", "Summary" }, null, null, null, null)
           }));
     }
@@ -5350,6 +5360,8 @@ namespace Daer.Api {
       hasGame_ = other.hasGame_;
       hasResult_ = other.hasResult_;
       protocolVersion_ = other.protocolVersion_;
+      lastSession_ = other.lastSession_ != null ? other.lastSession_.Clone() : null;
+      hasLastSession_ = other.hasLastSession_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -5438,7 +5450,7 @@ namespace Daer.Api {
     public const int ProtocolVersionFieldNumber = 6;
     private int protocolVersion_;
     /// <summary>
-    /// 协议版本号，见 api.ProtocolVersion（当前为 4）。
+    /// 协议版本号，见 api.ProtocolVersion（当前为 6）。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -5446,6 +5458,36 @@ namespace Daer.Api {
       get { return protocolVersion_; }
       set {
         protocolVersion_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "last_session" field.</summary>
+    public const int LastSessionFieldNumber = 8;
+    private global::Daer.Api.SessionResult lastSession_;
+    /// <summary>
+    /// 最近一场的场结算；has_last_session=false 时无意义。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.SessionResult LastSession {
+      get { return lastSession_; }
+      set {
+        lastSession_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "has_last_session" field.</summary>
+    public const int HasLastSessionFieldNumber = 9;
+    private bool hasLastSession_;
+    /// <summary>
+    /// 是否包含最近一场的场结算（场结束后保留到下一场开始）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasLastSession {
+      get { return hasLastSession_; }
+      set {
+        hasLastSession_ = value;
       }
     }
 
@@ -5470,6 +5512,8 @@ namespace Daer.Api {
       if (HasGame != other.HasGame) return false;
       if (HasResult != other.HasResult) return false;
       if (ProtocolVersion != other.ProtocolVersion) return false;
+      if (!object.Equals(LastSession, other.LastSession)) return false;
+      if (HasLastSession != other.HasLastSession) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -5483,6 +5527,8 @@ namespace Daer.Api {
       if (HasGame != false) hash ^= HasGame.GetHashCode();
       if (HasResult != false) hash ^= HasResult.GetHashCode();
       if (ProtocolVersion != 0) hash ^= ProtocolVersion.GetHashCode();
+      if (lastSession_ != null) hash ^= LastSession.GetHashCode();
+      if (HasLastSession != false) hash ^= HasLastSession.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -5525,6 +5571,14 @@ namespace Daer.Api {
         output.WriteRawTag(48);
         output.WriteInt32(ProtocolVersion);
       }
+      if (lastSession_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(LastSession);
+      }
+      if (HasLastSession != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(HasLastSession);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -5559,6 +5613,14 @@ namespace Daer.Api {
         output.WriteRawTag(48);
         output.WriteInt32(ProtocolVersion);
       }
+      if (lastSession_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(LastSession);
+      }
+      if (HasLastSession != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(HasLastSession);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -5586,6 +5648,12 @@ namespace Daer.Api {
       }
       if (ProtocolVersion != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(ProtocolVersion);
+      }
+      if (lastSession_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(LastSession);
+      }
+      if (HasLastSession != false) {
+        size += 1 + 1;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -5625,6 +5693,15 @@ namespace Daer.Api {
       }
       if (other.ProtocolVersion != 0) {
         ProtocolVersion = other.ProtocolVersion;
+      }
+      if (other.lastSession_ != null) {
+        if (lastSession_ == null) {
+          LastSession = new global::Daer.Api.SessionResult();
+        }
+        LastSession.MergeFrom(other.LastSession);
+      }
+      if (other.HasLastSession != false) {
+        HasLastSession = other.HasLastSession;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -5678,6 +5755,17 @@ namespace Daer.Api {
             ProtocolVersion = input.ReadInt32();
             break;
           }
+          case 66: {
+            if (lastSession_ == null) {
+              LastSession = new global::Daer.Api.SessionResult();
+            }
+            input.ReadMessage(LastSession);
+            break;
+          }
+          case 72: {
+            HasLastSession = input.ReadBool();
+            break;
+          }
         }
       }
     #endif
@@ -5728,6 +5816,17 @@ namespace Daer.Api {
           }
           case 48: {
             ProtocolVersion = input.ReadInt32();
+            break;
+          }
+          case 66: {
+            if (lastSession_ == null) {
+              LastSession = new global::Daer.Api.SessionResult();
+            }
+            input.ReadMessage(LastSession);
+            break;
+          }
+          case 72: {
+            HasLastSession = input.ReadBool();
             break;
           }
         }
@@ -7837,6 +7936,7 @@ namespace Daer.Api {
       totalRounds_ = other.totalRounds_;
       scores_ = other.scores_.Clone();
       aborted_ = other.aborted_;
+      sessionId_ = other.sessionId_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -7902,6 +8002,21 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "session_id" field.</summary>
+    public const int SessionIdFieldNumber = 5;
+    private string sessionId_ = "";
+    /// <summary>
+    /// 本场唯一 ID，可用于关联场结算与历史记录。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SessionId {
+      get { return sessionId_; }
+      set {
+        sessionId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -7921,6 +8036,7 @@ namespace Daer.Api {
       if (TotalRounds != other.TotalRounds) return false;
       if(!scores_.Equals(other.scores_)) return false;
       if (Aborted != other.Aborted) return false;
+      if (SessionId != other.SessionId) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -7932,6 +8048,7 @@ namespace Daer.Api {
       if (TotalRounds != 0) hash ^= TotalRounds.GetHashCode();
       hash ^= scores_.GetHashCode();
       if (Aborted != false) hash ^= Aborted.GetHashCode();
+      if (SessionId.Length != 0) hash ^= SessionId.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -7963,6 +8080,10 @@ namespace Daer.Api {
         output.WriteRawTag(32);
         output.WriteBool(Aborted);
       }
+      if (SessionId.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(SessionId);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -7986,6 +8107,10 @@ namespace Daer.Api {
         output.WriteRawTag(32);
         output.WriteBool(Aborted);
       }
+      if (SessionId.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(SessionId);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -8005,6 +8130,9 @@ namespace Daer.Api {
       size += scores_.CalculateSize(_repeated_scores_codec);
       if (Aborted != false) {
         size += 1 + 1;
+      }
+      if (SessionId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SessionId);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -8027,6 +8155,9 @@ namespace Daer.Api {
       scores_.Add(other.scores_);
       if (other.Aborted != false) {
         Aborted = other.Aborted;
+      }
+      if (other.SessionId.Length != 0) {
+        SessionId = other.SessionId;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -8061,6 +8192,10 @@ namespace Daer.Api {
           }
           case 32: {
             Aborted = input.ReadBool();
+            break;
+          }
+          case 42: {
+            SessionId = input.ReadString();
             break;
           }
         }
@@ -8098,6 +8233,592 @@ namespace Daer.Api {
             Aborted = input.ReadBool();
             break;
           }
+          case 42: {
+            SessionId = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// SessionResult 场结算：一场打满或中途终止时的汇总。
+  /// 场结束后随 RoomEvent.session_result 广播，房间保持等待态可继续开下一场。
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class SessionResult : pb::IMessage<SessionResult>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SessionResult> _parser = new pb::MessageParser<SessionResult>(() => new SessionResult());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SessionResult> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[22]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SessionResult() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SessionResult(SessionResult other) : this() {
+      roomId_ = other.roomId_;
+      sessionId_ = other.sessionId_;
+      completedRounds_ = other.completedRounds_;
+      totalRounds_ = other.totalRounds_;
+      scores_ = other.scores_.Clone();
+      aborted_ = other.aborted_;
+      endReason_ = other.endReason_;
+      startedAt_ = other.startedAt_;
+      finishedAt_ = other.finishedAt_;
+      ranks_ = other.ranks_.Clone();
+      protocolVersion_ = other.protocolVersion_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SessionResult Clone() {
+      return new SessionResult(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "session_id" field.</summary>
+    public const int SessionIdFieldNumber = 2;
+    private string sessionId_ = "";
+    /// <summary>
+    /// 本场唯一 ID。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SessionId {
+      get { return sessionId_; }
+      set {
+        sessionId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "completed_rounds" field.</summary>
+    public const int CompletedRoundsFieldNumber = 3;
+    private int completedRounds_;
+    /// <summary>
+    /// 已结算局数。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CompletedRounds {
+      get { return completedRounds_; }
+      set {
+        completedRounds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "total_rounds" field.</summary>
+    public const int TotalRoundsFieldNumber = 4;
+    private int totalRounds_;
+    /// <summary>
+    /// 本场设定局数。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int TotalRounds {
+      get { return totalRounds_; }
+      set {
+        totalRounds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "scores" field.</summary>
+    public const int ScoresFieldNumber = 5;
+    private static readonly pb::FieldCodec<global::Daer.Api.PlayerScore> _repeated_scores_codec
+        = pb::FieldCodec.ForMessage(42, global::Daer.Api.PlayerScore.Parser);
+    private readonly pbc::RepeatedField<global::Daer.Api.PlayerScore> scores_ = new pbc::RepeatedField<global::Daer.Api.PlayerScore>();
+    /// <summary>
+    /// 本场各玩家累计净得分。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::Daer.Api.PlayerScore> Scores {
+      get { return scores_; }
+    }
+
+    /// <summary>Field number for the "aborted" field.</summary>
+    public const int AbortedFieldNumber = 6;
+    private bool aborted_;
+    /// <summary>
+    /// true=未打满即终止（解散/封禁/超时/人数不足）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Aborted {
+      get { return aborted_; }
+      set {
+        aborted_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "end_reason" field.</summary>
+    public const int EndReasonFieldNumber = 7;
+    private string endReason_ = "";
+    /// <summary>
+    /// completed=打满；dissolved/voted/banned/timeout/owner_offline/insufficient_players=中止原因。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string EndReason {
+      get { return endReason_; }
+      set {
+        endReason_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "started_at" field.</summary>
+    public const int StartedAtFieldNumber = 8;
+    private long startedAt_;
+    /// <summary>
+    /// 本场开始时间（Unix 秒）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long StartedAt {
+      get { return startedAt_; }
+      set {
+        startedAt_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "finished_at" field.</summary>
+    public const int FinishedAtFieldNumber = 9;
+    private long finishedAt_;
+    /// <summary>
+    /// 本场结束时间（Unix 秒）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long FinishedAt {
+      get { return finishedAt_; }
+      set {
+        finishedAt_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "ranks" field.</summary>
+    public const int RanksFieldNumber = 10;
+    private static readonly pb::FieldCodec<int> _repeated_ranks_codec
+        = pb::FieldCodec.ForInt32(82);
+    private readonly pbc::RepeatedField<int> ranks_ = new pbc::RepeatedField<int>();
+    /// <summary>
+    /// 名次，下标为座位号；1 起，并列同名次，0 表示未参与。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<int> Ranks {
+      get { return ranks_; }
+    }
+
+    /// <summary>Field number for the "protocol_version" field.</summary>
+    public const int ProtocolVersionFieldNumber = 11;
+    private int protocolVersion_;
+    /// <summary>
+    /// 协议版本号，见 api.ProtocolVersion（当前为 6）。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int ProtocolVersion {
+      get { return protocolVersion_; }
+      set {
+        protocolVersion_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SessionResult);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SessionResult other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (SessionId != other.SessionId) return false;
+      if (CompletedRounds != other.CompletedRounds) return false;
+      if (TotalRounds != other.TotalRounds) return false;
+      if(!scores_.Equals(other.scores_)) return false;
+      if (Aborted != other.Aborted) return false;
+      if (EndReason != other.EndReason) return false;
+      if (StartedAt != other.StartedAt) return false;
+      if (FinishedAt != other.FinishedAt) return false;
+      if(!ranks_.Equals(other.ranks_)) return false;
+      if (ProtocolVersion != other.ProtocolVersion) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (SessionId.Length != 0) hash ^= SessionId.GetHashCode();
+      if (CompletedRounds != 0) hash ^= CompletedRounds.GetHashCode();
+      if (TotalRounds != 0) hash ^= TotalRounds.GetHashCode();
+      hash ^= scores_.GetHashCode();
+      if (Aborted != false) hash ^= Aborted.GetHashCode();
+      if (EndReason.Length != 0) hash ^= EndReason.GetHashCode();
+      if (StartedAt != 0L) hash ^= StartedAt.GetHashCode();
+      if (FinishedAt != 0L) hash ^= FinishedAt.GetHashCode();
+      hash ^= ranks_.GetHashCode();
+      if (ProtocolVersion != 0) hash ^= ProtocolVersion.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (SessionId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(SessionId);
+      }
+      if (CompletedRounds != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(CompletedRounds);
+      }
+      if (TotalRounds != 0) {
+        output.WriteRawTag(32);
+        output.WriteInt32(TotalRounds);
+      }
+      scores_.WriteTo(output, _repeated_scores_codec);
+      if (Aborted != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(Aborted);
+      }
+      if (EndReason.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(EndReason);
+      }
+      if (StartedAt != 0L) {
+        output.WriteRawTag(64);
+        output.WriteInt64(StartedAt);
+      }
+      if (FinishedAt != 0L) {
+        output.WriteRawTag(72);
+        output.WriteInt64(FinishedAt);
+      }
+      ranks_.WriteTo(output, _repeated_ranks_codec);
+      if (ProtocolVersion != 0) {
+        output.WriteRawTag(88);
+        output.WriteInt32(ProtocolVersion);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (SessionId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(SessionId);
+      }
+      if (CompletedRounds != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(CompletedRounds);
+      }
+      if (TotalRounds != 0) {
+        output.WriteRawTag(32);
+        output.WriteInt32(TotalRounds);
+      }
+      scores_.WriteTo(ref output, _repeated_scores_codec);
+      if (Aborted != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(Aborted);
+      }
+      if (EndReason.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(EndReason);
+      }
+      if (StartedAt != 0L) {
+        output.WriteRawTag(64);
+        output.WriteInt64(StartedAt);
+      }
+      if (FinishedAt != 0L) {
+        output.WriteRawTag(72);
+        output.WriteInt64(FinishedAt);
+      }
+      ranks_.WriteTo(ref output, _repeated_ranks_codec);
+      if (ProtocolVersion != 0) {
+        output.WriteRawTag(88);
+        output.WriteInt32(ProtocolVersion);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (SessionId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SessionId);
+      }
+      if (CompletedRounds != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(CompletedRounds);
+      }
+      if (TotalRounds != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(TotalRounds);
+      }
+      size += scores_.CalculateSize(_repeated_scores_codec);
+      if (Aborted != false) {
+        size += 1 + 1;
+      }
+      if (EndReason.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(EndReason);
+      }
+      if (StartedAt != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(StartedAt);
+      }
+      if (FinishedAt != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(FinishedAt);
+      }
+      size += ranks_.CalculateSize(_repeated_ranks_codec);
+      if (ProtocolVersion != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(ProtocolVersion);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SessionResult other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      if (other.SessionId.Length != 0) {
+        SessionId = other.SessionId;
+      }
+      if (other.CompletedRounds != 0) {
+        CompletedRounds = other.CompletedRounds;
+      }
+      if (other.TotalRounds != 0) {
+        TotalRounds = other.TotalRounds;
+      }
+      scores_.Add(other.scores_);
+      if (other.Aborted != false) {
+        Aborted = other.Aborted;
+      }
+      if (other.EndReason.Length != 0) {
+        EndReason = other.EndReason;
+      }
+      if (other.StartedAt != 0L) {
+        StartedAt = other.StartedAt;
+      }
+      if (other.FinishedAt != 0L) {
+        FinishedAt = other.FinishedAt;
+      }
+      ranks_.Add(other.ranks_);
+      if (other.ProtocolVersion != 0) {
+        ProtocolVersion = other.ProtocolVersion;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            SessionId = input.ReadString();
+            break;
+          }
+          case 24: {
+            CompletedRounds = input.ReadInt32();
+            break;
+          }
+          case 32: {
+            TotalRounds = input.ReadInt32();
+            break;
+          }
+          case 42: {
+            scores_.AddEntriesFrom(input, _repeated_scores_codec);
+            break;
+          }
+          case 48: {
+            Aborted = input.ReadBool();
+            break;
+          }
+          case 58: {
+            EndReason = input.ReadString();
+            break;
+          }
+          case 64: {
+            StartedAt = input.ReadInt64();
+            break;
+          }
+          case 72: {
+            FinishedAt = input.ReadInt64();
+            break;
+          }
+          case 82:
+          case 80: {
+            ranks_.AddEntriesFrom(input, _repeated_ranks_codec);
+            break;
+          }
+          case 88: {
+            ProtocolVersion = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            SessionId = input.ReadString();
+            break;
+          }
+          case 24: {
+            CompletedRounds = input.ReadInt32();
+            break;
+          }
+          case 32: {
+            TotalRounds = input.ReadInt32();
+            break;
+          }
+          case 42: {
+            scores_.AddEntriesFrom(ref input, _repeated_scores_codec);
+            break;
+          }
+          case 48: {
+            Aborted = input.ReadBool();
+            break;
+          }
+          case 58: {
+            EndReason = input.ReadString();
+            break;
+          }
+          case 64: {
+            StartedAt = input.ReadInt64();
+            break;
+          }
+          case 72: {
+            FinishedAt = input.ReadInt64();
+            break;
+          }
+          case 82:
+          case 80: {
+            ranks_.AddEntriesFrom(ref input, _repeated_ranks_codec);
+            break;
+          }
+          case 88: {
+            ProtocolVersion = input.ReadInt32();
+            break;
+          }
         }
       }
     }
@@ -8124,7 +8845,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[22]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[23]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -8718,7 +9439,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[23]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[24]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -9035,7 +9756,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[24]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[25]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -9082,6 +9803,9 @@ namespace Daer.Api {
           break;
         case BodyOneofCase.VoteResult:
           VoteResult = other.VoteResult.Clone();
+          break;
+        case BodyOneofCase.SessionResult:
+          SessionResult = other.SessionResult.Clone();
           break;
       }
 
@@ -9229,6 +9953,21 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "session_result" field.</summary>
+    public const int SessionResultFieldNumber = 10;
+    /// <summary>
+    /// 场结算：一场打满或中途终止时广播。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.SessionResult SessionResult {
+      get { return bodyCase_ == BodyOneofCase.SessionResult ? (global::Daer.Api.SessionResult) body_ : null; }
+      set {
+        body_ = value;
+        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.SessionResult;
+      }
+    }
+
     private object body_;
     /// <summary>Enum of possible cases for the "body" oneof.</summary>
     public enum BodyOneofCase {
@@ -9242,6 +9981,7 @@ namespace Daer.Api {
       Snapshot = 7,
       Closed = 8,
       VoteResult = 9,
+      SessionResult = 10,
     }
     private BodyOneofCase bodyCase_ = BodyOneofCase.None;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -9281,6 +10021,7 @@ namespace Daer.Api {
       if (!object.Equals(Snapshot, other.Snapshot)) return false;
       if (!object.Equals(Closed, other.Closed)) return false;
       if (!object.Equals(VoteResult, other.VoteResult)) return false;
+      if (!object.Equals(SessionResult, other.SessionResult)) return false;
       if (BodyCase != other.BodyCase) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
@@ -9298,6 +10039,7 @@ namespace Daer.Api {
       if (bodyCase_ == BodyOneofCase.Snapshot) hash ^= Snapshot.GetHashCode();
       if (bodyCase_ == BodyOneofCase.Closed) hash ^= Closed.GetHashCode();
       if (bodyCase_ == BodyOneofCase.VoteResult) hash ^= VoteResult.GetHashCode();
+      if (bodyCase_ == BodyOneofCase.SessionResult) hash ^= SessionResult.GetHashCode();
       hash ^= (int) bodyCase_;
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
@@ -9353,6 +10095,10 @@ namespace Daer.Api {
         output.WriteRawTag(74);
         output.WriteMessage(VoteResult);
       }
+      if (bodyCase_ == BodyOneofCase.SessionResult) {
+        output.WriteRawTag(82);
+        output.WriteMessage(SessionResult);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -9399,6 +10145,10 @@ namespace Daer.Api {
         output.WriteRawTag(74);
         output.WriteMessage(VoteResult);
       }
+      if (bodyCase_ == BodyOneofCase.SessionResult) {
+        output.WriteRawTag(82);
+        output.WriteMessage(SessionResult);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -9435,6 +10185,9 @@ namespace Daer.Api {
       }
       if (bodyCase_ == BodyOneofCase.VoteResult) {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(VoteResult);
+      }
+      if (bodyCase_ == BodyOneofCase.SessionResult) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SessionResult);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -9502,6 +10255,12 @@ namespace Daer.Api {
             VoteResult = new global::Daer.Api.DissolveVoteResult();
           }
           VoteResult.MergeFrom(other.VoteResult);
+          break;
+        case BodyOneofCase.SessionResult:
+          if (SessionResult == null) {
+            SessionResult = new global::Daer.Api.SessionResult();
+          }
+          SessionResult.MergeFrom(other.SessionResult);
           break;
       }
 
@@ -9605,6 +10364,15 @@ namespace Daer.Api {
             VoteResult = subBuilder;
             break;
           }
+          case 82: {
+            global::Daer.Api.SessionResult subBuilder = new global::Daer.Api.SessionResult();
+            if (bodyCase_ == BodyOneofCase.SessionResult) {
+              subBuilder.MergeFrom(SessionResult);
+            }
+            input.ReadMessage(subBuilder);
+            SessionResult = subBuilder;
+            break;
+          }
         }
       }
     #endif
@@ -9705,6 +10473,15 @@ namespace Daer.Api {
             VoteResult = subBuilder;
             break;
           }
+          case 82: {
+            global::Daer.Api.SessionResult subBuilder = new global::Daer.Api.SessionResult();
+            if (bodyCase_ == BodyOneofCase.SessionResult) {
+              subBuilder.MergeFrom(SessionResult);
+            }
+            input.ReadMessage(subBuilder);
+            SessionResult = subBuilder;
+            break;
+          }
         }
       }
     }
@@ -9730,7 +10507,7 @@ namespace Daer.Api {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[25]; }
+      get { return global::Daer.Api.RoomReflection.Descriptor.MessageTypes[26]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]

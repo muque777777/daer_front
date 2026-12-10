@@ -1,4 +1,5 @@
 using System;
+using ChangPai.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -63,6 +64,7 @@ namespace ChangPai.UI
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.ColorTint;
+            image.gameObject.AddComponent<ButtonClickAudio>();
             if (onClick != null) button.onClick.AddListener(() => onClick());
 
             CreateText("Label", image.transform, label ?? string.Empty, fontSize, TextColor,

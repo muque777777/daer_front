@@ -63,17 +63,18 @@ namespace ChangPai.Net
             }, timeout, fail);
         }
 
-        /// <summary>注册接收处理器（推送或回包），相同命令号会覆盖。</summary>
-        public static void Resp<T>(uint cmd, Action<T> handler) where T : class, IMessage<T>, new()
+        /// <summary>注册接收处理器（推送或回包），相同命令号会覆盖。返回 token，用于安全注销。</summary>
+        public static int Resp<T>(uint cmd, Action<T> handler) where T : class, IMessage<T>, new()
         {
-            NetworkManager.Instance?.Register(cmd, handler);
+            var net = NetworkManager.Instance;
+            return net != null ? net.Register(cmd, handler) : 0;
         }
 
         /// <summary>
         /// 注册回包处理器（带业务错误回调）：code 非 0 或解析失败时触发 onError。
         /// 配合单向 <see cref="Req(uint, IMessage)"/> 使用，实现「发送用 Req、接收用 Resp」。
         /// </summary>
-        public static void Resp<T>(uint cmd, Action<T> onSuccess, Action<string> onError)
+        public static int Resp<T>(uint cmd, Action<T> onSuccess, Action<string> onError)
             where T : class, IMessage<T>, new()
         {
             Action<string> fail = message =>
@@ -83,7 +84,8 @@ namespace ChangPai.Net
                 onError?.Invoke(message);
             };
 
-            NetworkManager.Instance?.RegisterRaw(cmd, envelope =>
+            var net = NetworkManager.Instance;
+            return net != null ? net.RegisterRaw(cmd, envelope =>
             {
                 if (envelope.Code != 0)
                 {
@@ -103,13 +105,19 @@ namespace ChangPai.Net
                 }
 
                 onSuccess?.Invoke(response);
-            });
+            }) : 0;
         }
 
         /// <summary>注销接收处理器。</summary>
         public static void Unregister(uint cmd)
         {
             NetworkManager.Instance?.Unregister(cmd);
+        }
+
+        /// <summary>仅注销属于该 token 的处理器，避免场景切换时旧界面误删新界面的处理器。</summary>
+        public static void Unregister(uint cmd, int token)
+        {
+            NetworkManager.Instance?.Unregister(cmd, token);
         }
     }
 }

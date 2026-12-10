@@ -37,6 +37,9 @@ namespace ChangPai.Game
         public static event Action<string> RequestFailed;
 
         private static bool _initialized;
+        // 记录本界面注册的处理器 token，销毁时只注销自己注册的，避免误删牌桌刚注册的同命令处理器。
+        private static readonly System.Collections.Generic.Dictionary<uint, int> Tokens =
+            new System.Collections.Generic.Dictionary<uint, int>();
 
         /// <summary>注册大厅相关的接收消息，由大厅界面在进入时调用。</summary>
         public static void Init()
@@ -44,11 +47,16 @@ namespace ChangPai.Game
             if (_initialized) return;
             _initialized = true;
 
-            GameNet.Resp<Api.GetProfileResponse>(MessageIds.LobbyInfoResp, OnLobbyProfile, Fail);
-            GameNet.Resp<Api.CreateRoomResponse>(MessageIds.CreateRoomResp, OnCreateRoomResponse, Fail);
-            GameNet.Resp<Api.JoinRoomResponse>(MessageIds.JoinRoomResp, OnJoinRoomResponse, Fail);
-            GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, OnRoomStatePush);
-            GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, OnGameStartPush);
+            Tokens[MessageIds.LobbyInfoResp] =
+                GameNet.Resp<Api.GetProfileResponse>(MessageIds.LobbyInfoResp, OnLobbyProfile, Fail);
+            Tokens[MessageIds.CreateRoomResp] =
+                GameNet.Resp<Api.CreateRoomResponse>(MessageIds.CreateRoomResp, OnCreateRoomResponse, Fail);
+            Tokens[MessageIds.JoinRoomResp] =
+                GameNet.Resp<Api.JoinRoomResponse>(MessageIds.JoinRoomResp, OnJoinRoomResponse, Fail);
+            Tokens[MessageIds.RoomStatePush] =
+                GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, OnRoomStatePush);
+            Tokens[MessageIds.GameStartPush] =
+                GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, OnGameStartPush);
 
             if (NetworkManager.Exists) NetworkManager.Instance.WireError += OnWireError;
         }
@@ -64,11 +72,9 @@ namespace ChangPai.Game
             if (!_initialized) return;
             _initialized = false;
 
-            GameNet.Unregister(MessageIds.LobbyInfoResp);
-            GameNet.Unregister(MessageIds.CreateRoomResp);
-            GameNet.Unregister(MessageIds.JoinRoomResp);
-            GameNet.Unregister(MessageIds.RoomStatePush);
-            GameNet.Unregister(MessageIds.GameStartPush);
+            foreach (var pair in Tokens)
+                GameNet.Unregister(pair.Key, pair.Value);
+            Tokens.Clear();
 
             if (NetworkManager.Exists) NetworkManager.Instance.WireError -= OnWireError;
 

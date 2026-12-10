@@ -33,6 +33,15 @@ namespace ChangPai.Game
         /// <summary>收到一轮解散投票结束的通知。</summary>
         public static event Action<Api.DissolveVoteResult> VoteResultReceived;
 
+        /// <summary>收到场结算推送（一场打满或中途终止）。</summary>
+        public static event Action<Api.SessionResult> SessionResultReceived;
+
+        /// <summary>最近一场场结算缓存发生变化（推送或进房快照），供界面刷新「上场战绩」入口。</summary>
+        public static event Action LastSessionUpdated;
+
+        /// <summary>最近一场场结算；为空表示本场尚无战绩。</summary>
+        public static Api.SessionResult LastSession { get; private set; }
+
         /// <summary>操作失败，参数为可直接展示的错误文案。</summary>
         public static event Action<string> ActionFailed;
 
@@ -40,6 +49,9 @@ namespace ChangPai.Game
         public static event Action LeftRoom;
 
         private static bool _initialized;
+        // 记录本界面注册的处理器 token，销毁时只注销自己注册的，避免与大厅场景切换时的销毁顺序互相误删。
+        private static readonly System.Collections.Generic.Dictionary<uint, int> Tokens =
+            new System.Collections.Generic.Dictionary<uint, int>();
 
         /// <summary>是否已真正收到服务器推送的 GameStartEvent；未收到前不进入行牌阶段。</summary>
         private static bool _gameStarted;
@@ -53,7 +65,7 @@ namespace ChangPai.Game
             if (_initialized) return;
             _initialized = true;
 
-            GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, push =>
+            Tokens[MessageIds.RoomStatePush] = GameNet.Resp<Api.RoomState>(MessageIds.RoomStatePush, push =>
             {
                 PrepareRoom(push.RoomId);
                 // 只有行牌中的房间状态才视为已开局；等待/局间必须重新等 GameStartEvent
@@ -67,7 +79,7 @@ namespace ChangPai.Game
             });
 
             // 进房/同步房间：回包只带房间基础信息，玩家列表随后由 RoomStatePush 补齐
-            GameNet.Resp<Api.JoinRoomResponse>(MessageIds.JoinRoomResp, resp =>
+            Tokens[MessageIds.JoinRoomResp] = GameNet.Resp<Api.JoinRoomResponse>(MessageIds.JoinRoomResp, resp =>
             {
                 PrepareRoom(resp.RoomId);
                 if (resp.Status != "playing")
@@ -79,7 +91,7 @@ namespace ChangPai.Game
                 SetRoom(Room);
             }, message => Debug.LogWarning($"[Table] 加入房间失败: {message}"));
 
-            GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, push =>
+            Tokens[MessageIds.GameStartPush] = GameNet.Resp<Api.GameStartEvent>(MessageIds.GameStartPush, push =>
             {
                 PrepareRoom(push.RoomId);
                 _gameStarted = true;
@@ -104,7 +116,7 @@ namespace ChangPai.Game
                 SetRoom(Room);
             });
 
-            GameNet.Resp<Api.GameState>(MessageIds.GameStatePush, push =>
+            Tokens[MessageIds.GameStatePush] = GameNet.Resp<Api.GameState>(MessageIds.GameStatePush, push =>
             {
                 // 严格等服务器推 GameStartEvent；没收到就先缓存，绝不提前开局
                 if (!_gameStarted)
@@ -119,22 +131,40 @@ namespace ChangPai.Game
                 SetRoom(Room);
             });
 
-            GameNet.Resp<Api.DissolveRoomResponse>(MessageIds.LeaveRoomResp,
+            Tokens[MessageIds.LeaveRoomResp] = GameNet.Resp<Api.DissolveRoomResponse>(MessageIds.LeaveRoomResp,
                 _ => LeftRoom?.Invoke(), _ => LeftRoom?.Invoke());
 
-            GameNet.Resp<Api.LocationConflictEvent>(MessageIds.LocationConflictPush,
+            Tokens[MessageIds.LocationConflictPush] = GameNet.Resp<Api.LocationConflictEvent>(MessageIds.LocationConflictPush,
                 push => LocationConflict?.Invoke(push));
 
-            GameNet.Resp<Api.VoiceEvent>(MessageIds.VoicePush,
+            Tokens[MessageIds.VoicePush] = GameNet.Resp<Api.VoiceEvent>(MessageIds.VoicePush,
                 push => VoiceReceived?.Invoke(push));
 
-            GameNet.Resp<Api.GameResult>(MessageIds.GameResultPush,
+            Tokens[MessageIds.GameResultPush] = GameNet.Resp<Api.GameResult>(MessageIds.GameResultPush,
                 push => GameResultReceived?.Invoke(push),
                 message => Debug.LogWarning($"[Table] 结算推送处理失败: {message}"));
 
-            GameNet.Resp<Api.DissolveVoteResult>(MessageIds.VoteResultPush,
+            Tokens[MessageIds.VoteResultPush] = GameNet.Resp<Api.DissolveVoteResult>(MessageIds.VoteResultPush,
                 push => VoteResultReceived?.Invoke(push),
                 message => Debug.LogWarning($"[Table] 投票结果处理失败: {message}"));
+
+            Tokens[MessageIds.SessionResultPush] = GameNet.Resp<Api.SessionResult>(MessageIds.SessionResultPush,
+                push =>
+                {
+                    LastSession = push;
+                    SessionResultReceived?.Invoke(push);
+                    LastSessionUpdated?.Invoke();
+                },
+                message => Debug.LogWarning($"[Table] 场结算处理失败: {message}"));
+
+            // 进房/重连快照里的最近一场场结算：只缓存，不自动弹窗。
+            Tokens[MessageIds.LastSessionPush] = GameNet.Resp<Api.SessionResult>(MessageIds.LastSessionPush,
+                push =>
+                {
+                    LastSession = push;
+                    LastSessionUpdated?.Invoke();
+                },
+                message => Debug.LogWarning($"[Table] 场结算快照处理失败: {message}"));
 
             if (NetworkManager.Exists) NetworkManager.Instance.WireError += OnWireError;
         }
@@ -154,23 +184,20 @@ namespace ChangPai.Game
                 if (NetworkManager.Exists) NetworkManager.Instance.WireError -= OnWireError;
             }
 
-            GameNet.Unregister(MessageIds.RoomStatePush);
-            GameNet.Unregister(MessageIds.JoinRoomResp);
-            GameNet.Unregister(MessageIds.GameStartPush);
-            GameNet.Unregister(MessageIds.GameStatePush);
-            GameNet.Unregister(MessageIds.LeaveRoomResp);
-            GameNet.Unregister(MessageIds.LocationConflictPush);
-            GameNet.Unregister(MessageIds.VoicePush);
-            GameNet.Unregister(MessageIds.GameResultPush);
-            GameNet.Unregister(MessageIds.VoteResultPush);
+            foreach (var pair in Tokens)
+                GameNet.Unregister(pair.Key, pair.Value);
+            Tokens.Clear();
 
             Room = null;
+            LastSession = null;
             RoomUpdated = null;
             GameStarted = null;
             LocationConflict = null;
             VoiceReceived = null;
             GameResultReceived = null;
             VoteResultReceived = null;
+            SessionResultReceived = null;
+            LastSessionUpdated = null;
             ActionFailed = null;
             LeftRoom = null;
             _gameStarted = false;

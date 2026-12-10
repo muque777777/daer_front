@@ -1,5 +1,7 @@
 using System;
+using ChangPai.Core;
 using ChangPai.Proto;
+using Api = Daer.Api;
 
 namespace ChangPai
 {
@@ -16,6 +18,9 @@ namespace ChangPai
         /// <summary>通过分享邀请链接启动时携带的房间号；进入大厅后消费一次。</summary>
         public static string PendingInviteRoomId = string.Empty;
 
+        /// <summary>房间解散/结束通知（含本场汇总）；回到大厅后消费一次并展示结算。</summary>
+        public static Api.RoomClosed PendingRoomClosed;
+
         public static event Action Changed;
 
         public static bool HasProfile => Info != null;
@@ -28,8 +33,10 @@ namespace ChangPai
         public static void Apply(PlayerInfo info)
         {
             if (info == null) return;
+            bool goldGained = Info != null && info.Gold > Info.Gold;
             Info = info;
             PlayerId = info.PlayerId;
+            if (goldGained) GameAudio.PlayCoin();
             Changed?.Invoke();
         }
 
@@ -42,6 +49,7 @@ namespace ChangPai
         public static void SetGold(long gold)
         {
             if (Info == null) return;
+            if (gold > Info.Gold) GameAudio.PlayCoin();
             Info.Gold = gold;
             Changed?.Invoke();
         }
@@ -49,6 +57,7 @@ namespace ChangPai
         public static void SetDiamond(long diamond)
         {
             if (Info == null) return;
+            if (diamond > Info.Diamond) GameAudio.PlayCoin();
             Info.Diamond = diamond;
             Changed?.Invoke();
         }
@@ -60,6 +69,7 @@ namespace ChangPai
             PlayerId = 0;
             PendingRoom = null;
             PendingInviteRoomId = string.Empty;
+            PendingRoomClosed = null;
             Changed?.Invoke();
         }
     }

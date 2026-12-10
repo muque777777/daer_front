@@ -146,10 +146,27 @@ namespace ChangPai.Game
                 NetworkManager.Instance.ResumePendingRoom();
 
             TryEnterInviteRoom();
+            ShowRoomCloseNotice();
             ShopReq.GetWallet(resp =>
             {
                 if (resp.Wallet != null) PlayerData.SetDiamond(resp.Wallet.Diamonds);
             });
+        }
+
+        /// <summary>房间解散回大厅后展示本场汇总（与 H5 的 RoomClosed 弹窗一致）。</summary>
+        private void ShowRoomCloseNotice()
+        {
+            var notice = PlayerData.PendingRoomClosed;
+            PlayerData.PendingRoomClosed = null;
+            if (notice == null) return;
+
+            var summary = notice.Summary;
+            if (summary != null && summary.Scores.Count > 0)
+            {
+                uiManager.Show<RoomClosedPanel>(new RoomClosedPanel.Args { Closed = notice });
+                return;
+            }
+            AppBootstrap.ShowToast(RoomClosedPanel.ReasonText(notice.Reason));
         }
 
         /// <summary>分享邀请链接启动时，登录进入大厅后直接加入邀请房间。</summary>

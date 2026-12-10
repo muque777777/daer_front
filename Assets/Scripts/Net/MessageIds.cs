@@ -46,6 +46,9 @@ namespace ChangPai.Net
         public const uint GameStatePush = 2005;
         public const uint GameResultPush = 2006;
         public const uint VoteResultPush = 2007;
+        public const uint SessionResultPush = 2008;
+        /// <summary>进房快照里携带的最近一场场结算（只用于回看，不自动弹窗）。</summary>
+        public const uint LastSessionPush = 2009;
 
         // 商城 / 钻石 / 充值（shop.proto）
         public const uint ShopWalletReq = 3101;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using WeChatWASM;
 
@@ -6,7 +7,7 @@ namespace ChangPai.Core
 {
     /// <summary>
     /// 微信小游戏定位封装：统一返回 gcj02 经纬度。
-    /// 优先精确位置；类目/后台未开通 wx.getLocation 权限时回退模糊定位（误差可达数百米）。
+    /// 优先精确位置；类目/后台未开通 wx.getLocation 权限时回退模糊定位（误差可达公里级）。
     /// </summary>
     public static class LocationService
     {
@@ -23,8 +24,65 @@ namespace ChangPai.Core
         /// <summary>最近一次成功获取的经度（gcj02）。</summary>
         public static double Longitude { get; private set; }
 
+        /// <summary>最近一次定位的水平精度（米）；0 表示未知（模糊定位不返回精度）。</summary>
+        public static double Accuracy { get; private set; }
+
+        /// <summary>最近一次定位是否来自模糊定位；模糊定位误差可达公里级。</summary>
+        public static bool IsFuzzy { get; private set; }
+
         private static bool _requesting;
         private static float _locatedAt;
+        private static readonly List<Action<bool>> _refreshWaiters = new List<Action<bool>>();
+
+        /// <summary>
+        /// 强制重新定位（忽略缓存），取到新坐标或失败后回调。
+        /// 创建/加入房间前调用，避免复用数分钟前甚至跨地点的旧坐标。
+        /// 失败时沿用上一次坐标（如有），不阻断进房。
+        /// </summary>
+        public static void Refresh(Action<bool> onComplete = null)
+        {
+#if UNITY_EDITOR
+            // 编辑器不上报演示坐标，直接视为失败，由调用方按未上报处理。
+            onComplete?.Invoke(false);
+#else
+            if (onComplete != null) _refreshWaiters.Add(onComplete);
+            if (_requesting) return;
+
+            _requesting = true;
+            Get((lat, lng, accuracy, fuzzy) =>
+            {
+                _requesting = false;
+                ApplyFix(lat, lng, accuracy, fuzzy);
+                Debug.Log($"[Location] 重新定位完成 lat={lat} lng={lng} accuracy={accuracy} fuzzy={fuzzy}");
+                NotifyRefreshWaiters(true);
+            }, error =>
+            {
+                _requesting = false;
+                Debug.LogWarning("[Location] 重新定位失败，沿用上次坐标: " + error);
+                NotifyRefreshWaiters(false);
+            });
+#endif
+        }
+
+        private static void ApplyFix(double lat, double lng, double accuracy, bool fuzzy)
+        {
+            Latitude = lat;
+            Longitude = lng;
+            Accuracy = accuracy > 0 ? accuracy : 0;
+            IsFuzzy = fuzzy;
+            _locatedAt = Time.realtimeSinceStartup;
+            HasLocation = true;
+        }
+
+        private static void NotifyRefreshWaiters(bool success)
+        {
+            if (_refreshWaiters.Count == 0) return;
+
+            var waiters = _refreshWaiters.ToArray();
+            _refreshWaiters.Clear();
+            foreach (var waiter in waiters)
+                waiter?.Invoke(success);
+        }
 
         /// <summary>
         /// 登录后调用一次：获取并缓存当前定位，供创建/加入房间时随请求上报（同 H5 的 geoCoords）。
@@ -40,31 +98,34 @@ namespace ChangPai.Core
             if (HasLocation && Time.realtimeSinceStartup - _locatedAt < 300f) return;
 
             _requesting = true;
-            Get((lat, lng) =>
+            Get((lat, lng, accuracy, fuzzy) =>
             {
                 _requesting = false;
-                if (!IsValid(lat, lng)) return;
+                if (!IsValid(lat, lng))
+                {
+                    NotifyRefreshWaiters(false);
+                    return;
+                }
 
-                Latitude = lat;
-                Longitude = lng;
-                _locatedAt = Time.realtimeSinceStartup;
-                HasLocation = true;
-                Debug.Log($"[Location] 已缓存定位 lat={lat} lng={lng}");
+                ApplyFix(lat, lng, accuracy, fuzzy);
+                Debug.Log($"[Location] 已缓存定位 lat={lat} lng={lng} accuracy={accuracy} fuzzy={fuzzy}");
+                NotifyRefreshWaiters(true);
             }, error =>
             {
                 _requesting = false;
                 Debug.LogWarning("[Location] 未取得定位，创建/加入房间将不上报坐标: " + error);
+                NotifyRefreshWaiters(false);
             });
 #endif
         }
 
         /// <summary>获取当前定位；onFail 在用户拒绝授权或定位失败时触发。</summary>
-        public static void Get(Action<double, double> onSuccess, Action<string> onFail = null)
+        public static void Get(Action<double, double, double, bool> onSuccess, Action<string> onFail = null)
         {
             if (onSuccess == null) return;
 
 #if UNITY_EDITOR
-            onSuccess(DemoLatitude, DemoLongitude);
+            onSuccess(DemoLatitude, DemoLongitude, 0, true);
 #else
             try
             {
@@ -89,10 +150,10 @@ namespace ChangPai.Core
         }
 
 #if !UNITY_EDITOR
-        private static void RequestLocation(Action<double, double> onSuccess, Action<string> onFail)
+        private static void RequestLocation(Action<double, double, double, bool> onSuccess, Action<string> onFail)
         {
-            // 优先精确位置：wx.getFuzzyLocation 每次都会附加数百米级随机偏移，
-            // 两个挨在一起的手机也可能被算成相隔几百米，无法用于“位置相近”判定。
+            // 优先精确位置：wx.getFuzzyLocation 每次都会附加随机偏移，
+            // 两个挨在一起的手机也可能被算成相隔几公里，无法用于“位置相近”判定。
             WX.GetLocation(new GetLocationOption
             {
                 type = "gcj02",
@@ -101,7 +162,7 @@ namespace ChangPai.Core
                 success = result =>
                 {
                     Debug.Log($"[Location] 定位成功 lat={result.latitude} lng={result.longitude} accuracy={result.accuracy}");
-                    onSuccess(result.latitude, result.longitude);
+                    onSuccess(result.latitude, result.longitude, result.accuracy, false);
                 },
                 fail = result =>
                 {
@@ -112,16 +173,16 @@ namespace ChangPai.Core
             });
         }
 
-        private static void RequestFuzzyLocation(Action<double, double> onSuccess, Action<string> onFail, string preciseError)
+        private static void RequestFuzzyLocation(Action<double, double, double, bool> onSuccess, Action<string> onFail, string preciseError)
         {
-            // 小游戏精确地理位置受类目与后台接口权限限制时，退回官方推荐的模糊定位。
+            // 小游戏精确地理位置受类目与后台接口权限限制时，退回官方推荐的模糊定位（无精度字段）。
             WX.GetFuzzyLocation(new GetFuzzyLocationOption
             {
                 type = "gcj02",
                 success = result =>
                 {
                     Debug.Log($"[Location] 模糊定位成功 lat={result.latitude} lng={result.longitude}");
-                    onSuccess(result.latitude, result.longitude);
+                    onSuccess(result.latitude, result.longitude, 0, true);
                 },
                 fail = result =>
                 {

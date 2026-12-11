@@ -73,6 +73,9 @@ namespace ChangPai.Game
         private Button _navSettingsButton;
         #endregion
 
+        // 正在通过分享链接加入的房间号，防止 onShow 重复触发时重复发送加入请求。
+        private string _inviteJoinRoomId;
+
         protected override void Awake()
         {
             base.Awake();
@@ -134,6 +137,7 @@ namespace ChangPai.Game
             LobbyManager.RoomCreated += OnRoomCreated;
             LobbyManager.RoomJoined += OnRoomJoined;
             LobbyManager.RequestFailed += OnRequestFailed;
+            AppBootstrap.InviteRoomReceived += OnInviteRoomReceived;
 
             if (NetworkManager.Exists)
                 NetworkManager.Instance.ReconnectFinished += OnReconnectRefresh;
@@ -169,15 +173,31 @@ namespace ChangPai.Game
             AppBootstrap.ShowToast(RoomClosedPanel.ReasonText(notice.Reason));
         }
 
-        /// <summary>分享邀请链接启动时，登录进入大厅后直接加入邀请房间。</summary>
+        /// <summary>收到分享链接房间号（含大厅内再次点击分享卡片）：直接尝试加入。</summary>
+        private void OnInviteRoomReceived(string roomId)
+        {
+            if (!SceneFlow.IsLobby) return;
+            TryEnterInviteRoom();
+        }
+
+        /// <summary>分享邀请链接进入大厅后，直接加入邀请房间。</summary>
         private void TryEnterInviteRoom()
         {
             string roomId = PlayerData.PendingInviteRoomId;
             if (string.IsNullOrEmpty(roomId)) return;
+            // 已有邀请入房请求在途时忽略 onShow 的重复触发。
+            if (!string.IsNullOrEmpty(_inviteJoinRoomId)) return;
 
             PlayerData.PendingInviteRoomId = string.Empty;
+            _inviteJoinRoomId = roomId;
             Debug.Log("[Invite] 加入邀请房间 " + roomId);
-            LobbyReq.JoinRoom(roomId, OnRequestFailed);
+            LobbyReq.JoinRoom(roomId, OnInviteJoinFailed);
+        }
+
+        private void OnInviteJoinFailed(string message)
+        {
+            _inviteJoinRoomId = null;
+            OnRequestFailed(message);
         }
 
         protected override void OnDestroy()
@@ -190,6 +210,7 @@ namespace ChangPai.Game
             LobbyManager.RoomCreated -= OnRoomCreated;
             LobbyManager.RoomJoined -= OnRoomJoined;
             LobbyManager.RequestFailed -= OnRequestFailed;
+            AppBootstrap.InviteRoomReceived -= OnInviteRoomReceived;
             LobbyManager.Dispose();
 
             if (NetworkManager.Exists)
@@ -241,6 +262,7 @@ namespace ChangPai.Game
 
         private void OnRoomJoined(RoomState room)
         {
+            _inviteJoinRoomId = null;
             SceneFlow.LoadTable();
         }
 

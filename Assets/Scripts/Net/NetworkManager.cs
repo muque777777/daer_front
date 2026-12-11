@@ -589,10 +589,11 @@ namespace ChangPai.Net
 
         /// <summary>
         /// 微信 PC 端（Windows 微信/开发者工具）会把空的 POST body 传成非法字节，
-        /// 服务器按 protobuf 解码会返回 INVALID_ARGUMENT。当前空请求消息（如 GetProfileRequest）
-        /// 没有任何字段，这里补一个合法的未知字段（field 1, varint 0），语义等价且规避空 body。
+        /// 服务器按 protobuf 解码会返回 INVALID_ARGUMENT。所有空请求消息（GetProfileRequest、
+        /// GetWalletRequest、ListInventoryRequest 等）都统一补一个合法的未知字段
+        /// （field 1, varint 0），语义等价且规避空 body。
         /// </summary>
-        private static readonly byte[] EmptyProfileRequest = { 0x08, 0x00 };
+        private static readonly byte[] EmptyProtobufBody = { 0x08, 0x00 };
 
         /// <summary>
         /// 换票前确认昵称已完善：先 user_get_profile，昵称为空/需完善时调用 user_update_profile，
@@ -609,7 +610,7 @@ namespace ChangPai.Net
             if (_profileInFlight) return;
             _profileInFlight = true;
 
-            _api.Rpc(_session.AccessToken, "user_get_profile", EmptyProfileRequest, (data, status, text) =>
+            _api.Rpc(_session.AccessToken, "user_get_profile", EmptyProtobufBody, (data, status, text) =>
             {
                 _profileInFlight = false;
                 if (_manualClose) return;
@@ -1338,8 +1339,8 @@ namespace ChangPai.Net
             }
 
             byte[] payload = body?.ToByteArray() ?? Array.Empty<byte>();
-            // 空 body 在微信 PC 端会被传成非法字节，补一个合法的 protobuf 未知字段。
-            if (payload.Length == 0 && name == "user_get_profile") payload = EmptyProfileRequest;
+            // 空 body 在微信 PC 端会被传成非法字节，统一补一个合法的 protobuf 未知字段。
+            if (payload.Length == 0) payload = EmptyProtobufBody;
             Debug.Log($"[Net][RPC][SEND] {name}\n{ProtocolCodec.ToJson(body)}");
 
             _api.Rpc(_session.AccessToken, name, payload, (data, status, text) =>

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using ChangPai.Game;
 using ChangPai.Net;
 using ChangPai.UI;
@@ -66,20 +67,21 @@ namespace ChangPai.Core
             HookNetwork();
         }
 
+        /// <summary>收到分享卡片进入参数（含冷启动与从微信后台唤起）时触发，参数为房间号。</summary>
+        public static event System.Action<string> InviteRoomReceived;
+
         /// <summary>读取分享卡片启动参数里的房间号，登录后由大厅消费并直接进房。</summary>
         private void CaptureInviteLaunch()
         {
 #if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
             try
             {
-                var options = WX.GetLaunchOptionsSync();
-                if (options != null && options.query != null &&
-                    options.query.TryGetValue("room", out string roomId) &&
-                    !string.IsNullOrEmpty(roomId))
-                {
-                    PlayerData.PendingInviteRoomId = roomId;
-                    Debug.Log("[Invite] 启动参数房间号=" + roomId);
-                }
+                // 冷启动：读取本次进入小游戏的参数。
+                HandleInviteQuery(WX.GetEnterOptionsSync()?.query);
+
+                // 小游戏已在后台时，再次点击分享卡片只会触发 onShow，启动参数不会刷新，
+                // 必须在 onShow 里重新读取，否则退出房间后再点同一个链接无法再次进房。
+                WX.OnShow(result => HandleInviteQuery(result?.query));
             }
             catch (System.Exception e)
             {
@@ -87,6 +89,22 @@ namespace ChangPai.Core
             }
 #endif
         }
+
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+        private static void HandleInviteQuery(Dictionary<string, string> query)
+        {
+            if (query == null || !query.TryGetValue("room", out string roomId) ||
+                string.IsNullOrEmpty(roomId))
+                return;
+
+            // 已在牌桌时不打断当前对局，回到大厅后玩家可再次点击链接。
+            if (SceneFlow.IsTable) return;
+
+            PlayerData.PendingInviteRoomId = roomId;
+            Debug.Log("[Invite] 分享参数房间号=" + roomId);
+            InviteRoomReceived?.Invoke(roomId);
+        }
+#endif
 
         private void OnDestroy()
         {

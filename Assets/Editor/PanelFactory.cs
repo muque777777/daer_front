@@ -73,30 +73,20 @@ namespace ChangPai.EditorTools
             UIKit.Place((RectTransform)card.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -540f), new Vector2(780f, 920f));
 
-            var account = UIKit.AddInput(card.transform, "_inputAccount", "请输入账号（可留空游客登录）", false);
-            UIKit.Place((RectTransform)account.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -40f), new Vector2(660f, 110f));
-
-            var password = UIKit.AddInput(card.transform, "_inputPassword", "请输入密码", true);
-            UIKit.Place((RectTransform)password.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -180f), new Vector2(660f, 110f));
-
-            var loginButton = UIKit.AddButton(card.transform, "_btnLogin", "登 录", UIKit.Gold, 40);
-            UIKit.Place((RectTransform)loginButton.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -340f), new Vector2(660f, 120f));
-            loginButton.GetComponentInChildren<Text>().color = new Color32(0x3A, 0x2A, 0x10, 0xFF);
-
-            var guestButton = UIKit.AddButton(card.transform, "_btnGuest", "游客登录", UIKit.Green, 38);
-            UIKit.Place((RectTransform)guestButton.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -490f), new Vector2(660f, 118f));
-
+            // 小游戏只保留微信登录，按钮放在卡片正中。
             var wechatButton = UIKit.AddButton(card.transform, "_btnWechat", "微信登录", UIKit.Blue, 38);
             UIKit.Place((RectTransform)wechatButton.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -638f), new Vector2(660f, 118f));
+                new Vector2(0f, -400f), new Vector2(660f, 118f));
 
-            var status = UIKit.AddText(card.transform, "_txtStatus", "输入账号或直接游客登录", 28, UIKit.Gray);
+            var status = UIKit.AddText(card.transform, "_txtStatus", "点击「微信登录」进入游戏", 28, UIKit.Gray);
             UIKit.Place(status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -790f), new Vector2(660f, 70f));
+                new Vector2(0f, -560f), new Vector2(660f, 70f));
+
+            // 右上角一键修复：清理本地会话并重启小游戏，处理卡登录/卡房间等异常状态。
+            var repairButton = UIKit.AddButton(root, "_btnRepair", "一键修复", UIKit.Gold, 32);
+            UIKit.Place((RectTransform)repairButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-40f, -36f), new Vector2(240f, 88f));
+            repairButton.GetComponentInChildren<Text>().color = new Color32(0x3A, 0x2A, 0x10, 0xFF);
 
             var version = UIKit.AddText(root, "_txtVersion", "v1.0.0  Demo", 26, UIKit.Gray);
             UIKit.Place(version.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
@@ -105,7 +95,7 @@ namespace ChangPai.EditorTools
             ApplyCjkFont(root.gameObject);
 
             // 控件引用由 PanelScriptGenerator 生成到 LoginController 的「自动生成」区域，
-            // 这里只负责挂组件，节点名保持 _inputAccount / _btnLogin 等前缀供生成器识别。
+            // 这里只负责挂组件，节点名保持 _btn / _txt 前缀供生成器识别。
             root.gameObject.AddComponent<LoginController>();
 
             return UIKit.SavePrefab(root.gameObject, path);

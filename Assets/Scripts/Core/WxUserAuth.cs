@@ -36,6 +36,24 @@ namespace ChangPai.Core
         }
 
         /// <summary>
+        /// 一键修复：清理本地会话后重启小游戏，回到干净的启动流程。
+        /// 编辑器/PC 没有微信环境，调用方自行做重连兜底。
+        /// </summary>
+        public static void RestartMiniGame()
+        {
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+            try
+            {
+                WX.RestartMiniProgram(new RestartMiniProgramOption());
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[WxAuth] 重启小游戏失败: " + e.Message);
+            }
+#endif
+        }
+
+        /// <summary>
         /// 登录界面启动时调用：自动发起隐私授权并准备用户资料。
         /// 已授权：读取昵称/头像后通过 onProfile 回调；
         /// 未授权：在登录按钮位置创建透明授权按钮，用户点击登录按钮时由微信拉起头像昵称授权，

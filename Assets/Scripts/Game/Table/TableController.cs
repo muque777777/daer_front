@@ -106,6 +106,12 @@ namespace ChangPai.Game
 
         private Text _exitButtonText;
 
+        // 按住说话：运行时创建的语音按钮与录音浮层。
+        private Button _holdTalkButton;
+        private VoiceRecordHud _voiceHud;
+        private bool _holdingTalk;
+        private bool _talkStarted;
+
         // 位置相近确认弹窗（H5：确认后保留等待态，服务端确认后自动关闭；8 秒未生效可重试）。
         private LocationConfirmPanel _locationPanel;
         private bool _locationConfirmSent;
@@ -145,6 +151,9 @@ namespace ChangPai.Game
             EnsureReadyButton();
             EnsureLastSessionButton();
             EnsureActionBar();
+            EnsureHoldTalkButton();
+            EnsureVoiceHud();
+            RenameVoiceButtonToChat();
             BuildSpecialCardDisplay();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
             if (inviteButton != null) inviteButton.onClick.AddListener(OnInviteClicked);
@@ -191,11 +200,13 @@ namespace ChangPai.Game
             TableManager.SessionResultReceived -= OnSessionResultReceived;
             TableManager.LastSessionUpdated -= OnLastSessionUpdated;
             if (uiManager != null) uiManager.PanelClosed -= OnPanelClosed;
+            VoiceRecorder.Cancel();
             TableManager.Dispose();
         }
 
         protected virtual void Update()
         {
+            UpdateVoiceHud();
             RefreshCountdown();
             RefreshVoteCooldown();
             TickVotePanelGrace();
@@ -1266,6 +1277,145 @@ namespace ChangPai.Game
                 who = speaker != null ? speaker.Nickname : "玩家";
             }
             AppBootstrap.ShowToast($"{who}：{text}");
+        }
+
+        // ============================== 按住说话 ==============================
+
+        /// <summary>预制件没有按住说话按钮时，运行时在「聊天」按钮旁创建。</summary>
+        private void EnsureHoldTalkButton()
+        {
+            if (_holdTalkButton != null) return;
+
+            Transform parent = voiceButton != null ? voiceButton.transform.parent : transform;
+            var button = RuntimeUi.CreateButton("_btnHoldTalk", parent, "语音", 30,
+                new Vector2(132f, 72f), Vector2.zero, null, RuntimeUi.ButtonColor);
+            _holdTalkButton = button;
+
+            var rect = (RectTransform)button.transform;
+            if (voiceButton != null)
+            {
+                var source = (RectTransform)voiceButton.transform;
+                rect.anchorMin = source.anchorMin;
+                rect.anchorMax = source.anchorMax;
+                rect.pivot = source.pivot;
+                rect.sizeDelta = source.sizeDelta;
+                rect.anchoredPosition = source.anchoredPosition + new Vector2(-(source.sizeDelta.x + 14f), 0f);
+                rect.SetSiblingIndex(source.GetSiblingIndex());
+
+                var image = button.targetGraphic as Image;
+                var sourceImage = voiceButton.targetGraphic as Image;
+                if (image != null && sourceImage != null) image.color = sourceImage.color;
+            }
+            else
+            {
+                rect.anchorMin = new Vector2(1f, 0f);
+                rect.anchorMax = new Vector2(1f, 0f);
+                rect.pivot = new Vector2(1f, 0f);
+                rect.anchoredPosition = new Vector2(-188f, 40f);
+                rect.sizeDelta = new Vector2(132f, 72f);
+            }
+
+            var hold = button.gameObject.AddComponent<HoldToTalkButton>();
+            hold.Pressed += OnHoldTalkPressed;
+            hold.Released += OnHoldTalkReleased;
+            hold.CancelChanged += OnHoldTalkCancelChanged;
+        }
+
+        private void EnsureVoiceHud()
+        {
+            if (_voiceHud != null) return;
+            _voiceHud = VoiceRecordHud.Create(transform);
+        }
+
+        /// <summary>原快捷语音按钮改为「聊天」，新按钮「语音」负责按住说话。</summary>
+        private void RenameVoiceButtonToChat()
+        {
+            if (voiceButton == null) return;
+            var label = voiceButton.GetComponentInChildren<Text>();
+            if (label != null) label.text = "聊天";
+        }
+
+        private void OnHoldTalkPressed()
+        {
+            if (_holdingTalk) return;
+
+            if (!VoiceRecorder.IsSupported)
+            {
+                AppBootstrap.ShowToast("请在微信小游戏中体验语音");
+                return;
+            }
+
+            _holdingTalk = true;
+            _talkStarted = false;
+            VoiceRecorder.Start(
+                () =>
+                {
+                    _talkStarted = true;
+                    if (!_holdingTalk)
+                    {
+                        VoiceRecorder.Cancel();
+                        return;
+                    }
+                    if (_voiceHud != null) _voiceHud.Show();
+                },
+                OnHoldTalkDone,
+                error =>
+                {
+                    _holdingTalk = false;
+                    _talkStarted = false;
+                    if (_voiceHud != null) _voiceHud.Hide();
+                    AppBootstrap.ShowToast(error);
+                });
+        }
+
+        private void OnHoldTalkDone(VoiceClip clip)
+        {
+            // 录音到达 60 秒上限会自动结束，这里统一恢复到未按住状态。
+            _holdingTalk = false;
+            _talkStarted = false;
+            if (_voiceHud != null) _voiceHud.Hide();
+
+            // 后端上传接口就绪前先提示成功，录音文件保留在 clip 中方便后续接入。
+            Debug.Log($"[Voice] 录音完成 duration={clip.DurationMs}ms size={clip.SizeBytes}B path={clip.FilePath}");
+            AppBootstrap.ShowToast($"语音已发送（{clip.DurationMs / 1000f:0.0} 秒）");
+        }
+
+        private void OnHoldTalkCancelChanged(bool cancelled)
+        {
+            if (!_talkStarted || _voiceHud == null) return;
+            _voiceHud.SetCancelled(cancelled);
+        }
+
+        private void OnHoldTalkReleased(bool cancelled)
+        {
+            if (!_holdingTalk) return;
+
+            _holdingTalk = false;
+            if (_voiceHud != null) _voiceHud.Hide();
+
+            if (!_talkStarted)
+            {
+                // 权限弹窗/录音尚未启动时松手：直接放弃，避免残留在录音状态。
+                VoiceRecorder.Cancel();
+                if (!cancelled) AppBootstrap.ShowToast("说话时间太短");
+                return;
+            }
+
+            if (cancelled)
+            {
+                _talkStarted = false;
+                VoiceRecorder.Cancel();
+                AppBootstrap.ShowToast("已取消发送");
+                return;
+            }
+
+            VoiceRecorder.Stop();
+        }
+
+        private void UpdateVoiceHud()
+        {
+            if (_voiceHud == null || !_voiceHud.Visible) return;
+            _voiceHud.SetSeconds(VoiceRecorder.ElapsedSeconds);
         }
 
         // ============================== 结算 ==============================

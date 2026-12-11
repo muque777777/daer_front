@@ -17,19 +17,13 @@ namespace ChangPai.Game
     public class LoginController : UIPanel
     {
         #region 自动生成：控件引用（刷新会整体替换）
-        /// <summary>控件：LoginCard/_inputAccount（InputField），用途：待补充。</summary>
-        private InputField _accountInput;
-        /// <summary>控件：LoginCard/_inputPassword（InputField），用途：待补充。</summary>
-        private InputField _passwordInput;
-        /// <summary>控件：LoginCard/_btnLogin（Button），用途：待补充。</summary>
-        private Button _loginButton;
-        /// <summary>控件：LoginCard/_btnGuest（Button），用途：待补充。</summary>
-        private Button _guestButton;
-        /// <summary>控件：LoginCard/_btnWechat（Button），用途：待补充。</summary>
+        /// <summary>控件：LoginCard/_btnWechat（Button），用途：微信登录。</summary>
         private Button _wechatButton;
-        /// <summary>控件：LoginCard/_txtStatus（Text），用途：待补充。</summary>
+        /// <summary>控件：LoginCard/_txtStatus（Text），用途：登录状态提示。</summary>
         private Text _statusText;
-        /// <summary>控件：_txtVersion（Text），用途：待补充。</summary>
+        /// <summary>控件：_btnRepair（Button），用途：一键修复。</summary>
+        private Button _repairButton;
+        /// <summary>控件：_txtVersion（Text），用途：版本号。</summary>
         private Text _versionText;
         #endregion
 
@@ -42,23 +36,14 @@ namespace ChangPai.Game
             base.Awake();
 
             #region 自动生成：控件获取（刷新会整体替换）
-            _accountInput = this.FindComponent<InputField>("LoginCard/_inputAccount");
-            _passwordInput = this.FindComponent<InputField>("LoginCard/_inputPassword");
-            _loginButton = this.FindComponent<Button>("LoginCard/_btnLogin");
-            _guestButton = this.FindComponent<Button>("LoginCard/_btnGuest");
             _wechatButton = this.FindComponent<Button>("LoginCard/_btnWechat");
             _statusText = this.FindComponent<Text>("LoginCard/_txtStatus");
+            _repairButton = this.FindComponent<Button>("_btnRepair");
             _versionText = this.FindComponent<Text>("_txtVersion");
             #endregion
 
-            // 小游戏只保留微信登录：隐藏账号、密码、账号登录和游客登录入口。
-            HideControl(_accountInput);
-            HideControl(_passwordInput);
-            HideControl(_loginButton);
-            HideControl(_guestButton);
-            CenterWechatButton();
-
             if (_wechatButton != null) _wechatButton.onClick.AddListener(OnWechatClicked);
+            if (_repairButton != null) _repairButton.onClick.AddListener(OnRepairClicked);
 
             if (_versionText != null) _versionText.text = "v1.0.0  Demo";
             SetStatus("点击「微信登录」进入游戏");
@@ -115,6 +100,37 @@ namespace ChangPai.Game
         {
             if (_busy) return;
             StartCoroutine(WechatLoginRoutine());
+        }
+
+        /// <summary>
+        /// 一键修复：断开旧连接并清理本地会话/房间缓存，然后重启小游戏回到干净启动流程；
+        /// 编辑器/PC 下没有微信环境，改为重新连接服务器兜底。
+        /// </summary>
+        private void OnRepairClicked()
+        {
+            if (_busy) return;
+            _busy = true;
+            SetButtons(false);
+            SetStatus("正在修复...");
+
+            var net = NetworkManager.Instance;
+            if (net != null)
+            {
+                net.Disconnect();
+                net.ClearSession();
+            }
+            PlayerPrefs.Save();
+
+            if (WxUserAuth.IsMiniGameRuntime)
+            {
+                SetStatus("修复完成，正在重启...");
+                WxUserAuth.RestartMiniGame();
+                return;
+            }
+
+            net?.Connect();
+            SetStatus("已清理本地缓存，正在重新连接服务器...");
+            ResetBusy();
         }
 
         private IEnumerator WechatLoginRoutine()
@@ -212,23 +228,12 @@ namespace ChangPai.Game
         private void SetButtons(bool interactable)
         {
             if (_wechatButton != null) _wechatButton.interactable = interactable;
+            if (_repairButton != null) _repairButton.interactable = interactable;
         }
 
         private void SetStatus(string message)
         {
             if (_statusText != null) _statusText.text = message;
-        }
-
-        private static void HideControl(Component control)
-        {
-            if (control != null) control.gameObject.SetActive(false);
-        }
-
-        /// <summary>其余入口隐藏后，把微信登录按钮移到卡片中间（卡片高 920，按钮高 118）。</summary>
-        private void CenterWechatButton()
-        {
-            var rect = _wechatButton != null ? _wechatButton.transform as RectTransform : null;
-            if (rect != null) rect.anchoredPosition = new Vector2(0f, -400f);
         }
 
         /// <summary>微信透明授权按钮需要覆盖在 Unity 登录按钮上，这里换算成屏幕坐标区域。</summary>

@@ -1275,7 +1275,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 40, y: -380}
+  m_AnchoredPosition: {x: 40, y: -628}
   m_SizeDelta: {x: 380, y: 130}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &2854759670328791581
@@ -1941,6 +1941,7 @@ MonoBehaviour:
   dragScale: 1.12
   dragLiftY: 30
   screenSideMargin: 16
+  interactive: 1
 --- !u!1 &3781836379456914884
 GameObject:
   m_ObjectHideFlags: 0
@@ -2429,7 +2430,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -40, y: -380}
+  m_AnchoredPosition: {x: -40, y: -628}
   m_SizeDelta: {x: 380, y: 130}
   m_Pivot: {x: 1, y: 1}
 --- !u!1 &5803837821385741366
@@ -2851,7 +2852,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 40, y: -280}
+  m_AnchoredPosition: {x: 40, y: -516}
   m_SizeDelta: {x: 380, y: 84}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &7413619779540960543
@@ -2908,6 +2909,8 @@ RectTransform:
   - {fileID: 7696302175960260773}
   - {fileID: 4283619827431174871}
   - {fileID: 3655367003654230607}
+  - {fileID: 8900000000000000002}
+  - {fileID: 8900000000000000005}
   - {fileID: 3149849696775327344}
   - {fileID: 7066828104396771035}
   - {fileID: 1525095633739679259}
@@ -2936,6 +2939,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   uiManager: {fileID: 4520345025124142127}
   handView: {fileID: 1992462636282713893}
+  opponentHandViews:
+  - {fileID: 8900000000000000003}
+  - {fileID: 8900000000000000006}
   seatViews:
   - {fileID: 2009725230563163158}
   - {fileID: 7803357693635233644}
@@ -3397,7 +3403,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -40, y: -280}
+  m_AnchoredPosition: {x: -40, y: -516}
   m_SizeDelta: {x: 380, y: 84}
   m_Pivot: {x: 1, y: 1}
 --- !u!1 &8800000000000000001
@@ -3804,6 +3810,134 @@ MonoBehaviour:
     m_VerticalOverflow: 1
     m_LineSpacing: 1
   m_Text: "\u9080\u8BF7"
+--- !u!1 &8900000000000000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 7
+  m_Component:
+  - component: {fileID: 8900000000000000002}
+  - component: {fileID: 8900000000000000003}
+  m_Layer: 0
+  m_HasEditorInfo: 1
+  m_Name: _trHandRoot1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8900000000000000002
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8900000000000000001}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2926763867987825952}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 230, y: -552}
+  m_SizeDelta: {x: 380, y: 288}
+  m_Pivot: {x: 0.5, y: 0}
+--- !u!114 &8900000000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8900000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e8b2c7d9f1a3b4c6d8e0f2a4b6c8d1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  handRoot: {fileID: 8900000000000000002}
+  cardPrefab: {fileID: 1535445173963076268, guid: 55c66bc134db91745a38d2e8aa7c9862, type: 3}
+  playLine: {fileID: 0}
+  deckAnchor: {fileID: 0}
+  playHint: {fileID: 0}
+  cardWidth: 60
+  cardHeight: 171
+  stackOffsetY: 50
+  maxPerSlot: 4
+  slotSpacing: 60
+  avatarBottomY: 0
+  dragScale: 1.12
+  dragLiftY: 30
+  screenSideMargin: 16
+  interactive: 0
+--- !u!1 &8900000000000000004
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 7
+  m_Component:
+  - component: {fileID: 8900000000000000005}
+  - component: {fileID: 8900000000000000006}
+  m_Layer: 0
+  m_HasEditorInfo: 1
+  m_Name: _trHandRoot2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8900000000000000005
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8900000000000000004}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2926763867987825952}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -230, y: -552}
+  m_SizeDelta: {x: 380, y: 288}
+  m_Pivot: {x: 0.5, y: 0}
+--- !u!114 &8900000000000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8900000000000000004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e8b2c7d9f1a3b4c6d8e0f2a4b6c8d1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  handRoot: {fileID: 8900000000000000005}
+  cardPrefab: {fileID: 1535445173963076268, guid: 55c66bc134db91745a38d2e8aa7c9862, type: 3}
+  playLine: {fileID: 0}
+  deckAnchor: {fileID: 0}
+  playHint: {fileID: 0}
+  cardWidth: 60
+  cardHeight: 171
+  stackOffsetY: 50
+  maxPerSlot: 4
+  slotSpacing: 60
+  avatarBottomY: 0
+  dragScale: 1.12
+  dragLiftY: 30
+  screenSideMargin: 16
+  interactive: 0
 --- !u!1 &9070425358647478808
 GameObject:
   m_ObjectHideFlags: 0

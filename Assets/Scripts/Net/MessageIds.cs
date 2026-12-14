@@ -24,6 +24,7 @@ namespace ChangPai.Net
         public const uint LocationConfirmReq = 1207;
         public const uint DissolveRoomReq = 1208;
         public const uint VoteDissolveReq = 1209;
+        public const uint MatchRoomReq = 1210;
 
         // 牌局（game.proto）
         public const uint ReadyReq = 1301;

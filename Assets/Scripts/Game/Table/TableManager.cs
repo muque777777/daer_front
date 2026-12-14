@@ -122,8 +122,12 @@ namespace ChangPai.Game
                 if (!_gameStarted)
                 {
                     if (push.Phase == "playing") _pendingGameState = push;
-                    Debug.Log("[Table] 尚未收到 GameStartEvent，已缓存 GameState，等待开局事件");
-                    return;
+                    if (push.Phase != "finished")
+                    {
+                        Debug.Log("[Table] 尚未收到 GameStartEvent，已缓存 GameState，等待开局事件");
+                        return;
+                    }
+                    // 结算推送（finished）即使晚于房间状态到达也必须应用，否则结算公示手牌会丢失。
                 }
 
                 PrepareRoom(push.RoomId);

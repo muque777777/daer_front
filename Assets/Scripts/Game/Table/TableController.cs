@@ -24,11 +24,16 @@ namespace ChangPai.Game
         [Header("UI")]
         [SerializeField] private UIManager uiManager;
         [SerializeField] private HandView handView;
+        [Tooltip("两位对手的结算手牌容器（预制件中已摆放，只读展示）")]
+        [SerializeField] private HandView[] opponentHandViews = new HandView[2];
         [SerializeField] private SeatView[] seatViews = new SeatView[3];
         [SerializeField] private RectTransform[] playAreaRoots = new RectTransform[3];
         [SerializeField] private RectTransform[] meldRoots = new RectTransform[3];
         [SerializeField] private RectTransform lastDiscardRoot;
         [SerializeField] private CardView cardPrefab;
+        // 结算公示手牌缓存：房间状态推送会重建 Seats 并丢失手牌，这里缓存到新一局开始才清空。
+        private readonly Dictionary<int, List<CardInfo>> _revealedHandCache = new Dictionary<int, List<CardInfo>>();
+        private long _revealedHandRoomId;
 
         [Header("按钮")]
         [SerializeField] private Button hintButton;
@@ -334,6 +339,7 @@ namespace ChangPai.Game
 
             RenderPlayAreas(room);
             RenderMelds(room);
+            RenderRevealedHands(room);
             RenderLastDiscard(room);
             RenderSpecialCards(room);
             UpdateAudioStateDiff(room);
@@ -610,6 +616,9 @@ namespace ChangPai.Game
         /// <summary>收到服务器推送的 GameStartEvent 后，才进入本局行牌阶段。</summary>
         private void OnGameStarted(RoomState room)
         {
+            // 新一局开始：上一局的手牌公示到此为止。
+            ClearRevealedHands();
+
             _gameStarted = true;
             _everStarted = true;
             // 开局后的第一份行牌快照建立音效基线，避免把发牌当成摸牌。
@@ -631,6 +640,8 @@ namespace ChangPai.Game
 
         private const float PlayAreaCardWidth = 128f;
         private const float PlayAreaCardMaxSpacing = 64f;
+        // 三处牌河的牌面统一缩放倍率（不随牌数变化，保证左右两侧牌一样大）。
+        private const float PlayAreaCardScale = 0.5f;
 
         /// <summary>渲染 3 个座位的牌河：清空重绘，按 TableCards + PlayedSeatMap 分组。</summary>
         private void RenderPlayAreas(RoomState room)
@@ -664,6 +675,9 @@ namespace ChangPai.Game
                 float containerWidth = root.rect.width > 10f ? root.rect.width : 260f;
                 float spacing = count <= 1 ? 0f : Mathf.Min(PlayAreaCardMaxSpacing, (containerWidth - PlayAreaCardWidth) / (count - 1f));
                 float center = (count - 1) * 0.5f;
+                // 补偿牌河节点的父级缩放，左右两侧牌面保持完全一致。
+                float parentScale = Mathf.Max(0.0001f, Mathf.Abs(root.lossyScale.x));
+                float cardScale = PlayAreaCardScale / parentScale;
 
                 for (int i = 0; i < count; i++)
                 {
@@ -680,6 +694,7 @@ namespace ChangPai.Game
                     rect.anchorMin = new Vector2(0.5f, 0.5f);
                     rect.anchorMax = new Vector2(0.5f, 0.5f);
                     rect.anchoredPosition = new Vector2((i - center) * spacing, 0f);
+                    rect.localScale = new Vector3(cardScale, cardScale, 1f);
                 }
             }
         }
@@ -726,6 +741,85 @@ namespace ChangPai.Game
                     rect.localScale = Vector3.one * 0.36f;
                 }
             }
+        }
+
+        /// <summary>
+        /// 本局结束（phase == finished）时，把两位对手的手牌按自己的手牌布局正面摊开。
+        /// 行牌中或换局后自动清空。
+        /// </summary>
+        private void RenderRevealedHands(RoomState room)
+        {
+            if (room == null)
+            {
+                HideRevealedHands();
+                return;
+            }
+
+            // 换房间时清掉上一间房的公示手牌。
+            if (_revealedHandCache.Count > 0 && room.RoomId != _revealedHandRoomId)
+                ClearRevealedHands();
+
+            // 结束态推送里才带所有玩家手牌；后续房间状态会重建 Seats 丢失手牌，
+            // 因此在这里缓存下来，一直公示到下一局开始（OnGameStarted 清空）。
+            if (room.Phase == "finished")
+            {
+                bool anyHand = false;
+                foreach (var seat in room.Seats)
+                {
+                    if (seat.Hand.Count > 0) { anyHand = true; break; }
+                }
+
+                if (anyHand)
+                {
+                    _revealedHandCache.Clear();
+                    foreach (var seat in room.Seats)
+                    {
+                        if (seat.Hand.Count > 0)
+                            _revealedHandCache[seat.Seat] = new List<CardInfo>(seat.Hand);
+                    }
+                    _revealedHandRoomId = room.RoomId;
+                }
+            }
+
+            if (opponentHandViews == null) return;
+
+            int selfSeat = FindSelfSeat(room);
+            int viewCount = playAreaRoots != null ? playAreaRoots.Length : opponentHandViews.Length + 1;
+
+            for (int i = 0; i < opponentHandViews.Length; i++)
+            {
+                var view = opponentHandViews[i];
+                if (view == null) continue;
+
+                int viewIndex = i + 1;
+                var seatInfo = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, viewCount) == viewIndex);
+                List<CardInfo> cached;
+                if (seatInfo == null ||
+                    !_revealedHandCache.TryGetValue(seatInfo.Seat, out cached) || cached.Count == 0)
+                {
+                    view.ShowStatic(null);
+                    continue;
+                }
+
+                var cards = new List<CardInfo>(cached);
+                cards.Sort((a, b) => a.Suit != b.Suit ? a.Suit - b.Suit : a.Rank - b.Rank);
+                view.ShowStatic(cards);
+            }
+        }
+
+        /// <summary>清空公示手牌缓存并隐藏摊牌手牌（新一局开始时调用）。</summary>
+        private void ClearRevealedHands()
+        {
+            _revealedHandCache.Clear();
+            _revealedHandRoomId = 0;
+            HideRevealedHands();
+        }
+
+        private void HideRevealedHands()
+        {
+            if (opponentHandViews == null) return;
+            foreach (var view in opponentHandViews)
+                if (view != null) view.ShowStatic(null);
         }
 
         /// <summary>渲染中间最后出牌/翻牌。</summary>

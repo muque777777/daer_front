@@ -36,6 +36,9 @@ namespace ChangPai.Net
         /// <summary>房间人数。</summary>
         public int MaxPlayers = 3;
 
+        /// <summary>训练房：服务端补 2 个机器人，仅 1 名真人。</summary>
+        public bool Training;
+
         /// <summary>已勾选的特殊玩法。</summary>
         public readonly HashSet<Api.SpecialPlay> SpecialPlays = new HashSet<Api.SpecialPlay>();
 

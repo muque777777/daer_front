@@ -69,10 +69,30 @@ namespace ChangPai.Net
                 Rounds = settings.Rounds,
                 CompetitionId = settings.CompetitionId ?? string.Empty,
                 Rules = settings.ToApiRuleConfig(),
+                Training = settings.Training,
             };
             AttachLocation(request);
 
             GameNet.Req(MessageIds.CreateRoomReq, request);
+        }
+
+        /// <summary>匹配 3 人牌桌：服务端返回房间快照，客户端进入等待/开局流程。</summary>
+        public static void MatchRoom(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            var request = new Api.MatchRoomRequest
+            {
+                GameMode = "classic",
+                Rounds = 4,
+            };
+            AttachLocation(request);
+
+            GameNet.Req(MessageIds.MatchRoomReq, request);
         }
 
         /// <summary>加入房间。</summary>
@@ -115,6 +135,14 @@ namespace ChangPai.Net
 
         /// <summary>带上本次定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
         private static void AttachLocation(Api.JoinRoomRequest request)
+        {
+            if (request == null || !ChangPai.Core.LocationService.HasLocation) return;
+            request.Lat = ChangPai.Core.LocationService.Latitude;
+            request.Lng = ChangPai.Core.LocationService.Longitude;
+        }
+
+        /// <summary>带上本次定位坐标；未取得定位时保持 0，服务端视为未上报。</summary>
+        private static void AttachLocation(Api.MatchRoomRequest request)
         {
             if (request == null || !ChangPai.Core.LocationService.HasLocation) return;
             request.Lat = ChangPai.Core.LocationService.Latitude;

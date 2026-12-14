@@ -59,6 +59,8 @@ namespace ChangPai.Game
         private Button _joinRoomButton;
         /// <summary>控件：_btnMatch（Button），用途：比赛场入口。</summary>
         private Button _matchButton;
+        /// <summary>控件：_btnMatchmaking（Button），用途：开始 3 人匹配。</summary>
+        private Button _matchmakingButton;
         /// <summary>控件：_btnRecord（Button），用途：我的战绩入口。</summary>
         private Button _recordButton;
         /// <summary>控件：_btnNavBag（Button），用途：待补充。</summary>
@@ -100,6 +102,7 @@ namespace ChangPai.Game
             _createRoomButton = this.FindComponent<Button>("_btnCreateRoom");
             _joinRoomButton = this.FindComponent<Button>("_btnJoinRoom");
             _matchButton = this.FindComponent<Button>("_btnMatch");
+            _matchmakingButton = this.FindComponent<Button>("_btnMatchmaking");
             _recordButton = this.FindComponent<Button>("_btnRecord");
             _navBagButton = this.FindComponent<Button>("_btnNavBag");
             _navShopButton = this.FindComponent<Button>("_btnNavShop");
@@ -111,6 +114,7 @@ namespace ChangPai.Game
             _createRoomButton.onClick.AddListener(OpenCreateRoom);
             _joinRoomButton.onClick.AddListener(OpenJoinRoom);
             _matchButton.onClick.AddListener(() => uiManager.Show<CompetitionPanel>());
+            _matchmakingButton.onClick.AddListener(StartMatchmaking);
             _recordButton.onClick.AddListener(() => uiManager.Show<HistoryPanel>());
 
             _firstRechargeButton.onClick.AddListener(OpenShop);
@@ -279,6 +283,13 @@ namespace ChangPai.Game
         private void OpenJoinRoom()
         {
             uiManager.Show<JoinRoomPanel>();
+        }
+
+        /// <summary>直接开始 3 人匹配：不弹界面，匹配满员后由房间推送拉起牌桌。</summary>
+        private void StartMatchmaking()
+        {
+            AppBootstrap.ShowToast("正在匹配…");
+            LobbyReq.MatchRoom(OnRequestFailed);
         }
 
         private void OpenShop()

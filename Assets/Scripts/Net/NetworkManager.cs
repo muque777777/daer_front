@@ -89,7 +89,7 @@ namespace ChangPai.Net
         /// <summary>协议层/业务层错误码与可直接展示的文案。</summary>
         public event Action<int, string> WireError;
 
-        private enum RoomIntent { None, Create, Join }
+        private enum RoomIntent { None, Create, Join, Match }
 
         private struct PendingRequest
         {
@@ -318,6 +318,10 @@ namespace ChangPai.Net
                 case MessageIds.JoinRoomReq:
                     roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), Join = body as JoinRoomRequest };
                     _roomIntent = RoomIntent.Join;
+                    break;
+                case MessageIds.MatchRoomReq:
+                    roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), Match = body as MatchRoomRequest };
+                    _roomIntent = RoomIntent.Match;
                     break;
                 case MessageIds.LeaveRoomReq:
                 {

@@ -95,6 +95,8 @@ namespace ChangPai.Proto
         public bool Out;
         public int ZhaoCount;
         public readonly List<MeldInfo> Melds = new List<MeldInfo>();
+        /// <summary>本局结束（phase=finished）时服务端公示的剩余手牌；行牌中为空。</summary>
+        public readonly List<CardInfo> Hand = new List<CardInfo>();
         /// <summary>最近上报的定位纬度（gcj02）；0 表示未授权定位。</summary>
         public double Latitude;
         /// <summary>最近上报的定位经度（gcj02）。</summary>
@@ -145,6 +147,10 @@ namespace ChangPai.Proto
         public int RoundIndex = 1;
         public int TotalRounds;
         public int State;
+        /// <summary>是否为 3 人匹配房（无房主）。</summary>
+        public bool Matchmaking;
+        /// <summary>是否为训练房（1 真人 + 2 机器人）。</summary>
+        public bool Training;
         public int CurrentSeat;
         public int CountdownMs;
         public long Pot;

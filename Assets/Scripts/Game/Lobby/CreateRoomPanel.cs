@@ -93,6 +93,7 @@ namespace ChangPai.Game
             _window = transform.Find("Panel") as RectTransform;
 
             BindSelectors();
+            CreateTrainingCheck();
             BindChecks();
             BindCreateButton();
 
@@ -180,10 +181,33 @@ namespace ChangPai.Game
             return field;
         }
 
+        /// <summary>在「自摸翻倍」右侧复制一个训练房勾选项，避免改动预制件。</summary>
+        private void CreateTrainingCheck()
+        {
+            var source = this.FindComponent<Image>("Panel/Content/SelfDrawCheck");
+            if (source == null) return;
+
+            var clone = Instantiate(source.gameObject, source.transform.parent);
+            clone.name = "TrainingCheck";
+
+            var rect = (RectTransform)clone.transform;
+            rect.anchoredPosition = new Vector2(210f, -20f);
+            rect.sizeDelta = new Vector2(360f, 48f);
+
+            var label = clone.GetComponentInChildren<Text>();
+            if (label != null)
+            {
+                label.text = "训练房（1真人+2机器人）";
+                label.fontSize = 22;
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            }
+        }
+
         private void BindChecks()
         {
             AddCheck("SelfDrawCheck", _rules.SelfDrawDouble, value => _rules.SelfDrawDouble = value);
             AddCheck("DiscardPayCheck", _rules.DiscardPayAll, value => _rules.DiscardPayAll = value);
+            AddCheck("TrainingCheck", _rules.Training, value => _rules.Training = value);
 
             for (int i = 0; i < SpecialValues.Length; i++)
             {
@@ -197,8 +221,7 @@ namespace ChangPai.Game
         }
 
         private void AddCheck(string nodeName, bool initial, Action<bool> onChanged)
-        {
-            var root = this.FindComponent<Image>("Panel/Content/" + nodeName);
+        {            var root = this.FindComponent<Image>("Panel/Content/" + nodeName);
             if (root == null)
             {
                 Debug.LogWarning("[创建房间] 预制件缺少控件: Content/" + nodeName);

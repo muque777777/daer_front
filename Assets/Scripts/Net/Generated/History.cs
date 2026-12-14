@@ -42,31 +42,32 @@ namespace Daer.Api {
             "GAQgASgJEhAKCGJhb190eXBlGAUgASgJEhIKCnN0YXJ0ZWRfYXQYBiABKAMS",
             "LAoHcGxheWVycxgHIAMoCzIbLmRhZXIuYXBpLkdhbWVIaXN0b3J5UGxheWVy",
             "EiwKB2FjdGlvbnMYCCADKAsyGy5kYWVyLmFwaS5HYW1lSGlzdG9yeUFjdGlv",
-            "biJoChFHYW1lSGlzdG9yeVBsYXllchIMCgRzZWF0GAEgASgFEg8KB3VzZXJf",
+            "biJ8ChFHYW1lSGlzdG9yeVBsYXllchIMCgRzZWF0GAEgASgFEg8KB3VzZXJf",
             "aWQYAiABKAkSEAoIbmlja25hbWUYAyABKAkSDQoFZGVsdGEYBCABKAUSEwoL",
-            "bWF0Y2hfdG90YWwYBSABKAUigAEKEUdhbWVIaXN0b3J5QWN0aW9uEgsKA3Nl",
-            "cRgBIAEoBRIMCgR0eXBlGAIgASgJEgwKBHNlYXQYAyABKAUSEwoLc291cmNl",
-            "X3NlYXQYBCABKAUSHQoFY2FyZHMYBSADKAsyDi5kYWVyLmFwaS5DYXJkEg4K",
-            "BmRldGFpbBgGIAEoCSJxChZHYW1lU2Vzc2lvbkxpc3RSZXF1ZXN0Eg0KBWxp",
-            "bWl0GAEgASgFEg4KBmN1cnNvchgCIAEoCRIQCghzdGFydF9tcxgDIAEoAxIO",
-            "CgZlbmRfbXMYBCABKAMSFgoOY29tcGV0aXRpb25faWQYBSABKAkiXgoXR2Ft",
-            "ZVNlc3Npb25MaXN0UmVzcG9uc2USLgoIc2Vzc2lvbnMYASADKAsyHC5kYWVy",
-            "LmFwaS5HYW1lU2Vzc2lvblN1bW1hcnkSEwoLbmV4dF9jdXJzb3IYAiABKAki",
-            "kwIKEkdhbWVTZXNzaW9uU3VtbWFyeRISCgpzZXNzaW9uX2lkGAEgASgJEg8K",
-            "B3Jvb21faWQYAiABKAkSFgoOY29tcGV0aXRpb25faWQYAyABKAkSEQoJZ2Ft",
-            "ZV9tb2RlGAQgASgJEhQKDHJvdW5kc190b3RhbBgFIAEoBRIYChBjb21wbGV0",
-            "ZWRfcm91bmRzGAYgASgFEg8KB2Fib3J0ZWQYByABKAgSEgoKZW5kX3JlYXNv",
-            "bhgIIAEoCRIPCgdteV9zZWF0GAkgASgFEhAKCG15X3RvdGFsGAogASgFEgwK",
-            "BHJhbmsYCyABKAUSEgoKc3RhcnRlZF9hdBgMIAEoAxITCgtmaW5pc2hlZF9h",
-            "dBgNIAEoAyIrChVHYW1lU2Vzc2lvbkdldFJlcXVlc3QSEgoKc2Vzc2lvbl9p",
-            "ZBgBIAEoCSKhAQoWR2FtZVNlc3Npb25HZXRSZXNwb25zZRItCgdzdW1tYXJ5",
-            "GAEgASgLMhwuZGFlci5hcGkuR2FtZVNlc3Npb25TdW1tYXJ5EiwKB3BsYXll",
-            "cnMYAiADKAsyGy5kYWVyLmFwaS5HYW1lU2Vzc2lvblBsYXllchIqCgZyb3Vu",
-            "ZHMYAyADKAsyGi5kYWVyLmFwaS5HYW1lSGlzdG9yeVJvdW5kImcKEUdhbWVT",
-            "ZXNzaW9uUGxheWVyEgwKBHNlYXQYASABKAUSDwoHdXNlcl9pZBgCIAEoCRIQ",
-            "CghuaWNrbmFtZRgDIAEoCRITCgt0b3RhbF9kZWx0YRgEIAEoBRIMCgRyYW5r",
-            "GAUgASgFQipaKGdpdGh1Yi5jb20vbXVxdWU3Nzc3NzcvZGFlcl9jb2RlL2Fw",
-            "aTthcGliBnByb3RvMw=="));
+            "bWF0Y2hfdG90YWwYBSABKAUSEgoKYXZhdGFyX3VybBgGIAEoCSKAAQoRR2Ft",
+            "ZUhpc3RvcnlBY3Rpb24SCwoDc2VxGAEgASgFEgwKBHR5cGUYAiABKAkSDAoE",
+            "c2VhdBgDIAEoBRITCgtzb3VyY2Vfc2VhdBgEIAEoBRIdCgVjYXJkcxgFIAMo",
+            "CzIOLmRhZXIuYXBpLkNhcmQSDgoGZGV0YWlsGAYgASgJInEKFkdhbWVTZXNz",
+            "aW9uTGlzdFJlcXVlc3QSDQoFbGltaXQYASABKAUSDgoGY3Vyc29yGAIgASgJ",
+            "EhAKCHN0YXJ0X21zGAMgASgDEg4KBmVuZF9tcxgEIAEoAxIWCg5jb21wZXRp",
+            "dGlvbl9pZBgFIAEoCSJeChdHYW1lU2Vzc2lvbkxpc3RSZXNwb25zZRIuCghz",
+            "ZXNzaW9ucxgBIAMoCzIcLmRhZXIuYXBpLkdhbWVTZXNzaW9uU3VtbWFyeRIT",
+            "CgtuZXh0X2N1cnNvchgCIAEoCSKTAgoSR2FtZVNlc3Npb25TdW1tYXJ5EhIK",
+            "CnNlc3Npb25faWQYASABKAkSDwoHcm9vbV9pZBgCIAEoCRIWCg5jb21wZXRp",
+            "dGlvbl9pZBgDIAEoCRIRCglnYW1lX21vZGUYBCABKAkSFAoMcm91bmRzX3Rv",
+            "dGFsGAUgASgFEhgKEGNvbXBsZXRlZF9yb3VuZHMYBiABKAUSDwoHYWJvcnRl",
+            "ZBgHIAEoCBISCgplbmRfcmVhc29uGAggASgJEg8KB215X3NlYXQYCSABKAUS",
+            "EAoIbXlfdG90YWwYCiABKAUSDAoEcmFuaxgLIAEoBRISCgpzdGFydGVkX2F0",
+            "GAwgASgDEhMKC2ZpbmlzaGVkX2F0GA0gASgDIisKFUdhbWVTZXNzaW9uR2V0",
+            "UmVxdWVzdBISCgpzZXNzaW9uX2lkGAEgASgJIqEBChZHYW1lU2Vzc2lvbkdl",
+            "dFJlc3BvbnNlEi0KB3N1bW1hcnkYASABKAsyHC5kYWVyLmFwaS5HYW1lU2Vz",
+            "c2lvblN1bW1hcnkSLAoHcGxheWVycxgCIAMoCzIbLmRhZXIuYXBpLkdhbWVT",
+            "ZXNzaW9uUGxheWVyEioKBnJvdW5kcxgDIAMoCzIaLmRhZXIuYXBpLkdhbWVI",
+            "aXN0b3J5Um91bmQiewoRR2FtZVNlc3Npb25QbGF5ZXISDAoEc2VhdBgBIAEo",
+            "BRIPCgd1c2VyX2lkGAIgASgJEhAKCG5pY2tuYW1lGAMgASgJEhMKC3RvdGFs",
+            "X2RlbHRhGAQgASgFEgwKBHJhbmsYBSABKAUSEgoKYXZhdGFyX3VybBgGIAEo",
+            "CUIqWihnaXRodWIuY29tL211cXVlNzc3Nzc3L2RhZXJfY29kZS9hcGk7YXBp",
+            "YgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Daer.Api.GameReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
@@ -75,14 +76,14 @@ namespace Daer.Api {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameHistoryRound), global::Daer.Api.GameHistoryRound.Parser, new[]{ "RoundId", "RoomId", "GameMode", "Round", "Rounds", "Reason", "WinnerSeat", "MySeat", "MyDelta", "MyMatchTotal", "FinalRound", "FinishedAt", "CompetitionId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameHistoryGetRequest), global::Daer.Api.GameHistoryGetRequest.Parser, new[]{ "RoundId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameHistoryGetResponse), global::Daer.Api.GameHistoryGetResponse.Parser, new[]{ "Summary", "DealerSeat", "HuShu", "Special", "BaoType", "StartedAt", "Players", "Actions" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameHistoryPlayer), global::Daer.Api.GameHistoryPlayer.Parser, new[]{ "Seat", "UserId", "Nickname", "Delta", "MatchTotal" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameHistoryPlayer), global::Daer.Api.GameHistoryPlayer.Parser, new[]{ "Seat", "UserId", "Nickname", "Delta", "MatchTotal", "AvatarUrl" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameHistoryAction), global::Daer.Api.GameHistoryAction.Parser, new[]{ "Seq", "Type", "Seat", "SourceSeat", "Cards", "Detail" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSessionListRequest), global::Daer.Api.GameSessionListRequest.Parser, new[]{ "Limit", "Cursor", "StartMs", "EndMs", "CompetitionId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSessionListResponse), global::Daer.Api.GameSessionListResponse.Parser, new[]{ "Sessions", "NextCursor" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSessionSummary), global::Daer.Api.GameSessionSummary.Parser, new[]{ "SessionId", "RoomId", "CompetitionId", "GameMode", "RoundsTotal", "CompletedRounds", "Aborted", "EndReason", "MySeat", "MyTotal", "Rank", "StartedAt", "FinishedAt" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSessionGetRequest), global::Daer.Api.GameSessionGetRequest.Parser, new[]{ "SessionId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSessionGetResponse), global::Daer.Api.GameSessionGetResponse.Parser, new[]{ "Summary", "Players", "Rounds" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSessionPlayer), global::Daer.Api.GameSessionPlayer.Parser, new[]{ "Seat", "UserId", "Nickname", "TotalDelta", "Rank" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSessionPlayer), global::Daer.Api.GameSessionPlayer.Parser, new[]{ "Seat", "UserId", "Nickname", "TotalDelta", "Rank", "AvatarUrl" }, null, null, null, null)
           }));
     }
     #endregion
@@ -2088,6 +2089,7 @@ namespace Daer.Api {
       nickname_ = other.nickname_;
       delta_ = other.delta_;
       matchTotal_ = other.matchTotal_;
+      avatarUrl_ = other.avatarUrl_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2172,6 +2174,21 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "avatar_url" field.</summary>
+    public const int AvatarUrlFieldNumber = 6;
+    private string avatarUrl_ = "";
+    /// <summary>
+    /// 玩家头像地址；机器人也有真实头像，可直接展示。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AvatarUrl {
+      get { return avatarUrl_; }
+      set {
+        avatarUrl_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2192,6 +2209,7 @@ namespace Daer.Api {
       if (Nickname != other.Nickname) return false;
       if (Delta != other.Delta) return false;
       if (MatchTotal != other.MatchTotal) return false;
+      if (AvatarUrl != other.AvatarUrl) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2204,6 +2222,7 @@ namespace Daer.Api {
       if (Nickname.Length != 0) hash ^= Nickname.GetHashCode();
       if (Delta != 0) hash ^= Delta.GetHashCode();
       if (MatchTotal != 0) hash ^= MatchTotal.GetHashCode();
+      if (AvatarUrl.Length != 0) hash ^= AvatarUrl.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2242,6 +2261,10 @@ namespace Daer.Api {
         output.WriteRawTag(40);
         output.WriteInt32(MatchTotal);
       }
+      if (AvatarUrl.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(AvatarUrl);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2272,6 +2295,10 @@ namespace Daer.Api {
         output.WriteRawTag(40);
         output.WriteInt32(MatchTotal);
       }
+      if (AvatarUrl.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(AvatarUrl);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2296,6 +2323,9 @@ namespace Daer.Api {
       }
       if (MatchTotal != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(MatchTotal);
+      }
+      if (AvatarUrl.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(AvatarUrl);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2323,6 +2353,9 @@ namespace Daer.Api {
       }
       if (other.MatchTotal != 0) {
         MatchTotal = other.MatchTotal;
+      }
+      if (other.AvatarUrl.Length != 0) {
+        AvatarUrl = other.AvatarUrl;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2363,6 +2396,10 @@ namespace Daer.Api {
             MatchTotal = input.ReadInt32();
             break;
           }
+          case 50: {
+            AvatarUrl = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -2400,6 +2437,10 @@ namespace Daer.Api {
           }
           case 40: {
             MatchTotal = input.ReadInt32();
+            break;
+          }
+          case 50: {
+            AvatarUrl = input.ReadString();
             break;
           }
         }
@@ -4610,6 +4651,7 @@ namespace Daer.Api {
       nickname_ = other.nickname_;
       totalDelta_ = other.totalDelta_;
       rank_ = other.rank_;
+      avatarUrl_ = other.avatarUrl_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -4682,6 +4724,21 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "avatar_url" field.</summary>
+    public const int AvatarUrlFieldNumber = 6;
+    private string avatarUrl_ = "";
+    /// <summary>
+    /// 玩家头像地址；机器人也有真实头像，可直接展示。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AvatarUrl {
+      get { return avatarUrl_; }
+      set {
+        avatarUrl_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -4702,6 +4759,7 @@ namespace Daer.Api {
       if (Nickname != other.Nickname) return false;
       if (TotalDelta != other.TotalDelta) return false;
       if (Rank != other.Rank) return false;
+      if (AvatarUrl != other.AvatarUrl) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -4714,6 +4772,7 @@ namespace Daer.Api {
       if (Nickname.Length != 0) hash ^= Nickname.GetHashCode();
       if (TotalDelta != 0) hash ^= TotalDelta.GetHashCode();
       if (Rank != 0) hash ^= Rank.GetHashCode();
+      if (AvatarUrl.Length != 0) hash ^= AvatarUrl.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -4752,6 +4811,10 @@ namespace Daer.Api {
         output.WriteRawTag(40);
         output.WriteInt32(Rank);
       }
+      if (AvatarUrl.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(AvatarUrl);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -4782,6 +4845,10 @@ namespace Daer.Api {
         output.WriteRawTag(40);
         output.WriteInt32(Rank);
       }
+      if (AvatarUrl.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(AvatarUrl);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -4806,6 +4873,9 @@ namespace Daer.Api {
       }
       if (Rank != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(Rank);
+      }
+      if (AvatarUrl.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(AvatarUrl);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -4833,6 +4903,9 @@ namespace Daer.Api {
       }
       if (other.Rank != 0) {
         Rank = other.Rank;
+      }
+      if (other.AvatarUrl.Length != 0) {
+        AvatarUrl = other.AvatarUrl;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -4873,6 +4946,10 @@ namespace Daer.Api {
             Rank = input.ReadInt32();
             break;
           }
+          case 50: {
+            AvatarUrl = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -4910,6 +4987,10 @@ namespace Daer.Api {
           }
           case 40: {
             Rank = input.ReadInt32();
+            break;
+          }
+          case 50: {
+            AvatarUrl = input.ReadString();
             break;
           }
         }

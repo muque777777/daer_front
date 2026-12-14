@@ -57,6 +57,10 @@ namespace ChangPai.Game
         [Tooltip("手牌左右安全边距（竖排多到超出屏幕时整体等比缩小）")]
         [SerializeField] private float screenSideMargin = 16f;
 
+        [Header("Mode")]
+        [Tooltip("只读展示（结算摊牌）：不订阅拖拽、不可交互")]
+        [SerializeField] private bool interactive = true;
+
         // ================ 运行时状态 ================
 
         private readonly List<CardView> _views = new List<CardView>();
@@ -509,10 +513,75 @@ namespace ChangPai.Game
             view.name = $"Card_{info.Id}";
             view.BaseScale = cardWidth / Mathf.Max(1f, view.Rect.sizeDelta.x);
             view.Bind(info);
-            view.DragStarted += OnDragStarted;
-            view.Dragging += OnDragging;
-            view.DragEnded += OnDragEnded;
+
+            if (interactive)
+            {
+                view.DragStarted += OnDragStarted;
+                view.Dragging += OnDragging;
+                view.DragEnded += OnDragEnded;
+            }
+            else
+            {
+                var group = view.GetComponent<CanvasGroup>();
+                if (group != null)
+                {
+                    group.blocksRaycasts = false;
+                    group.interactable = false;
+                }
+            }
             return view;
+        }
+
+        /// <summary>
+        /// 只读展示一副手牌（结算摊牌）：按自己的手牌布局立即排好，
+        /// 不播发牌动画、不响应拖拽；传空集合即清空。
+        /// </summary>
+        public void ShowStatic(IList<CardInfo> cards)
+        {
+            if (Root == null || cardPrefab == null) return;
+            if (cards == null) cards = Array.Empty<CardInfo>();
+
+            bool same = cards.Count == _views.Count;
+            if (same)
+            {
+                for (int i = 0; i < cards.Count; i++)
+                {
+                    var view = _views[i];
+                    if (cards[i] == null || view == null || view.Data == null ||
+                        view.Data.Id != cards[i].Id)
+                    {
+                        same = false;
+                        break;
+                    }
+                }
+            }
+            if (!same)
+            {
+                for (int i = _views.Count - 1; i >= 0; i--)
+                {
+                    var view = _views[i];
+                    _views.RemoveAt(i);
+                    if (view != null) Destroy(view.gameObject);
+                }
+
+                foreach (var info in cards)
+                {
+                    if (info == null) continue;
+                    _views.Add(CreateView(info));
+                }
+            }
+
+            RebuildSlotsFromScratch();
+            LayoutAll(true);
+
+            // 牌节点的 pivot 在牌底，而 LayoutAll 的纵向坐标按牌中心计算，
+            // 最下面一张会高出容器底边半个牌高；结算摊牌需贴着下边框，这里整体下移补偿。
+            float bottomFix = -cardHeight * 0.5f;
+            foreach (var view in _views)
+            {
+                if (view == null) continue;
+                view.Rect.anchoredPosition += new Vector2(0f, bottomFix);
+            }
         }
 
         // ================================================================

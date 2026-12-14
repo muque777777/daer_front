@@ -156,6 +156,8 @@ namespace ChangPai.Net
             target.RulesText = BuildRulesText(src.Rules);
             target.VoteCooldownUntilMs = src.VoteCooldownUntilMs;
             target.DissolveVote = null;
+            target.Matchmaking = src.Matchmaking;
+            target.Training = src.Training;
             if (src.DissolveVote != null)
             {
                 var vote = new DissolveVoteInfo { InitiatorSeat = src.DissolveVote.InitiatorSeat };
@@ -358,6 +360,17 @@ namespace ChangPai.Net
                 seat.ZhaoCount = player.ZhaoCount;
                 seat.Bao = player.Bao;
                 seat.DeclareResponded = player.DeclareResponded;
+
+                // 结束态（phase=finished）服务端下发所有玩家手牌，用于牌桌摊牌公示。
+                seat.Hand.Clear();
+                if (src.Phase == "finished")
+                {
+                    foreach (var card in player.Hand)
+                    {
+                        var cardInfo = ToDomainCard(card);
+                        if (cardInfo != null) seat.Hand.Add(cardInfo);
+                    }
+                }
 
                 // v3：座位手牌/副露/弃牌都在 table.seats 下。
                 var tableSeat = FindTableSeat(src.Table, player.Seat);

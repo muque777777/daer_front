@@ -216,7 +216,7 @@ namespace ChangPai.EditorTools
             var marquee = marqueeBg.gameObject.AddComponent<MarqueeText>();
             UIKit.SetRef(marquee, "content", marqueeText.rectTransform);
 
-            // ---- 四个主入口：创建房间 / 加入房间 / 比赛场 / 我的战绩 ----
+            // ---- 五个主入口：创建房间 / 加入房间 / 比赛场 / 我的战绩 / 匹配房 ----
             var createRoom = UIKit.AddButton(root, "_btnCreateRoom", "创建房间", UIKit.Gold, 46);
             UIKit.Place((RectTransform)createRoom.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(-240f, -660f), new Vector2(440f, 170f));
@@ -233,6 +233,10 @@ namespace ChangPai.EditorTools
             var record = UIKit.AddButton(root, "_btnRecord", "我的战绩", UIKit.PanelBgLight, 42);
             UIKit.Place((RectTransform)record.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(240f, -860f), new Vector2(440f, 170f));
+
+            var matchmaking = UIKit.AddButton(root, "_btnMatchmaking", "匹配房", UIKit.Green, 46);
+            UIKit.Place((RectTransform)matchmaking.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -1060f), new Vector2(920f, 170f));
 
             // ---- 底部导航 ----
             var bag = UIKit.AddButton(root, "_btnNavBag", "背包", UIKit.PanelBgLight, 32);

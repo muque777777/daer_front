@@ -210,6 +210,18 @@ namespace ChangPai.Net
             return true;
         }
 
+        /// <summary>换桌：仅匹配房可用，服务端会让玩家重新进入匹配池（排除原房间）。</summary>
+        public static void ChangeTable(Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.ChangeTableReq, new Api.ChangeTableRequest());
+        }
+
         /// <summary>房主解散房间；仅等待/局间状态可用，行牌中需走解散投票。</summary>
         public static void Dissolve(string roomId, Action<string> onError = null)
         {

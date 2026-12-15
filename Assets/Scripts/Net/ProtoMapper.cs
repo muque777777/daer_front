@@ -54,27 +54,64 @@ namespace ChangPai.Net
             return new CardInfo { Id = NextCardId(), Rank = card.Rank, Suit = SuitToDomain(card.Suit) };
         }
 
-        /// <summary>规则摘要，供牌桌规则弹窗展示。</summary>
+        /// <summary>规则摘要，供牌桌规则弹窗展示；内容全部来自服务端下发的 GameRuleConfig，与 H5 一致。</summary>
         public static string BuildRulesText(Daer.Api.GameRuleConfig rules)
         {
             if (rules == null) return "默认规则";
 
             string baseMode = rules.BaseMode == Daer.Api.BaseMode.Plain ? "不加底" : "加底";
-            string qiaLuan;
-            switch (rules.QiaLuanMode)
+            var lines = new System.Collections.Generic.List<string>
             {
-                case Daer.Api.QiaLuanMode.QiaLuan56: qiaLuan = "恰5/乱6"; break;
-                case Daer.Api.QiaLuanMode.QiaLuan88: qiaLuan = "恰8/乱8"; break;
-                case Daer.Api.QiaLuanMode.QiaLuan810: qiaLuan = "恰8/乱10"; break;
-                default: qiaLuan = "恰2/乱2"; break;
+                $"底分 {rules.BaseScore}（{baseMode}）",
+                $"封顶 {rules.ScoreCap}",
+                $"恰乱 {QiaLuanLabel(rules.QiaLuanMode)}",
+            };
+
+            if (rules.SelfDrawDouble) lines.Add("自摸翻倍");
+            if (rules.DiscardPayAll) lines.Add("放炮包赔");
+
+            if (rules.SpecialPlays != null && rules.SpecialPlays.Count > 0)
+            {
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var play in rules.SpecialPlays)
+                {
+                    string name = SpecialPlayLabel(play);
+                    if (!string.IsNullOrEmpty(name)) names.Add(name);
+                }
+                if (names.Count > 0) lines.Add("特殊：" + string.Join("、", names));
             }
 
-            var text = $"{baseMode} {rules.BaseScore} · 封顶 {rules.ScoreCap} · {qiaLuan}";
-            if (rules.SelfDrawDouble) text += " · 自摸翻倍";
-            if (rules.DiscardPayAll) text += " · 放炮包赔";
-            if (rules.SpecialPlays != null && rules.SpecialPlays.Count > 0)
-                text += $" · 特殊玩法 {rules.SpecialPlays.Count} 项";
-            return text;
+            return string.Join("\n", lines);
+        }
+
+        private static string QiaLuanLabel(Daer.Api.QiaLuanMode mode)
+        {
+            switch (mode)
+            {
+                case Daer.Api.QiaLuanMode.QiaLuan56: return "恰5/乱6";
+                case Daer.Api.QiaLuanMode.QiaLuan88: return "恰8/乱8";
+                case Daer.Api.QiaLuanMode.QiaLuan810: return "恰8/乱10";
+                default: return "恰2/乱2";
+            }
+        }
+
+        private static string SpecialPlayLabel(Daer.Api.SpecialPlay play)
+        {
+            switch (play)
+            {
+                case Daer.Api.SpecialPlay.SpecialThreeLongFourKan: return "三龙四坎";
+                case Daer.Api.SpecialPlay.SpecialGui: return "归";
+                case Daer.Api.SpecialPlay.SpecialThreeZhaoWin: return "三招胡";
+                case Daer.Api.SpecialPlay.SpecialCircle: return "圈";
+                case Daer.Api.SpecialPlay.SpecialAirFly: return "飞天";
+                case Daer.Api.SpecialPlay.SpecialBlackOpening: return "黑开";
+                case Daer.Api.SpecialPlay.SpecialKunGui: return "困归";
+                case Daer.Api.SpecialPlay.SpecialRedBottom: return "红底";
+                case Daer.Api.SpecialPlay.SpecialHallBottomGui: return "堂底归";
+                case Daer.Api.SpecialPlay.SpecialQrCode: return "二维码";
+                case Daer.Api.SpecialPlay.SpecialBloodBattle: return "血战";
+                default: return string.Empty;
+            }
         }
 
         /// <summary>把牌面映射成标准 80 张牌里的一个确定性 Id，供牌河按 Id 取牌面。</summary>

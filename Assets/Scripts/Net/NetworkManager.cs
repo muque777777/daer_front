@@ -323,6 +323,9 @@ namespace ChangPai.Net
                     roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), Match = body as MatchRoomRequest };
                     _roomIntent = RoomIntent.Match;
                     break;
+                case MessageIds.ChangeTableReq:
+                    roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), ChangeTable = new ChangeTableRequest() };
+                    break;
                 case MessageIds.LeaveRoomReq:
                 {
                     var request = body as LeaveRoomRequest;
@@ -1173,6 +1176,14 @@ namespace ChangPai.Net
         private void HandleRoomClosed(RoomClosed closed)
         {
             Debug.LogWarning($"[Net] 房间关闭 room={closed.RoomId} reason={closed.Reason}");
+
+            // 主动换桌：服务端会紧接着推送新房间，这里只清本地房间号，不退回大厅。
+            if (closed.Reason == "left")
+            {
+                ClearRoomLocally();
+                return;
+            }
+
             string roomId = string.IsNullOrEmpty(closed.RoomId) ? _roomId : closed.RoomId;
             // 与 H5 一致：回大厅后再展示解散结算（H5 先 showView('lobby') 再弹汇总）。
             PlayerData.PendingRoomClosed = closed;

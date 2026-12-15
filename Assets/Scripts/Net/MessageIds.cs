@@ -25,6 +25,8 @@ namespace ChangPai.Net
         public const uint DissolveRoomReq = 1208;
         public const uint VoteDissolveReq = 1209;
         public const uint MatchRoomReq = 1210;
+        /// <summary>换桌：匹配房重新进入匹配池（排除原房间）。</summary>
+        public const uint ChangeTableReq = 1211;
 
         // 牌局（game.proto）
         public const uint ReadyReq = 1301;

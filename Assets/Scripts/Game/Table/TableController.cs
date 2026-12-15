@@ -53,6 +53,10 @@ namespace ChangPai.Game
         [Tooltip("与准备按钮并排显示；仅房间从未开局时出现")]
         [SerializeField] private Button inviteButton;
 
+        [Header("换桌")]
+        [Tooltip("仅匹配房在等待/局间准备阶段显示")]
+        [SerializeField] private Button changeTableButton;
+
         [Header("文本")]
         [SerializeField] private Text roomInfoText;
         [SerializeField] private Text potText;
@@ -162,6 +166,7 @@ namespace ChangPai.Game
             BuildSpecialCardDisplay();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
             if (inviteButton != null) inviteButton.onClick.AddListener(OnInviteClicked);
+            if (changeTableButton != null) changeTableButton.onClick.AddListener(OnChangeTableClicked);
         }
 
         protected virtual void Start()
@@ -292,7 +297,10 @@ namespace ChangPai.Game
             if (roomInfoText != null)
             {
                 string competition = string.IsNullOrEmpty(room.CompetitionId) ? string.Empty : $" · 比赛 {room.CompetitionId}";
-                roomInfoText.text = $"房间 {room.RoomId} · 底分 {room.BaseScore} · 第 {room.RoundIndex}/{room.TotalRounds} 局{competition}";
+                // 匹配房不展示房间号和局数，只有创建房间（含训练房）展示
+                roomInfoText.text = room.Matchmaking
+                    ? $"底分 {room.BaseScore}{competition}"
+                    : $"房间 {room.RoomId} · 底分 {room.BaseScore} · 第 {room.RoundIndex}/{room.TotalRounds} 局{competition}";
             }
             if (potText != null)
                 potText.text = room.WallRemain > 0 ? $"余牌 {room.WallRemain}" : string.Empty;
@@ -332,6 +340,8 @@ namespace ChangPai.Game
             RefreshReadyButton(room);
             RefreshLastSessionButton(room);
             RefreshInviteButton(room);
+            RefreshChangeTableButton(room);
+            LayoutPrepButtons();
             RefreshActions(room);
             RefreshLocationConfirm(room);
             RefreshExitButton(room);
@@ -1140,6 +1150,81 @@ namespace ChangPai.Game
 #else
             AppBootstrap.ShowToast($"邀请：{title}（仅微信小游戏可分享）");
 #endif
+        }
+
+        // ============================== 换桌 ==============================
+
+        /// <summary>仅匹配房在等待/局间准备阶段显示；创建房、训练房不显示。已准备时不可点击。</summary>
+        private void RefreshChangeTableButton(RoomState room)
+        {
+            if (changeTableButton == null) return;
+
+            bool show = room != null && room.Matchmaking && (room.State == 1 || room.State == 3);
+            changeTableButton.gameObject.SetActive(show);
+            if (!show) return;
+
+            changeTableButton.interactable = !IsSelfReady(room);
+        }
+
+        private void OnChangeTableClicked()
+        {
+            var room = TableManager.Room;
+            if (room == null) return;
+            if (!GameNet.IsConnected)
+            {
+                AppBootstrap.ShowToast("未连接服务器");
+                return;
+            }
+            if (IsSelfReady(room))
+            {
+                AppBootstrap.ShowToast("已准备，无法换桌");
+                return;
+            }
+
+            if (changeTableButton != null) changeTableButton.interactable = false;
+            AppBootstrap.ShowToast("正在换桌…");
+            TableReq.ChangeTable(OnActionFailed);
+        }
+
+        /// <summary>邀请/准备/换桌/上场战绩同一条居中对齐；3 个及以上时统一缩小。</summary>
+        private void LayoutPrepButtons()
+        {
+            var buttons = new List<Button>(4);
+            if (inviteButton != null && inviteButton.gameObject.activeSelf) buttons.Add(inviteButton);
+            if (readyButton != null && readyButton.gameObject.activeSelf) buttons.Add(readyButton);
+            if (changeTableButton != null && changeTableButton.gameObject.activeSelf) buttons.Add(changeTableButton);
+            if (_lastSessionButton != null && _lastSessionButton.gameObject.activeSelf) buttons.Add(_lastSessionButton);
+
+            int count = buttons.Count;
+            if (count == 0) return;
+
+            float width, height, gap;
+            if (count <= 2)
+            {
+                width = 320f;
+                height = 110f;
+                gap = 30f;
+            }
+            else if (count == 3)
+            {
+                width = 272f;
+                height = 94f;
+                gap = 18f;
+            }
+            else
+            {
+                width = 240f;
+                height = 84f;
+                gap = 12f;
+            }
+
+            float step = width + gap;
+            for (int i = 0; i < count; i++)
+            {
+                var rect = (RectTransform)buttons[i].transform;
+                rect.sizeDelta = new Vector2(width, height);
+                rect.anchoredPosition = new Vector2((i - (count - 1) * 0.5f) * step, -180f);
+            }
         }
 
         // ============================== 位置相近 ==============================

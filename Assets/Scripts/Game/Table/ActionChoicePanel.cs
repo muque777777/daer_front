@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 运行时构建的通用选项面板：用于选择吃法、选择比牌列等需要多选一的场景。
-    /// 无预制件时由 UIManager 运行时创建，关闭后自动销毁。
+    /// 通用选项弹窗：用于选择吃法、选择比牌列等需要多选一的场景。
+    /// 界面结构全部来自 Panel_ActionChoice.prefab，这里只负责按数据填充选项与控制显隐。
     /// </summary>
     public sealed class ActionChoicePanel : UIPanel
     {
@@ -27,17 +27,34 @@ namespace ChangPai.Game
             public Action<int> OnPick;
         }
 
-        private RectTransform _content;
+        private const string ContentPath = "Panel/Content/";
+        private const string ListPath = ContentPath + "Choices/Viewport/Content";
+        private const float ItemHeight = 96f;
+        private const float ItemGap = 8f;
+
+        private static readonly Color RecommendedTextColor = new Color32(0x3A, 0x2E, 0x10, 0xFF);
+        private static readonly Color RecommendedDetailColor = new Color32(0x4A, 0x3C, 0x16, 0xFF);
+
         private Text _titleText;
+        private Text _subtitleText;
+        private ScrollRect _scroll;
+        private RectTransform _list;
+        private RectTransform _template;
         private Args _args;
+        private readonly List<GameObject> _items = new List<GameObject>();
 
         protected override void Awake()
         {
             base.Awake();
-            RuntimeUi.BuildModal(this, "请选择", new Vector2(880f, 1100f), out _content);
 
-            var title = transform.Find("Panel/Title");
-            if (title != null) _titleText = title.GetComponent<Text>();
+            _titleText = this.FindComponent<Text>("Panel/TitleBar/Title");
+            _subtitleText = this.FindComponent<Text>(ContentPath + "Subtitle");
+            _scroll = this.FindComponent<ScrollRect>(ContentPath + "Choices");
+            _list = this.FindComponent<RectTransform>(ListPath);
+            _template = this.FindComponent<RectTransform>(ListPath + "/ChoiceTemplate");
+
+            if (_template != null) _template.gameObject.SetActive(false);
+            if (_subtitleText != null) _subtitleText.gameObject.SetActive(false);
         }
 
         protected override void OnOpen(object args)
@@ -49,66 +66,95 @@ namespace ChangPai.Game
 
         private void Rebuild()
         {
-            for (int i = _content.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_content.GetChild(i).gameObject);
+            ClearItems();
+            if (_list == null || _template == null) return;
 
-            if (!string.IsNullOrEmpty(_args.Subtitle))
+            if (_subtitleText != null)
             {
-                RuntimeUi.CreateText("Subtitle", _content, _args.Subtitle, 24, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleCenter, new Vector2(760f, 64f), new Vector2(0f, 432f), true);
+                bool showSubtitle = !string.IsNullOrEmpty(_args.Subtitle);
+                _subtitleText.gameObject.SetActive(showSubtitle);
+                if (showSubtitle) _subtitleText.text = _args.Subtitle;
             }
 
-            var scroll = RuntimeUi.CreateScrollView("Choices", _content, new Vector2(800f, 800f),
-                new Vector2(0f, -50f), out var list);
-            scroll.scrollSensitivity = 24f;
-
-            const float itemHeight = 96f;
-            const float gap = 8f;
             // 严格按实际排版高度设置，避免内容下方出现大片空白和可拖动的假区间。
-            float contentHeight = Mathf.Max(1f, _args.Items.Count * (itemHeight + gap) + gap);
-            list.sizeDelta = new Vector2(0f, contentHeight);
+            float contentHeight = Mathf.Max(1f, _args.Items.Count * (ItemHeight + ItemGap) + ItemGap);
+            _list.sizeDelta = new Vector2(0f, contentHeight);
 
-            float top = -gap;
+            float top = -ItemGap;
             for (int i = 0; i < _args.Items.Count; i++)
             {
                 var item = _args.Items[i];
                 int index = i;
 
-                Color color = item.Recommended ? RuntimeUi.ButtonAccent : RuntimeUi.ButtonColor;
-                var button = RuntimeUi.CreateButton("Choice" + i, list, string.Empty, 28,
-                    new Vector2(740f, itemHeight), Vector2.zero, () => Pick(index), color);
-
-                var rect = (RectTransform)button.transform;
+                var rect = Instantiate(_template, _list);
+                rect.gameObject.SetActive(true);
+                rect.name = "Choice" + i;
                 rect.anchorMin = new Vector2(0.5f, 1f);
                 rect.anchorMax = new Vector2(0.5f, 1f);
                 rect.pivot = new Vector2(0.5f, 1f);
                 rect.anchoredPosition = new Vector2(0f, top);
-                top -= itemHeight + gap;
+                top -= ItemHeight + ItemGap;
+                _items.Add(rect.gameObject);
 
-                Color textColor = item.Recommended ? new Color32(0x3A, 0x2E, 0x10, 0xFF) : RuntimeUi.TextColor;
-                string label = item.Label + (item.Recommended ? " · 推荐" : string.Empty);
-                var nameLabel = RuntimeUi.CreateText("Name", button.transform, label, 28, textColor,
-                    TextAnchor.MiddleLeft, new Vector2(700f, 40f), new Vector2(0f, 18f));
-                // 固定宽度的文本用 Best Fit 自动缩字号，避免文字溢出被裁掉。
-                nameLabel.resizeTextForBestFit = true;
-                nameLabel.resizeTextMinSize = 16;
-                nameLabel.resizeTextMaxSize = 28;
+                var background = rect.GetComponent<Image>();
+                if (background != null)
+                    background.color = item.Recommended ? RuntimeUi.ButtonAccent : RuntimeUi.ButtonColor;
 
-                if (!string.IsNullOrEmpty(item.Detail))
+                var button = rect.GetComponent<Button>();
+                if (button != null)
                 {
-                    var detailLabel = RuntimeUi.CreateText("Detail", button.transform, item.Detail, 23,
-                        item.Recommended ? new Color32(0x4A, 0x3C, 0x16, 0xFF) : RuntimeUi.MutedColor,
-                        TextAnchor.MiddleLeft, new Vector2(700f, 34f), new Vector2(0f, -22f));
-                    detailLabel.resizeTextForBestFit = true;
-                    detailLabel.resizeTextMinSize = 14;
-                    detailLabel.resizeTextMaxSize = 23;
+                    button.targetGraphic = background;
+                    button.onClick.AddListener(() => Pick(index));
+                }
+
+                var nameText = FindText(rect, "Name");
+                if (nameText != null)
+                {
+                    nameText.text = item.Label + (item.Recommended ? " · 推荐" : string.Empty);
+                    nameText.color = item.Recommended ? RecommendedTextColor : RuntimeUi.TextColor;
+                    nameText.resizeTextForBestFit = true;
+                    nameText.resizeTextMinSize = 16;
+                    nameText.resizeTextMaxSize = 28;
+                }
+
+                var detailText = FindText(rect, "Detail");
+                if (detailText != null)
+                {
+                    bool showDetail = !string.IsNullOrEmpty(item.Detail);
+                    detailText.gameObject.SetActive(showDetail);
+                    if (showDetail)
+                    {
+                        detailText.text = item.Detail;
+                        detailText.color = item.Recommended ? RecommendedDetailColor : RuntimeUi.MutedColor;
+                        detailText.resizeTextForBestFit = true;
+                        detailText.resizeTextMinSize = 14;
+                        detailText.resizeTextMaxSize = 23;
+                    }
                 }
             }
 
             // 打开时回到列表顶部，与战绩列表保持一致。
-            scroll.StopMovement();
-            Canvas.ForceUpdateCanvases();
-            scroll.verticalNormalizedPosition = 1f;
+            if (_scroll != null)
+            {
+                _scroll.StopMovement();
+                Canvas.ForceUpdateCanvases();
+                _scroll.verticalNormalizedPosition = 1f;
+            }
+        }
+
+        private static Text FindText(Transform root, string name)
+        {
+            var child = root.Find(name);
+            return child != null ? child.GetComponent<Text>() : null;
+        }
+
+        private void ClearItems()
+        {
+            for (int i = 0; i < _items.Count; i++)
+            {
+                if (_items[i] != null) Destroy(_items[i]);
+            }
+            _items.Clear();
         }
 
         private void Pick(int index)

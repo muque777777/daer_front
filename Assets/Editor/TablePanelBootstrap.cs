@@ -21,6 +21,8 @@ namespace ChangPai.EditorTools
         private const string LegacyTablePrefabPath = LegacyPanelFolder + "/Panel_Table.prefab";
         private const string DissolvePrefabPath = PanelFolder + "/Panel_DissolveVote.prefab";
         private const string LocationPrefabPath = PanelFolder + "/Panel_LocationConfirm.prefab";
+        private const string ActionChoicePrefabPath = PanelFolder + "/Panel_ActionChoice.prefab";
+        private const string RoomClosedPrefabPath = PanelFolder + "/Panel_RoomClosed.prefab";
         private const string SeatPrefabPath = "Assets/Prefabs/Table/Seat.prefab";
         private const string ScenePath = "Assets/Scenes/Main.unity";
 
@@ -63,10 +65,13 @@ namespace ChangPai.EditorTools
             MoveLegacyPrefabs();
             EnsureDissolveVotePrefab();
             EnsureLocationConfirmPrefab();
+            EnsureActionChoicePrefab();
+            EnsureRoomClosedPrefab();
             EnsureSeatActiveFrame();
             EnsureTableActionBar();
             EnsureTableLayout();
             WireIntoTable();
+            WireIntoLobby();
             WireSceneLoader();
         }
 
@@ -291,6 +296,51 @@ namespace ChangPai.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        private static void EnsureActionChoicePrefab()
+        {
+            if (AssetDatabase.LoadAssetAtPath<ActionChoicePanel>(ActionChoicePrefabPath) != null) return;
+
+            PanelFactory.BuildActionChoice(ActionChoicePrefabPath);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void EnsureRoomClosedPrefab()
+        {
+            if (AssetDatabase.LoadAssetAtPath<RoomClosedPanel>(RoomClosedPrefabPath) != null) return;
+
+            PanelFactory.BuildRoomClosed(RoomClosedPrefabPath);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>把房间解散汇总弹窗挂到 Panel_Lobby 的 UIManager。</summary>
+        private static void WireIntoLobby()
+        {
+            var lobby = AssetDatabase.LoadAssetAtPath<GameObject>(PanelFolder + "/Panel_Lobby.prefab");
+            if (lobby == null) return;
+
+            var manager = lobby.GetComponentInChildren<UIManager>(true);
+            if (manager == null) return;
+
+            var prefab = AssetDatabase.LoadAssetAtPath<RoomClosedPanel>(RoomClosedPrefabPath);
+            if (prefab == null) return;
+
+            var serialized = new SerializedObject(manager);
+            var list = serialized.FindProperty("panelPrefabs");
+            if (list == null) return;
+
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue == prefab) return;
+            }
+
+            list.InsertArrayElementAtIndex(list.arraySize);
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = prefab;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SavePrefabAsset(lobby);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[UI] 房间解散弹窗已挂到 Panel_Lobby 的 UIManager。");
+        }
+
         private static void WireIntoTable()
         {
             var table = AssetDatabase.LoadAssetAtPath<GameObject>(TablePrefabPath);
@@ -305,6 +355,7 @@ namespace ChangPai.EditorTools
                 AssetDatabase.LoadAssetAtPath<DissolveVotePanel>(DissolvePrefabPath),
                 AssetDatabase.LoadAssetAtPath<LocationConfirmPanel>(LocationPrefabPath),
                 AssetDatabase.LoadAssetAtPath<VoicePanel>(PanelFolder + "/Panel_Voice.prefab"),
+                AssetDatabase.LoadAssetAtPath<ActionChoicePanel>(ActionChoicePrefabPath),
             };
 
             var serialized = new SerializedObject(manager);

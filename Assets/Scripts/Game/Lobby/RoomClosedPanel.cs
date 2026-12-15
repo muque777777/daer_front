@@ -9,6 +9,7 @@ namespace ChangPai.Game
     /// <summary>
     /// 房间解散结算：行牌中解散/超时等中断场回到大厅后展示本场汇总
     /// （标题、解散原因、已完成局数与各玩家净得分，与 H5 的 RoomClosed 汇总弹窗一致）。
+    /// 界面结构全部来自 Panel_RoomClosed.prefab，这里只负责填充文案与控制显隐。
     /// </summary>
     public sealed class RoomClosedPanel : UIPanel
     {
@@ -17,12 +18,35 @@ namespace ChangPai.Game
             public Api.RoomClosed Closed;
         }
 
-        private RectTransform _content;
+        private const string ContentPath = "Panel/Content/";
+
+        private static readonly Color DeltaPositive = new Color32(0x86, 0xE0, 0xB8, 0xFF);
+        private static readonly Color DeltaNegative = new Color32(0xE8, 0x97, 0x8C, 0xFF);
+
+        private Text _titleText;
+        private Text _reasonText;
+        private Text _roundsText;
+        private Text _emptyText;
+        private RectTransform _rowTemplate;
+        private readonly List<GameObject> _rows = new List<GameObject>();
 
         protected override void Awake()
         {
             base.Awake();
-            RuntimeUi.BuildModal(this, "房间已解散", new Vector2(880f, 1200f), out _content);
+
+            _titleText = this.FindComponent<Text>("Panel/TitleBar/Title");
+            _reasonText = this.FindComponent<Text>(ContentPath + "Reason");
+            _roundsText = this.FindComponent<Text>(ContentPath + "Rounds");
+            _emptyText = this.FindComponent<Text>(ContentPath + "Empty");
+            _rowTemplate = this.FindComponent<RectTransform>(ContentPath + "ScoreRowTemplate");
+
+            var closeButton = this.FindComponent<Button>(ContentPath + "BtnClose");
+            if (closeButton != null) closeButton.onClick.AddListener(Close);
+
+            if (_rowTemplate != null) _rowTemplate.gameObject.SetActive(false);
+            if (_reasonText != null) _reasonText.gameObject.SetActive(false);
+            if (_roundsText != null) _roundsText.gameObject.SetActive(false);
+            if (_emptyText != null) _emptyText.gameObject.SetActive(false);
         }
 
         protected override void OnOpen(object args)
@@ -34,76 +58,104 @@ namespace ChangPai.Game
 
         private void Render(Api.RoomClosed closed)
         {
-            for (int i = _content.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_content.GetChild(i).gameObject);
+            ClearRows();
 
-            SetTitle(closed != null && closed.Reason == "finished" ? "本场已结束" : "房间已解散");
+            if (_titleText != null)
+                _titleText.text = closed != null && closed.Reason == "finished" ? "本场已结束" : "房间已解散";
 
-            RuntimeUi.CreateText("Reason", _content, ReasonText(closed != null ? closed.Reason : null), 28,
-                RuntimeUi.MutedColor, TextAnchor.MiddleCenter, new Vector2(760f, 60f), new Vector2(0f, 400f));
+            if (_reasonText != null)
+            {
+                _reasonText.text = ReasonText(closed != null ? closed.Reason : null);
+                _reasonText.gameObject.SetActive(true);
+            }
 
             var summary = closed != null ? closed.Summary : null;
             if (summary == null)
             {
-                RuntimeUi.CreateText("Empty", _content, "暂无战绩", 30, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleCenter, new Vector2(700f, 60f), new Vector2(0f, 280f));
+                if (_roundsText != null) _roundsText.gameObject.SetActive(false);
+                ShowEmpty("暂无战绩");
+                return;
             }
-            else
+
+            if (_roundsText != null)
             {
-                string roundText = summary.Aborted
+                _roundsText.text = summary.Aborted
                     ? $"已完成 {summary.CompletedRounds}/{summary.TotalRounds} 局（当前局未结算）"
                     : $"已完成 {summary.CompletedRounds}/{summary.TotalRounds} 局";
-                RuntimeUi.CreateText("Rounds", _content, roundText, 26, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleCenter, new Vector2(760f, 50f), new Vector2(0f, 320f));
+                _roundsText.gameObject.SetActive(true);
+            }
 
-                // 与 H5 一致：按座位顺序展示，不显示名次。
-                var scores = new List<Api.PlayerScore>();
-                foreach (var score in summary.Scores)
-                    if (score != null) scores.Add(score);
-                scores.Sort((a, b) => a.Seat.CompareTo(b.Seat));
+            // 与 H5 一致：按座位顺序展示，不显示名次。
+            var scores = new List<Api.PlayerScore>();
+            foreach (var score in summary.Scores)
+                if (score != null) scores.Add(score);
+            scores.Sort((a, b) => a.Seat.CompareTo(b.Seat));
 
-                float y = 240f;
-                foreach (var score in scores)
+            if (scores.Count == 0)
+            {
+                ShowEmpty("--");
+                return;
+            }
+
+            if (_emptyText != null) _emptyText.gameObject.SetActive(false);
+            if (_rowTemplate == null) return;
+
+            float y = 240f;
+            foreach (var score in scores)
+            {
+                var row = Instantiate(_rowTemplate, _rowTemplate.parent);
+                row.gameObject.SetActive(true);
+                row.name = "Score_" + score.Seat;
+                row.anchoredPosition = new Vector2(0f, y);
+                _rows.Add(row.gameObject);
+
+                string name = string.IsNullOrEmpty(score.Nickname)
+                    ? (string.IsNullOrEmpty(score.UserId) ? "玩家" : score.UserId)
+                    : score.Nickname;
+
+                var nameLabel = FindText(row, "Name");
+                if (nameLabel != null)
                 {
-                    string name = string.IsNullOrEmpty(score.Nickname)
-                        ? (string.IsNullOrEmpty(score.UserId) ? "玩家" : score.UserId)
-                        : score.Nickname;
-                    int delta = score.Delta;
-
-                    var row = RuntimeUi.CreateImage("Score_" + score.Seat, _content, new Color(1f, 1f, 1f, 0.07f),
-                        new Vector2(760f, 104f), new Vector2(0f, y));
-                    var nameLabel = RuntimeUi.CreateText("Name", row.transform, name, 30, RuntimeUi.TextColor,
-                        TextAnchor.MiddleLeft, new Vector2(520f, 48f), new Vector2(-100f, 0f));
+                    nameLabel.text = name;
                     nameLabel.resizeTextForBestFit = true;
                     nameLabel.resizeTextMinSize = 18;
                     nameLabel.resizeTextMaxSize = 30;
+                }
 
-                    var deltaLabel = RuntimeUi.CreateText("Delta", row.transform, FormatDelta(delta), 32,
-                        delta >= 0 ? new Color32(0x86, 0xE0, 0xB8, 0xFF) : new Color32(0xE8, 0x97, 0x8C, 0xFF),
-                        TextAnchor.MiddleRight, new Vector2(220f, 48f), new Vector2(270f, 0f));
+                var deltaLabel = FindText(row, "Delta");
+                if (deltaLabel != null)
+                {
+                    deltaLabel.text = FormatDelta(score.Delta);
+                    deltaLabel.color = score.Delta >= 0 ? DeltaPositive : DeltaNegative;
                     deltaLabel.resizeTextForBestFit = true;
                     deltaLabel.resizeTextMinSize = 18;
                     deltaLabel.resizeTextMaxSize = 32;
-
-                    y -= 120f;
                 }
 
-                if (scores.Count == 0)
-                {
-                    RuntimeUi.CreateText("Empty", _content, "--", 30, RuntimeUi.MutedColor,
-                        TextAnchor.MiddleCenter, new Vector2(700f, 60f), new Vector2(0f, 240f));
-                }
+                y -= 120f;
             }
-
-            RuntimeUi.CreateButton("Close", _content, "返回大厅", 30, new Vector2(300f, 76f),
-                new Vector2(0f, -460f), Close, RuntimeUi.ButtonAccent);
         }
 
-        private void SetTitle(string title)
+        private void ShowEmpty(string text)
         {
-            var node = transform.Find("Panel/Title");
-            var label = node != null ? node.GetComponent<Text>() : null;
-            if (label != null) label.text = title;
+            if (_emptyText == null) return;
+            _emptyText.text = text;
+            _emptyText.gameObject.SetActive(true);
+        }
+
+        private static Text FindText(Transform root, string name)
+        {
+            var child = root.Find(name);
+            return child != null ? child.GetComponent<Text>() : null;
+        }
+
+        private void ClearRows()
+        {
+            for (int i = 0; i < _rows.Count; i++)
+            {
+                if (_rows[i] != null) Destroy(_rows[i]);
+            }
+            _rows.Clear();
         }
 
         /// <summary>解散原因文案（与 H5 的 ROOM_CLOSED_REASON 一致）。</summary>

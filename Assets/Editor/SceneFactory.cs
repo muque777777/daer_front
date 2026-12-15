@@ -278,6 +278,7 @@ namespace ChangPai.EditorTools
                 panels[typeof(NoticePanel)].GetComponent<UIPanel>(),
                 panels[typeof(JoinRoomPanel)].GetComponent<UIPanel>(),
                 panels[typeof(CreateRoomPanel)].GetComponent<UIPanel>(),
+                panels[typeof(RoomClosedPanel)].GetComponent<UIPanel>(),
             });
 
             // ---- 大厅控制器（挂在预制件根节点） ----

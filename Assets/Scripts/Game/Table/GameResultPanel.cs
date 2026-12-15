@@ -3,7 +3,6 @@ using System.Collections;
 using System.IO;
 using System.Text;
 using ChangPai.Core;
-using ChangPai.Game;
 using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,7 +13,10 @@ using WeChatWASM;
 
 namespace ChangPai.Game
 {
-    /// <summary>本局结算：爆牌类型、番型、各座位得失分与本场累计。</summary>
+    /// <summary>
+    /// 本局结算：爆牌类型、番型、各座位得失分与本场累计。
+    /// 界面结构全部来自 Panel_GameResult.prefab，这里只负责填充文案与控制显隐。
+    /// </summary>
     public sealed class GameResultPanel : UIPanel
     {
         /// <summary>结算参数：本局结果 + 「准备下一局」回调。</summary>
@@ -25,25 +27,77 @@ namespace ChangPai.Game
             public Action OnReadyNext;
         }
 
-        private RectTransform _content;
-        private RectTransform _actionsRoot;
+        private sealed class SeatRow
+        {
+            public RectTransform Root;
+            public Text Name;
+            public Text Delta;
+            public Text Total;
+        }
+
+        private const string ContentPath = "Panel/Content/";
+
+        private static readonly Color DeltaPositive = new Color32(0x86, 0xE0, 0xB8, 0xFF);
+        private static readonly Color DeltaNegative = new Color32(0xE8, 0x97, 0x8C, 0xFF);
+
+        private readonly SeatRow[] _rows = new SeatRow[3];
+
+        private Text _emptyText;
+        private Text _headText;
+        private Text _detailText;
+        private Text _scoreText;
+        private Text _patternText;
+        private Text _finalText;
+
+        private Button _screenshotButton;
+        private Button _closeButton;
+        private Button _readyButton;
+        private Button _continueButton;
+        private Text _screenshotLabel;
+
         private Api.GameResult _result;
         private bool _canReadyNext;
         private Action _onReadyNext;
         private bool _savingScreenshot;
-        private Button _screenshotButton;
-        private Text _screenshotLabel;
 
         protected override void Awake()
         {
             base.Awake();
-            RuntimeUi.BuildModal(this, "本局结算", new Vector2(880f, 1200f), out _content);
 
-            _actionsRoot = RuntimeUi.CreateRect("Actions", _content, Vector2.zero, Vector2.zero);
-            _actionsRoot.anchorMin = Vector2.zero;
-            _actionsRoot.anchorMax = Vector2.one;
-            _actionsRoot.offsetMin = Vector2.zero;
-            _actionsRoot.offsetMax = Vector2.zero;
+            _emptyText = this.FindComponent<Text>(ContentPath + "_txtEmpty");
+            _headText = this.FindComponent<Text>(ContentPath + "_txtHead");
+            _detailText = this.FindComponent<Text>(ContentPath + "_txtDetail");
+            _scoreText = this.FindComponent<Text>(ContentPath + "_txtScore");
+            _patternText = this.FindComponent<Text>(ContentPath + "_txtPatterns");
+            _finalText = this.FindComponent<Text>(ContentPath + "_txtFinal");
+
+            for (int i = 0; i < _rows.Length; i++)
+            {
+                string rowPath = ContentPath + "Seat" + i;
+                _rows[i] = new SeatRow
+                {
+                    Root = this.FindComponent<RectTransform>(rowPath),
+                    Name = this.FindComponent<Text>(rowPath + "/Name"),
+                    Delta = this.FindComponent<Text>(rowPath + "/Delta"),
+                    Total = this.FindComponent<Text>(rowPath + "/Total"),
+                };
+            }
+
+            _screenshotButton = this.FindComponent<Button>(ContentPath + "Actions/BtnScreenshot");
+            _closeButton = this.FindComponent<Button>(ContentPath + "Actions/BtnClose");
+            _readyButton = this.FindComponent<Button>(ContentPath + "Actions/BtnReadyNext");
+            _continueButton = this.FindComponent<Button>(ContentPath + "Actions/BtnContinue");
+
+            if (_screenshotButton != null)
+            {
+                _screenshotButton.onClick.AddListener(OnScreenshotClicked);
+                _screenshotLabel = _screenshotButton.FindButtonLabel();
+            }
+            if (_closeButton != null) _closeButton.onClick.AddListener(Close);
+            if (_readyButton != null) _readyButton.onClick.AddListener(OnReadyNextClicked);
+            if (_continueButton != null) _continueButton.onClick.AddListener(Close);
+
+            HideAll();
         }
 
         protected override void OnOpen(object args)
@@ -65,31 +119,50 @@ namespace ChangPai.Game
             Render();
         }
 
-        private void Render()
+        private void HideAll()
         {
-            for (int i = _content.childCount - 1; i >= 0; i--)
+            Hide(_emptyText);
+            Hide(_headText);
+            Hide(_detailText);
+            Hide(_scoreText);
+            Hide(_patternText);
+            Hide(_finalText);
+
+            for (int i = 0; i < _rows.Length; i++)
             {
-                var child = _content.GetChild(i);
-                if (child == _actionsRoot) continue;
-                RuntimeUi.Destroy(child.gameObject);
+                if (_rows[i]?.Root != null) _rows[i].Root.gameObject.SetActive(false);
             }
 
-            for (int i = _actionsRoot.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_actionsRoot.GetChild(i).gameObject);
+            SetVisible(_closeButton, false);
+            SetVisible(_readyButton, false);
+            SetVisible(_continueButton, false);
+        }
+
+        private static void Hide(Text text)
+        {
+            if (text != null) text.gameObject.SetActive(false);
+        }
+
+        private void Render()
+        {
+            HideAll();
 
             float y = 460f;
 
             if (_result == null)
             {
-                RuntimeUi.CreateText("Empty", _content, "没有结算数据", 30, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleCenter, new Vector2(700f, 60f), new Vector2(0f, y));
+                Show(_emptyText, y);
+                LayoutButtons();
                 return;
             }
 
             string reason = ReasonName(_result.Reason);
             string round = _result.Round > 0 ? $"第 {_result.Round} 局" : "本局";
-            RuntimeUi.CreateText("Head", _content, $"{round} · {reason}", 34, RuntimeUi.ButtonAccent,
-                TextAnchor.MiddleCenter, new Vector2(760f, 60f), new Vector2(0f, y));
+            if (_headText != null)
+            {
+                _headText.text = $"{round} · {reason}";
+                Show(_headText, y);
+            }
             y -= 70f;
 
             var detail = new StringBuilder();
@@ -98,20 +171,29 @@ namespace ChangPai.Game
             if (!string.IsNullOrEmpty(_result.BaoType)) detail.Append("爆牌 ").Append(_result.BaoType).Append("    ");
             if (!string.IsNullOrEmpty(_result.Special)) detail.Append("特殊胡 ").Append(_result.Special).Append("    ");
             if (!string.IsNullOrEmpty(_result.Tier)) detail.Append("台数 ").Append(_result.Tier);
-            RuntimeUi.CreateText("Detail", _content, detail.ToString(), 24, RuntimeUi.TextColor,
-                TextAnchor.MiddleCenter, new Vector2(800f, 50f), new Vector2(0f, y));
+            if (_detailText != null)
+            {
+                _detailText.text = detail.ToString();
+                Show(_detailText, y);
+            }
             y -= 56f;
 
             string score = $"番数 {_result.Fan}    胡数 {_result.HuShu}    底分 {_result.Points}";
             if (_result.RedCount > 0) score += $"    红牌 {_result.RedCount}";
-            RuntimeUi.CreateText("Score", _content, score, 24, RuntimeUi.MutedColor,
-                TextAnchor.MiddleCenter, new Vector2(800f, 44f), new Vector2(0f, y));
+            if (_scoreText != null)
+            {
+                _scoreText.text = score;
+                Show(_scoreText, y);
+            }
             y -= 60f;
 
             var seats = TableManager.Room != null ? TableManager.Room.Seats : null;
             int count = Mathf.Max(_result.Deltas.Count, _result.TotalDeltas.Count);
-            for (int seat = 0; seat < count; seat++)
+            for (int seat = 0; seat < _rows.Length && seat < count; seat++)
             {
+                var row = _rows[seat];
+                if (row?.Root == null) continue;
+
                 int delta = seat < _result.Deltas.Count ? _result.Deltas[seat] : 0;
                 int total = seat < _result.TotalDeltas.Count ? _result.TotalDeltas[seat] : 0;
 
@@ -126,60 +208,83 @@ namespace ChangPai.Game
                     }
                 }
 
-                var row = RuntimeUi.CreateImage("Seat" + seat, _content, new Color(1f, 1f, 1f, 0.07f),
-                    new Vector2(760f, 96f), new Vector2(0f, y));
-                RuntimeUi.CreateText("Name", row.transform, $"{seat}号位  {nickname}", 28, RuntimeUi.TextColor,
-                    TextAnchor.MiddleLeft, new Vector2(420f, 40f), new Vector2(-140f, 18f));
-                RuntimeUi.CreateText("Delta", row.transform, $"本局 {FormatDelta(delta)}", 26,
-                    delta >= 0 ? new Color32(0x86, 0xE0, 0xB8, 0xFF) : new Color32(0xE8, 0x97, 0x8C, 0xFF),
-                    TextAnchor.MiddleRight, new Vector2(240f, 40f), new Vector2(200f, 18f));
-                RuntimeUi.CreateText("Total", row.transform, $"本场累计 {FormatDelta(total)}", 22, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleRight, new Vector2(260f, 34f), new Vector2(200f, -22f));
+                if (row.Name != null) row.Name.text = $"{seat}号位  {nickname}";
+                if (row.Delta != null)
+                {
+                    row.Delta.text = $"本局 {FormatDelta(delta)}";
+                    row.Delta.color = delta >= 0 ? DeltaPositive : DeltaNegative;
+                }
+                if (row.Total != null) row.Total.text = $"本场累计 {FormatDelta(total)}";
 
+                row.Root.gameObject.SetActive(true);
+                row.Root.anchoredPosition = new Vector2(0f, y);
                 y -= 108f;
             }
 
-            if (_result.Patterns.Count > 0)
+            if (_result.Patterns.Count > 0 && _patternText != null)
             {
                 var patterns = new StringBuilder("番型：");
-                for (int i = 0; i < _result.Patterns.Count; i++)
+                bool first = true;
+                foreach (var pattern in _result.Patterns)
                 {
-                    if (i > 0) patterns.Append("、");
-                    patterns.Append(PatternName(_result.Patterns[i]));
+                    // 爆牌类型（天爆/地爆/顶爆）已在上方「爆牌」展示，番型里不再重复
+                    if (pattern == "天爆" || pattern == "地爆" || pattern == "顶爆") continue;
+                    if (!first) patterns.Append("、");
+                    patterns.Append(PatternName(pattern));
+                    first = false;
                 }
-                RuntimeUi.CreateText("Patterns", _content, patterns.ToString(), 24, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleCenter, new Vector2(800f, 60f), new Vector2(0f, y), true);
-                y -= 60f;
+
+                if (!first)
+                {
+                    _patternText.text = patterns.ToString();
+                    Show(_patternText, y);
+                    y -= 60f;
+                }
             }
 
-            if (_result.FinalRound)
+            if (_result.FinalRound && _finalText != null)
             {
-                RuntimeUi.CreateText("Final", _content, "本场已结束", 28, RuntimeUi.ButtonAccent,
-                    TextAnchor.MiddleCenter, new Vector2(500f, 50f), new Vector2(0f, y));
+                _finalText.gameObject.SetActive(true);
+                _finalText.rectTransform.anchoredPosition = new Vector2(0f, y);
             }
 
-            if (_canReadyNext)
-            {
-                _screenshotButton = RuntimeUi.CreateButton("Screenshot", _actionsRoot, "保存截图", 26,
-                    new Vector2(220f, 72f), new Vector2(-270f, -460f), OnScreenshotClicked,
-                    new Color32(0x3A, 0x7B, 0xD5, 0xFF));
-                RuntimeUi.CreateButton("Close", _actionsRoot, "关闭", 28, new Vector2(200f, 72f),
-                    new Vector2(0f, -460f), Close, RuntimeUi.ButtonColor);
-                RuntimeUi.CreateButton("ReadyNext", _actionsRoot, "准备下一局", 26, new Vector2(240f, 72f),
-                    new Vector2(270f, -460f), OnReadyNextClicked, RuntimeUi.ButtonAccent);
-            }
-            else
-            {
-                _screenshotButton = RuntimeUi.CreateButton("Screenshot", _actionsRoot, "保存截图", 26,
-                    new Vector2(240f, 72f), new Vector2(-140f, -460f), OnScreenshotClicked,
-                    new Color32(0x3A, 0x7B, 0xD5, 0xFF));
-                RuntimeUi.CreateButton("Continue", _actionsRoot, "关闭", 28, new Vector2(240f, 72f),
-                    new Vector2(140f, -460f), Close, RuntimeUi.ButtonAccent);
-            }
+            LayoutButtons();
+        }
 
-            _screenshotLabel = _screenshotButton != null
-                ? _screenshotButton.GetComponentInChildren<Text>()
-                : null;
+        private static void Show(Text text, float y)
+        {
+            if (text == null) return;
+            text.gameObject.SetActive(true);
+            text.rectTransform.anchoredPosition = new Vector2(0f, y);
+        }
+
+        private static void SetVisible(Button button, bool visible)
+        {
+            if (button != null) button.gameObject.SetActive(visible);
+        }
+
+        private void LayoutButtons()
+        {
+            bool triple = _canReadyNext;
+
+            SetButton(_screenshotButton, true,
+                triple ? new Vector2(-270f, -460f) : new Vector2(-140f, -460f),
+                triple ? new Vector2(220f, 72f) : new Vector2(240f, 72f));
+            SetButton(_closeButton, triple, new Vector2(0f, -460f), new Vector2(200f, 72f));
+            SetButton(_readyButton, triple, new Vector2(270f, -460f), new Vector2(240f, 72f));
+            SetButton(_continueButton, !triple, new Vector2(140f, -460f), new Vector2(240f, 72f));
+        }
+
+        private static void SetButton(Button button, bool visible, Vector2 position, Vector2 size)
+        {
+            if (button == null) return;
+
+            button.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            var rect = (RectTransform)button.transform;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
         }
 
         /// <summary>点击「保存截图」：截取当前画面并保存到手机相册（微信环境）或本地目录（编辑器）。</summary>
@@ -323,31 +428,31 @@ namespace ChangPai.Game
             }
         }
 
-        // 结算名堂显示：名称后面直接接该名堂的倍数（来自名堂倍数表）。
+        // 结算名堂显示：名称后面直接接该名堂的番数（与服务端 scoring.go 一致）。
         private static readonly System.Collections.Generic.Dictionary<string, string> PatternLabels =
             new System.Collections.Generic.Dictionary<string, string>
             {
-                { "self_draw", "自摸X2" },
+                { "self_draw", "自摸X1" },
                 { "qia_hu", "恰胡" },
                 { "luan_hu", "乱胡" },
                 { "red_hu", "红胡X2" },
-                { "black_hu", "黑胡X8/10" },
+                { "black_hu", "黑胡X10" },
                 { "gui", "归X2" },
                 { "circle", "圈X2" },
-                { "red_circle", "红圈" },
+                { "red_circle", "红圈X2" },
                 { "air_fly", "天飞X2" },
-                { "black_opening", "黑开X32/256/40/512" },
+                { "black_opening", "黑开X4" },
                 { "three_long_four_kan", "三垅四坎" },
                 { "three_zhao", "三招" },
                 { "kun_hu", "坤胡X4" },
-                { "kun_gui", "困归" },
-                { "red_bottom", "红底X2" },
-                { "red_bottom_follow", "红底跟" },
-                { "hall_bottom_gui", "堂底归" },
+                { "kun_gui", "困归X4" },
+                { "red_bottom", "红底X1" },
+                { "red_bottom_follow", "红底跟X1" },
+                { "hall_bottom_gui", "堂底归X2" },
                 { "qr_code", "二维码X2" },
                 { "bao_hu", "爆胡X2" },
                 { "sha_bao", "杀爆X2" },
-                { "ding_bao_hu", "顶爆胡X2" },
+                { "ding_bao_hu", "顶爆胡X4" },
             };
 
         private static string PatternName(string pattern)

@@ -2000,6 +2000,8 @@ MonoBehaviour:
   - {fileID: 5026382607492410640, guid: b7ab8958881a9ac458ca79d294b76cea, type: 3}
   - {fileID: 1823414777765168874, guid: 2f61158eb0a09e14ab19b33c124571b8, type: 3}
   - {fileID: 4320316821994738121, guid: 10a2d7fc24554d644a77d40b1fdc85be, type: 3}
+  - {fileID: 8600000000000000004, guid: 7d3e5f6a8b9c4d2e1f0a3b5c7d9e1f2a, type: 3}
+  - {fileID: 3618455916046882473, guid: 2268389883909b64c9203f01d765b227, type: 3}
 --- !u!1 &3801160490268802862
 GameObject:
   m_ObjectHideFlags: 0

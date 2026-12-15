@@ -32,6 +32,8 @@ namespace ChangPai.EditorTools
                 { typeof(CreateRoomPanel), BuildCreateRoom(folder + "/Panel_CreateRoom.prefab") },
                 { typeof(LocationConfirmPanel), BuildLocationConfirm(folder + "/Panel_LocationConfirm.prefab") },
                 { typeof(VoicePanel), BuildVoice(folder + "/Panel_Voice.prefab") },
+                { typeof(ActionChoicePanel), BuildActionChoice(folder + "/Panel_ActionChoice.prefab") },
+                { typeof(RoomClosedPanel), BuildRoomClosed(folder + "/Panel_RoomClosed.prefab") },
             };
             return result;
         }
@@ -674,6 +676,158 @@ namespace ChangPai.EditorTools
             }
 
             root.gameObject.AddComponent<VoicePanel>();
+            ApplyCjkFont(root.gameObject);
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>通用选项弹窗：标题 + 可选副标题 + 可滚动选项列表（模板节点由脚本按数据克隆）。</summary>
+        public static GameObject BuildActionChoice(string path)
+        {
+            var root = UIKit.CreatePopupFrame("请选择", new Vector2(880f, 1100f),
+                out _, out _, out _, out var panelRect);
+            root.name = "Panel_ActionChoice";
+
+            // 与运行时布局一致：四周 24，顶部预留标题栏高度 100。
+            var content = UIKit.Create("Content", panelRect);
+            content.anchorMin = Vector2.zero;
+            content.anchorMax = Vector2.one;
+            content.offsetMin = new Vector2(24f, 24f);
+            content.offsetMax = new Vector2(-24f, -100f);
+
+            var subtitle = UIKit.AddText(content, "Subtitle", string.Empty, 24, UIKit.Gray);
+            UIKit.Place(subtitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 432f), new Vector2(760f, 64f));
+            subtitle.gameObject.SetActive(false);
+
+            var scrollImage = UIKit.AddImage(content, "Choices", new Color(0f, 0f, 0f, 0.16f));
+            var scrollRect = (RectTransform)scrollImage.transform;
+            UIKit.Place(scrollRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -50f), new Vector2(800f, 800f));
+            scrollImage.raycastTarget = true;
+
+            var scroll = scrollImage.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 24f;
+
+            var viewport = UIKit.Create("Viewport", scrollImage.transform);
+            UIKit.Stretch(viewport, 8f, 8f, 8f, 8f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            var list = UIKit.Create("Content", viewport);
+            list.anchorMin = new Vector2(0f, 1f);
+            list.anchorMax = new Vector2(1f, 1f);
+            list.pivot = new Vector2(0.5f, 1f);
+            list.anchoredPosition = Vector2.zero;
+            list.sizeDelta = new Vector2(0f, 800f);
+
+            scroll.viewport = viewport;
+            scroll.content = list;
+
+            // 选项模板：默认隐藏，脚本按选项数量克隆并排版。
+            var template = UIKit.AddButton(list, "ChoiceTemplate", string.Empty, UIKit.Green, 28);
+            var templateRect = (RectTransform)template.transform;
+            templateRect.anchorMin = new Vector2(0.5f, 1f);
+            templateRect.anchorMax = new Vector2(0.5f, 1f);
+            templateRect.pivot = new Vector2(0.5f, 1f);
+            templateRect.anchoredPosition = Vector2.zero;
+            templateRect.sizeDelta = new Vector2(740f, 96f);
+
+            // 模板按钮自带的 Label 与 Name/Detail 重叠，移除。
+            var templateLabel = template.transform.Find("Label");
+            if (templateLabel != null) UnityEngine.Object.DestroyImmediate(templateLabel.gameObject);
+
+            var nameText = UIKit.AddText(template.transform, "Name", string.Empty, 28, UIKit.White,
+                TextAnchor.MiddleLeft);
+            UIKit.Place(nameText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 18f), new Vector2(700f, 40f));
+            nameText.raycastTarget = false;
+            nameText.resizeTextForBestFit = true;
+            nameText.resizeTextMinSize = 16;
+            nameText.resizeTextMaxSize = 28;
+
+            var detailText = UIKit.AddText(template.transform, "Detail", string.Empty, 23, UIKit.Gray,
+                TextAnchor.MiddleLeft);
+            UIKit.Place(detailText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -22f), new Vector2(700f, 34f));
+            detailText.raycastTarget = false;
+            detailText.resizeTextForBestFit = true;
+            detailText.resizeTextMinSize = 14;
+            detailText.resizeTextMaxSize = 23;
+
+            template.gameObject.SetActive(false);
+
+            root.gameObject.AddComponent<ActionChoicePanel>();
+            ApplyCjkFont(root.gameObject);
+
+            return UIKit.SavePrefab(root.gameObject, path);
+        }
+
+        /// <summary>房间解散结算：标题 + 原因 + 局数 + 按座位排列的得分行（模板由脚本克隆）。</summary>
+        public static GameObject BuildRoomClosed(string path)
+        {
+            var root = UIKit.CreatePopupFrame("房间已解散", new Vector2(880f, 1200f),
+                out _, out _, out _, out var panelRect);
+            root.name = "Panel_RoomClosed";
+
+            var content = UIKit.Create("Content", panelRect);
+            content.anchorMin = Vector2.zero;
+            content.anchorMax = Vector2.one;
+            content.offsetMin = new Vector2(24f, 24f);
+            content.offsetMax = new Vector2(-24f, -100f);
+
+            var reason = UIKit.AddText(content, "Reason", string.Empty, 28, UIKit.Gray);
+            UIKit.Place(reason.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 400f), new Vector2(760f, 60f));
+            reason.raycastTarget = false;
+            reason.gameObject.SetActive(false);
+
+            var rounds = UIKit.AddText(content, "Rounds", string.Empty, 26, UIKit.Gray);
+            UIKit.Place(rounds.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 320f), new Vector2(760f, 50f));
+            rounds.raycastTarget = false;
+            rounds.gameObject.SetActive(false);
+
+            var empty = UIKit.AddText(content, "Empty", "暂无战绩", 30, UIKit.Gray);
+            UIKit.Place(empty.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 280f), new Vector2(700f, 60f));
+            empty.raycastTarget = false;
+            empty.gameObject.SetActive(false);
+
+            // 得分行模板：脚本按玩家数量克隆并纵向排列。
+            var row = UIKit.AddImage(content, "ScoreRowTemplate", new Color(1f, 1f, 1f, 0.07f));
+            var rowRect = (RectTransform)row.transform;
+            UIKit.Place(rowRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 240f), new Vector2(760f, 104f));
+            row.raycastTarget = false;
+
+            var nameText = UIKit.AddText(row.transform, "Name", string.Empty, 30, UIKit.White,
+                TextAnchor.MiddleLeft);
+            UIKit.Place(nameText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-100f, 0f), new Vector2(520f, 48f));
+            nameText.raycastTarget = false;
+            nameText.resizeTextForBestFit = true;
+            nameText.resizeTextMinSize = 18;
+            nameText.resizeTextMaxSize = 30;
+
+            var deltaText = UIKit.AddText(row.transform, "Delta", string.Empty, 32, UIKit.Green,
+                TextAnchor.MiddleRight);
+            UIKit.Place(deltaText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(270f, 0f), new Vector2(220f, 48f));
+            deltaText.raycastTarget = false;
+            deltaText.resizeTextForBestFit = true;
+            deltaText.resizeTextMinSize = 18;
+            deltaText.resizeTextMaxSize = 32;
+
+            row.gameObject.SetActive(false);
+
+            var closeButton = UIKit.AddButton(content, "BtnClose", "返回大厅", UIKit.Gold, 30);
+            UIKit.Place((RectTransform)closeButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -460f), new Vector2(300f, 76f));
+
+            root.gameObject.AddComponent<RoomClosedPanel>();
             ApplyCjkFont(root.gameObject);
 
             return UIKit.SavePrefab(root.gameObject, path);

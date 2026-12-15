@@ -323,22 +323,37 @@ namespace ChangPai.Game
             }
         }
 
+        // 结算名堂显示：名称后面直接接该名堂的倍数（来自名堂倍数表）。
+        private static readonly System.Collections.Generic.Dictionary<string, string> PatternLabels =
+            new System.Collections.Generic.Dictionary<string, string>
+            {
+                { "self_draw", "自摸X2" },
+                { "qia_hu", "恰胡" },
+                { "luan_hu", "乱胡" },
+                { "red_hu", "红胡X2" },
+                { "black_hu", "黑胡X8/10" },
+                { "gui", "归X2" },
+                { "circle", "圈X2" },
+                { "red_circle", "红圈" },
+                { "air_fly", "天飞X2" },
+                { "black_opening", "黑开X32/256/40/512" },
+                { "three_long_four_kan", "三垅四坎" },
+                { "three_zhao", "三招" },
+                { "kun_hu", "坤胡X4" },
+                { "kun_gui", "困归" },
+                { "red_bottom", "红底X2" },
+                { "red_bottom_follow", "红底跟" },
+                { "hall_bottom_gui", "堂底归" },
+                { "qr_code", "二维码X2" },
+                { "bao_hu", "爆胡X2" },
+                { "sha_bao", "杀爆X2" },
+                { "ding_bao_hu", "顶爆胡X2" },
+            };
+
         private static string PatternName(string pattern)
         {
-            switch (pattern)
-            {
-                case "self_draw": return "自摸";
-                case "qia_hu": return "恰胡";
-                case "luan_hu": return "乱胡";
-                case "black_opening": return "黑开";
-                case "black_hu": return "黑胡";
-                case "red_bottom_follow": return "红底跟";
-                case "hall_bottom_gui": return "堂底归";
-                case "three_long_four_kan": return "三垅四坎";
-                case "three_zhao": return "三招";
-                case "air_fly": return "天飞";
-                default: return string.IsNullOrEmpty(pattern) ? "" : pattern;
-            }
+            if (string.IsNullOrEmpty(pattern)) return "";
+            return PatternLabels.TryGetValue(pattern, out var label) ? label : pattern;
         }
     }
 }

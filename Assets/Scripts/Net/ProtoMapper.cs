@@ -195,6 +195,7 @@ namespace ChangPai.Net
             target.DissolveVote = null;
             target.Matchmaking = src.Matchmaking;
             target.Training = src.Training;
+            target.WaitDeadlineMs = src.WaitDeadlineMs;
             if (src.DissolveVote != null)
             {
                 var vote = new DissolveVoteInfo { InitiatorSeat = src.DissolveVote.InitiatorSeat };
@@ -272,6 +273,7 @@ namespace ChangPai.Net
                     Online = true,
                     LocationConfirmed = player.LocationConfirmed,
                     Trustee = player.Trustee,
+                    Left = player.Left,
                     Gold = ResolveGold(ParseUserId(player.UserId), player.Seat),
                     AvatarUrl = player.AvatarUrl ?? string.Empty,
                 };

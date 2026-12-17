@@ -251,17 +251,38 @@ namespace ChangPai.Game
             if (countdownText == null) return;
 
             var room = TableManager.Room;
-            if (room == null || room.State != 2 || room.DeadlineAtMs <= 0)
+            if (room == null)
             {
-                _tickDeadlineMs = 0;
-                _tickSecond = -1;
-                if (countdownText.text.Length > 0) countdownText.text = string.Empty;
+                ClearCountdown();
                 return;
             }
 
-            long remainMs = room.DeadlineAtMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            countdownText.text = FormatCountdown(remainMs);
-            PlayTickIfNeeded(room.DeadlineAtMs, Mathf.Max(0, Mathf.CeilToInt(remainMs / 1000f)));
+            if (room.State == 2 && room.DeadlineAtMs > 0)
+            {
+                long remainMs = room.DeadlineAtMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                countdownText.text = FormatCountdown(remainMs);
+                PlayTickIfNeeded(room.DeadlineAtMs, Mathf.Max(0, Mathf.CeilToInt(remainMs / 1000f)));
+                return;
+            }
+
+            // 匹配场结算后等待开局：到点服务端解散房间，这里显示剩余等待时间。
+            if (room.WaitDeadlineMs > 0)
+            {
+                _tickDeadlineMs = 0;
+                _tickSecond = -1;
+                long waitMs = room.WaitDeadlineMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                countdownText.text = waitMs > 0 ? FormatCountdown(waitMs) : string.Empty;
+                return;
+            }
+
+            ClearCountdown();
+        }
+
+        private void ClearCountdown()
+        {
+            _tickDeadlineMs = 0;
+            _tickSecond = -1;
+            if (countdownText.text.Length > 0) countdownText.text = string.Empty;
         }
 
         /// <summary>最后几秒逐秒播放倒计时音效；同一截止时间内不重复。</summary>
@@ -1768,7 +1789,7 @@ namespace ChangPai.Game
                 if (uiRoot != null) _actionBar.SetSiblingIndex(uiRoot.GetSiblingIndex());
             }
 
-            // 操作按钮竖向排列；具体位置由预制件覆盖（横屏放在手牌左侧，竖屏放在最左侧）。
+            // 操作按钮竖向排列；具体位置由预制件覆盖（横竖屏都贴屏幕最左侧）。
             _actionBar.anchorMin = new Vector2(0f, 0.5f);
             _actionBar.anchorMax = new Vector2(0f, 0.5f);
             _actionBar.pivot = new Vector2(0f, 0.5f);

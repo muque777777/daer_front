@@ -3018,9 +3018,9 @@ MonoBehaviour:
   myHandCountText: {fileID: 5056760634390892841}
   lastDiscardText: {fileID: 924829286746788043}
   actionBar: {fileID: 5467886893506990381}
-  actionBarPosition: {x: 350, y: 0}
+  actionBarPosition: {x: 28, y: 0}
   actionBarSize: {x: 150, y: 720}
-  deckPosition: {x: 0, y: 0}
+  deckPosition: {x: 0, y: 96}
   lastDiscardTextPosition: {x: 0, y: -125}
   lastDiscardCardPosition: {x: 0, y: -200}
 --- !u!1 &7600297936880788916

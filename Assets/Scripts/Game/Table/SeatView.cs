@@ -81,7 +81,9 @@ namespace ChangPai.Game
                     string tags = string.Empty;
                     if (seat.IsDealer) tags = "庄";
                     if (seat.Bao) tags = tags.Length == 0 ? "爆" : tags + "·爆";
-                    if (seat.Trustee) tags = tags.Length == 0 ? "托管" : tags + "·托管";
+                    // 已离开的玩家由服务端托管代打，标签只显示「已离开」，避免和「托管」重复。
+                    if (seat.Trustee && !seat.Left) tags = tags.Length == 0 ? "托管" : tags + "·托管";
+                    if (seat.Left) tags = tags.Length == 0 ? "已离开" : tags + "·已离开";
                     if (tags.Length == 0 && seat.Ready) tags = "已准备";
                     stateText.text = tags;
                 }

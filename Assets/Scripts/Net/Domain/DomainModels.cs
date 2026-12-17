@@ -111,6 +111,8 @@ namespace ChangPai.Proto
         public bool DeclareResponded;
         /// <summary>是否处于托管状态。</summary>
         public bool Trustee;
+        /// <summary>匹配房中已主动退出但保留座位，本场由服务端普通托管代打。</summary>
+        public bool Left;
     }
 
     /// <summary>两个座位的位置相近冲突（无向）。</summary>
@@ -153,6 +155,8 @@ namespace ChangPai.Proto
         public bool Training;
         public int CurrentSeat;
         public int CountdownMs;
+        /// <summary>匹配场结算后的等待截止时间（Unix 毫秒），0 表示未计时；到点服务端解散房间。</summary>
+        public long WaitDeadlineMs;
         public long Pot;
 
         /// <summary>服务端阶段：playing / claiming / finished。</summary>

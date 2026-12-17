@@ -380,9 +380,6 @@ namespace ChangPai.Net
                 if (info != null) target.LastDiscard.Add(info);
             }
 
-            target.ExposedCard = ToDomainCard(src.ExposedWallCard);
-            target.CircleCard = ToDomainCard(src.CircleCard);
-
             foreach (var player in src.Players)
             {
                 var seat = target.Seats.Find(s => s.Seat == player.Seat);

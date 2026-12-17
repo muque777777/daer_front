@@ -162,8 +162,6 @@ namespace ChangPai.Proto
         public int LastDiscardSeat = -1;
         public bool LastCardIsDraw;
         public readonly List<CardInfo> LastDiscard = new List<CardInfo>();
-        public CardInfo ExposedCard;
-        public CardInfo CircleCard;
         public string RulesText = string.Empty;
 
         public readonly List<SeatInfo> Seats = new List<SeatInfo>();

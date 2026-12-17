@@ -46,7 +46,7 @@ namespace ChangPai.Net
         /// 服务端配置好 WECHAT_APP_ID / WECHAT_APP_SECRET 后改为 true；
         /// 未配置时保持 false，继续走设备号登录，保证开发期能正常进入游戏。
         /// </summary>
-        public const bool UseWechatLogin = true;
+        public const bool UseWechatLogin = false;
         // ======================================================================
 
         private const string PrefDeviceId = "daer.device_id";

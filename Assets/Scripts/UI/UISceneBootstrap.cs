@@ -21,6 +21,7 @@ namespace ChangPai.UI
 
         private GameObject _instance;
         private Coroutine _switchRoutine;
+        private int _swapFrame = -1;
         private GameObject _overlay;
         private Image _progressFill;
         private Text _progressText;
@@ -134,6 +135,57 @@ namespace ChangPai.UI
             yield return null;
             DestroyOverlay();
             _switchRoutine = null;
+        }
+
+        /// <summary>是否已有可用的界面预制件（列表配置或 Resources 目录）。</summary>
+        public bool HasPrefab(string prefabPath)
+        {
+            if (string.IsNullOrEmpty(prefabPath)) return false;
+            return FindPrefab(prefabPath) != null || Resources.Load<GameObject>(prefabPath) != null;
+        }
+
+        /// <summary>
+        /// 静默替换当前界面（不显示加载层），用于牌桌横竖屏切换等需要保持状态的场景。
+        /// 新界面先实例化再销毁旧界面，避免出现空帧。
+        /// </summary>
+        public bool Swap(string prefabPath)
+        {
+            if (string.IsNullOrEmpty(prefabPath)) return false;
+            if (_switchRoutine != null) return false;
+            if (_swapFrame == Time.frameCount) return false;
+
+            var prefab = FindPrefab(prefabPath);
+            if (prefab == null) prefab = Resources.Load<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogError($"[UI] 未找到界面预制件：{prefabPath}");
+                return false;
+            }
+
+            _swapFrame = Time.frameCount;
+
+            var next = Instantiate(prefab, transform, false);
+            next.name = prefab.name;
+            next.transform.localScale = Vector3.one;
+            UiFont.ApplyAll(next);
+
+            var rect = next.transform as RectTransform;
+            if (rect != null)
+            {
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                rect.pivot = new Vector2(0.5f, 0.5f);
+            }
+
+            var old = _instance;
+            _instance = next;
+            CurrentPath = prefabPath;
+            SceneFlow.NotifyShown(prefabPath);
+
+            if (old != null) Destroy(old);
+            return true;
         }
 
         /// <summary>按预制件名（路径最后一段）在 uiPrefabs 中查找。</summary>

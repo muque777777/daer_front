@@ -56,6 +56,9 @@ namespace ChangPai.Game
         /// <summary>是否已真正收到服务器推送的 GameStartEvent；未收到前不进入行牌阶段。</summary>
         private static bool _gameStarted;
 
+        /// <summary>供界面换预制件（横竖屏）时沿用开局状态。</summary>
+        public static bool IsGameStarted => _gameStarted;
+
         /// <summary>GameStartEvent 之前提前到达的牌局数据，收到开局事件后再应用。</summary>
         private static Api.GameState _pendingGameState;
 

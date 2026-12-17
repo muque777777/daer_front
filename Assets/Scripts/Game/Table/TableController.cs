@@ -42,6 +42,7 @@ namespace ChangPai.Game
         [SerializeField] private Button exitButton;
         [SerializeField] private Button rulesButton;
         [SerializeField] private Button voiceButton;
+        [SerializeField] private Button switchButton;
 
         [Header("准备")]
         [Tooltip("可选；预制件未配置时会在运行时自动创建")]
@@ -64,8 +65,6 @@ namespace ChangPai.Game
         [SerializeField] private Text stateText;
         [SerializeField] private Text myScoreText;
         [SerializeField] private Text myHandCountText;
-        [SerializeField] private Text exposedText;
-        [SerializeField] private Text circleText;
         [SerializeField] private Text lastDiscardText;
 
         [Header("操作栏")]
@@ -134,9 +133,16 @@ namespace ChangPai.Game
         // 场结算：本局结算弹窗还开着时先挂起，等玩家关闭后再展示。
         private Api.SessionResult _pendingSession;
 
-        // 底牌/圈牌：顶部中间的牌面显示容器（运行时创建）。
-        private RectTransform _exposedCardRoot;
-        private RectTransform _circleCardRoot;
+        // 横竖屏使用两套预制件：换界面时旧界面的 OnDestroy 不能清理牌局，否则新界面会丢状态。
+        internal static bool PreserveStateOnSwap;
+
+        // 布局参数：横屏预制件在 Inspector 里覆盖这些值，竖屏预制件保持默认。
+        [Header("布局参数")]
+        [SerializeField] private Vector2 actionBarPosition = new Vector2(28f, -60f);
+        [SerializeField] private Vector2 actionBarSize = new Vector2(150f, 720f);
+        [SerializeField] private Vector2 deckPosition = Vector2.zero;
+        [SerializeField] private Vector2 lastDiscardTextPosition = new Vector2(0f, -125f);
+        [SerializeField] private Vector2 lastDiscardCardPosition = new Vector2(0f, -200f);
 
         protected virtual void Awake()
         {
@@ -146,6 +152,7 @@ namespace ChangPai.Game
             if (distanceButton != null) distanceButton.onClick.AddListener(OnDistanceClicked);
             if (rulesButton != null) rulesButton.onClick.AddListener(OnRulesClicked);
             if (voiceButton != null) voiceButton.onClick.AddListener(OnVoiceClicked);
+            if (switchButton != null) switchButton.onClick.AddListener(OnSwitchClicked);
 
             _exitButtonText = exitButton != null ? exitButton.GetComponentInChildren<Text>() : null;
             if (_exitButtonText != null)
@@ -186,11 +193,23 @@ namespace ChangPai.Game
 
             if (handView != null) handView.PlayRequested += OnCardDraggedToPlay;
 
-            var room = PlayerData.PendingRoom;
+            // 横竖屏换预制件时沿用“本局是否已开局”，否则切换后状态文案会退回「等待开局」。
+            _gameStarted = TableManager.IsGameStarted;
+
+            var room = TableManager.Room ?? PlayerData.PendingRoom;
             if (room != null)
             {
-                TableManager.SetRoom(room);
-                RequestRoomSync(room);
+                if (TableManager.Room == null)
+                {
+                    // 首次进桌：先写入房间数据并同步一次，随后由服务端推送刷新。
+                    TableManager.SetRoom(room);
+                    RequestRoomSync(room);
+                }
+                else
+                {
+                    // 换预制件：牌局状态仍在，直接按当前房间重绘。
+                    RenderRoom(room);
+                }
             }
             // 没有房间数据时保持空牌桌，等待服务端推送
         }
@@ -211,7 +230,10 @@ namespace ChangPai.Game
             TableManager.LastSessionUpdated -= OnLastSessionUpdated;
             if (uiManager != null) uiManager.PanelClosed -= OnPanelClosed;
             VoiceRecorder.Cancel();
-            TableManager.Dispose();
+
+            // 横竖屏换预制件时保留牌局，交给新界面继续显示；正常离开牌桌才清理。
+            if (PreserveStateOnSwap) PreserveStateOnSwap = false;
+            else TableManager.Dispose();
         }
 
         protected virtual void Update()
@@ -332,11 +354,6 @@ namespace ChangPai.Game
             if (stateText != null)
                 stateText.text = AppendRecommendation(room, BuildStateText(room));
 
-            if (exposedText != null)
-                exposedText.text = "底牌";
-            if (circleText != null)
-                circleText.text = "圈牌";
-
             RefreshReadyButton(room);
             RefreshLastSessionButton(room);
             RefreshInviteButton(room);
@@ -351,7 +368,6 @@ namespace ChangPai.Game
             RenderMelds(room);
             RenderRevealedHands(room);
             RenderLastDiscard(room);
-            RenderSpecialCards(room);
             UpdateAudioStateDiff(room);
         }
 
@@ -477,93 +493,16 @@ namespace ChangPai.Game
             if (entered) GameAudio.PlayTurn();
         }
 
-        /// <summary>把预制件里的「翻墙/圈牌」文本改造成顶部中间的牌面展示（底牌/圈牌）。</summary>
+        /// <summary>只保留等待响应的牌（最后出牌）展示。</summary>
         private void BuildSpecialCardDisplay()
         {
-            if (exposedText != null)
-            {
-                PlaceSpecialLabel(exposedText, "底牌", new Vector2(-150f, 50f));
-                _exposedCardRoot = CreateSpecialCardRoot("_trExposedCard", exposedText.transform.parent,
-                    new Vector2(-150f, -30f));
-            }
-            if (circleText != null)
-            {
-                PlaceSpecialLabel(circleText, "圈牌", new Vector2(150f, 50f));
-                _circleCardRoot = CreateSpecialCardRoot("_trCircleCard", circleText.transform.parent,
-                    new Vector2(150f, -30f));
-            }
-
-            // 底牌/牌堆/圈牌整体下移到牌桌中部；同时把「最后出牌」下移，避免出牌后与它们重叠。
             var deck = transform.Find("_trDeckRoot") as RectTransform;
-            if (deck != null) deck.anchoredPosition = new Vector2(0f, 0f);
-
-            // 层级放在牌堆之上、按钮和结算弹窗之下，避免牌面盖住结算弹窗。
-            int cardIndex = deck != null ? deck.GetSiblingIndex() + 1 : transform.childCount - 1;
-            if (_exposedCardRoot != null) _exposedCardRoot.SetSiblingIndex(cardIndex);
-            if (_circleCardRoot != null) _circleCardRoot.SetSiblingIndex(cardIndex + 1);
+            if (deck != null) deck.anchoredPosition = deckPosition;
 
             if (lastDiscardText != null)
-                lastDiscardText.rectTransform.anchoredPosition = new Vector2(0f, -125f);
+                lastDiscardText.rectTransform.anchoredPosition = lastDiscardTextPosition;
             if (lastDiscardRoot != null)
-                lastDiscardRoot.anchoredPosition = new Vector2(0f, -200f);
-        }
-
-        private static void PlaceSpecialLabel(Text label, string text, Vector2 position)
-        {
-            label.text = text;
-            var rect = label.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(180f, 36f);
-            label.alignment = TextAnchor.MiddleCenter;
-        }
-
-        private static RectTransform CreateSpecialCardRoot(string name, Transform parent, Vector2 position)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(128f, 196f);
-            rect.anchoredPosition = position;
-            rect.localScale = Vector3.one;
-            return rect;
-        }
-
-        /// <summary>刷新底牌/圈牌的牌面；服务端没有该牌时隐藏牌面。</summary>
-        private void RenderSpecialCards(RoomState room)
-        {
-            RenderSpecialCard(_exposedCardRoot, room != null ? room.ExposedCard : null);
-            RenderSpecialCard(_circleCardRoot, room != null ? room.CircleCard : null);
-        }
-
-        private void RenderSpecialCard(RectTransform root, CardInfo card)
-        {
-            if (root == null) return;
-
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                var child = root.GetChild(i);
-                if (child.GetComponent<CardView>() != null) Destroy(child.gameObject);
-            }
-
-            if (card == null || cardPrefab == null) return;
-
-            var clone = Instantiate(cardPrefab, root);
-            clone.name = "SpecialCard";
-            clone.Bind(card);
-            DisableInteraction(clone);
-
-            var rect = clone.Rect;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.localScale = Vector3.one * 0.6f;
+                lastDiscardRoot.anchoredPosition = lastDiscardCardPosition;
         }
 
         private string BuildStateText(RoomState room)
@@ -1436,6 +1375,34 @@ namespace ChangPai.Game
             if (uiManager == null) return;
             uiManager.Show<VoicePanel>();
         }
+        /// <summary>横竖屏各用一套预制件：先切换画布参考分辨率，再静默替换成对应朝向的界面。</summary>
+        private void OnSwitchClicked()
+        {
+            // 不能再用屏幕宽高判断：小游戏切换后 Unity 侧宽高不一定立即更新，会导致只能切一次。
+            bool toLandscape = !ScreenOrientationSwitch.IsLandscape;
+            if (!SceneFlow.HasTableLayout(toLandscape))
+            {
+                Debug.LogWarning($"[Table] 未配置{(toLandscape ? "横屏" : "竖屏")}牌桌预制件");
+                return;
+            }
+
+            ScreenOrientationSwitch.Set(toLandscape, err =>
+            {
+                // 平台拒绝切换：退回原界面，保证界面和屏幕方向一致。
+                SceneFlow.SwapTableLayout(!toLandscape);
+                Debug.LogWarning("[Table] 切换横竖屏失败: " + err);
+            });
+
+            if (!SceneFlow.SwapTableLayout(toLandscape))
+            {
+                ScreenOrientationSwitch.Set(!toLandscape);
+                Debug.LogWarning($"[Table] 切换{(toLandscape ? "横屏" : "竖屏")}界面失败");
+                return;
+            }
+
+            Debug.Log($"[Table] 已切换为{(toLandscape ? "横屏（2040×1080）" : "竖屏（1080×1920）")}");
+        }
+        
 
         private void OnVoiceReceived(Api.VoiceEvent push)
         {
@@ -1801,12 +1768,12 @@ namespace ChangPai.Game
                 if (uiRoot != null) _actionBar.SetSiblingIndex(uiRoot.GetSiblingIndex());
             }
 
-            // 操作按钮移到牌桌左侧，竖向排列，避免和底部手牌/右侧工具按钮争位置。
+            // 操作按钮竖向排列；具体位置由预制件覆盖（横屏放在手牌左侧，竖屏放在最左侧）。
             _actionBar.anchorMin = new Vector2(0f, 0.5f);
             _actionBar.anchorMax = new Vector2(0f, 0.5f);
             _actionBar.pivot = new Vector2(0f, 0.5f);
-            _actionBar.anchoredPosition = new Vector2(28f, -60f);
-            _actionBar.sizeDelta = new Vector2(150f, 720f);
+            _actionBar.anchoredPosition = actionBarPosition;
+            _actionBar.sizeDelta = actionBarSize;
 
             _btnClaimHu = CreateActionButton("_btnClaimHu", "胡", OnClaimHuClicked);
             _btnClaimPeng = CreateActionButton("_btnClaimPeng", "碰", OnClaimPengClicked);

@@ -1,3 +1,4 @@
+using ChangPai.Game;
 using ChangPai.UI;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ namespace ChangPai
         public const string LoginUI = "UI/Panel_Login";
         public const string LobbyUI = "UI/Panel_Lobby";
         public const string TableUI = "UI/Panel_Table";
+        public const string TableLandscapeUI = "UI/Panel_Table_Landscape";
 
         /// <summary>当前显示的界面标识："login" / "lobby" / "table"，未加载时为空。</summary>
         public static string Current { get; private set; } = string.Empty;
@@ -21,11 +23,41 @@ namespace ChangPai
         public static bool IsLobby => Current == LobbyKey;
         public static bool IsTable => Current == TableKey;
 
-        public static void LoadLogin() => Show(LoginKey, LoginUI);
+        public static void LoadLogin()
+        {
+            // 登录界面固定竖屏：从牌桌横屏状态退出时也要切回竖屏。
+            ScreenOrientationSwitch.EnsurePortrait();
+            Show(LoginKey, LoginUI);
+        }
 
-        public static void LoadLobby() => Show(LobbyKey, LobbyUI);
+        public static void LoadLobby()
+        {
+            // 大厅固定竖屏：只有牌桌内允许横屏。
+            ScreenOrientationSwitch.EnsurePortrait();
+            Show(LobbyKey, LobbyUI);
+        }
 
+        /// <summary>进入牌桌固定用竖屏界面；横屏只在牌桌内由 <see cref="SwapTableLayout"/> 切换。</summary>
         public static void LoadTable() => Show(TableKey, TableUI);
+
+        /// <summary>是否存在对应朝向的牌桌预制件。</summary>
+        public static bool HasTableLayout(bool landscape)
+        {
+            var loader = UISceneBootstrap.Instance;
+            return loader != null && loader.HasPrefab(landscape ? TableLandscapeUI : TableUI);
+        }
+
+        /// <summary>静默换成对应朝向的牌桌预制件，保留牌局状态（不显示加载层）。</summary>
+        public static bool SwapTableLayout(bool landscape)
+        {
+            var loader = UISceneBootstrap.Instance;
+            if (loader == null) return false;
+
+            TableController.PreserveStateOnSwap = true;
+            bool ok = loader.Swap(landscape ? TableLandscapeUI : TableUI);
+            if (!ok) TableController.PreserveStateOnSwap = false;
+            return ok;
+        }
 
         /// <summary>按服务端返回的场景标识跳转："login" / "lobby" / "table"。</summary>
         public static void LoadByKey(string key)
@@ -58,6 +90,7 @@ namespace ChangPai
                     Current = LobbyKey;
                     break;
                 case TableUI:
+                case TableLandscapeUI:
                     Current = TableKey;
                     break;
             }

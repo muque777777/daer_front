@@ -78,7 +78,7 @@ MonoBehaviour:
           ProfilingMemory: 0
           CleanBuild: 0
           CustomNodePath: 
-          autoAdaptScreen: 0
+          autoAdaptScreen: 1
           showMonitorSuggestModal: 1
           enableProfileStats: 0
           enableRenderAnalysis: 0

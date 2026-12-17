@@ -146,40 +146,22 @@ namespace ChangPai.Game
                 yield break;
             }
 
-            if (!net.IsConnected)
-            {
-                SetStatus("正在连接服务器...");
-                net.Connect();
-
-                float waited = 0f;
-                while (!net.IsConnected && waited < 10f)
-                {
-                    waited += Time.unscaledDeltaTime;
-                    yield return null;
-                }
-            }
-
-            if (!net.IsConnected)
-            {
-                SetStatus("连接服务器失败，请稍后重试");
-                ResetBusy();
-                yield break;
-            }
-
-            // 昵称/头像由启动时的授权流程准备：已授权则已预取；未授权则点击登录按钮时由微信授权返回。
-            if (WxUserAuth.IsMiniGameRuntime)
-            {
-                float waited = 0f;
-                while (!_profilePrepared && waited < 5f)
-                {
-                    waited += Time.unscaledDeltaTime;
-                    yield return null;
-                }
-            }
-
+            // 小程序先用 wx.login 换 code，再带着 code 连接：服务端用它换 openid 账号，
+            // 这样同一微信账号在 PC/手机是同一个账号，才会互相挤下线。
             string code = string.Empty;
             string codeError = null;
             if (WxUserAuth.IsMiniGameRuntime)
+            {
+                // 昵称/头像由启动时的授权流程准备：已授权则已预取；未授权则点击登录按钮时由微信授权返回。
+                float profileWaited = 0f;
+                while (!_profilePrepared && profileWaited < 5f)
+                {
+                    profileWaited += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
+
+            if (NetworkManager.UseWechatLogin && WxUserAuth.IsMiniGameRuntime)
             {
                 SetStatus("正在微信登录...");
                 bool codeDone = false;
@@ -200,6 +182,29 @@ namespace ChangPai.Game
                     ResetBusy();
                     yield break;
                 }
+
+                net.SetWechatLogin(code, _profile != null ? _profile.Nickname : string.Empty,
+                    _profile != null ? _profile.AvatarUrl : string.Empty);
+            }
+
+            if (!net.IsConnected)
+            {
+                SetStatus("正在连接服务器...");
+                net.Connect();
+
+                float waited = 0f;
+                while (!net.IsConnected && waited < 10f)
+                {
+                    waited += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
+
+            if (!net.IsConnected)
+            {
+                SetStatus("连接服务器失败，请稍后重试");
+                ResetBusy();
+                yield break;
             }
 
             SetStatus("登录中...");

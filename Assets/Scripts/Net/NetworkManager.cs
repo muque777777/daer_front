@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using ChangPai.Core;
 using ChangPai.Proto;
 using Daer.Api;
 using Google.Protobuf;
@@ -39,6 +40,13 @@ namespace ChangPai.Net
 
         /// <summary>微信小游戏：Gateway WebSocket 地址。</summary>
         public const string MiniGameWsUrl = "ws://192.168.0.13:18081/ws";
+
+        /// <summary>
+        /// 小程序是否使用微信登录（wx code 换 openid）。
+        /// 服务端配置好 WECHAT_APP_ID / WECHAT_APP_SECRET 后改为 true；
+        /// 未配置时保持 false，继续走设备号登录，保证开发期能正常进入游戏。
+        /// </summary>
+        public const bool UseWechatLogin = true;
         // ======================================================================
 
         private const string PrefDeviceId = "daer.device_id";
@@ -113,6 +121,12 @@ namespace ChangPai.Net
         private IWireSocket _socket;
         private AuthSession _session;
         private string _deviceId;
+        /// <summary>小程序待使用的 wx.login code：连接前设置，BeginAuth 优先用它换 openid 账号。</summary>
+        private string _pendingWxCode;
+        private string _pendingWxNickname;
+        private string _pendingWxAvatar;
+        /// <summary>当前会话是否来自微信登录；来自微信登录后不再回退到设备账号。</summary>
+        private bool _sessionFromWechat;
 
         private uint _seq;
         private ushort _epoch;
@@ -257,6 +271,10 @@ namespace ChangPai.Net
             _profileInFlight = false;
             _loggedIn = false;
             _resumePending = false;
+            _sessionFromWechat = false;
+            _pendingWxCode = null;
+            _pendingWxNickname = null;
+            _pendingWxAvatar = null;
             SessionToken = null;
             PlayerId = 0;
             _lastSeq = 0;
@@ -483,9 +501,44 @@ namespace ChangPai.Net
 
         // ============================== 连接流程 ==============================
 
+        /// <summary>小程序登录前登记 wx.login 的 code：连接时优先用它换同一微信账号的会话。</summary>
+        public void SetWechatLogin(string code, string nickname, string avatarUrl)
+        {
+            _pendingWxCode = code;
+            _pendingWxNickname = nickname;
+            _pendingWxAvatar = avatarUrl;
+        }
+
         private void BeginAuth()
         {
             if (_manualClose) return;
+
+            if (UseWechatLogin && !string.IsNullOrEmpty(_pendingWxCode))
+            {
+                string code = _pendingWxCode;
+                string nickname = _pendingWxNickname;
+                string avatar = _pendingWxAvatar;
+                // code 只能用一次（无论成功失败），避免重连时拿旧 code 反复请求。
+                _pendingWxCode = null;
+                _pendingWxNickname = null;
+                _pendingWxAvatar = null;
+
+                _api.WechatLogin(code, nickname, avatar, _deviceId, (session, error) =>
+                {
+                    if (_manualClose) return;
+                    if (session == null || error != null)
+                    {
+                        Debug.LogWarning($"[Net] 微信登录失败: {error}");
+                        ScheduleReconnect(error ?? "微信登录失败");
+                        return;
+                    }
+
+                    _sessionFromWechat = true;
+                    ApplySession(session);
+                    FetchTicketAndConnect();
+                });
+                return;
+            }
 
             if (_session != null && !string.IsNullOrEmpty(_session.AccessToken))
             {
@@ -701,7 +754,8 @@ namespace ChangPai.Net
             _connectDeadline = Time.unscaledTime + 20f;
 
             // 刷新连续失败时退回设备登录（同一 device_id 仍是同一账号），避免 refresh_token 失效后卡死。
-            if (ReconnectAttempt >= 3)
+            // 微信账号不能回退到设备账号，否则会悄悄换成另一个账号导致数据错乱。
+            if (ReconnectAttempt >= 3 && !_sessionFromWechat)
             {
                 _session = null;
                 _profileReady = false;
@@ -1256,6 +1310,41 @@ namespace ChangPai.Net
                 return;
             }
 
+            // 小程序首次连接可能已用设备号建了临时会话：用 wx code 换成微信账号后重连，
+            // 否则 PC 和手机是两条独立的设备账号，既不会互踢也不会共享数据。
+            if (UseWechatLogin && WxUserAuth.IsMiniGameRuntime && !_sessionFromWechat && !string.IsNullOrEmpty(_loginRequest.Code))
+            {
+                _api.WechatLogin(_loginRequest.Code, _loginRequest.Nickname, _loginRequest.AvatarUrl, _deviceId,
+                    (session, error) =>
+                    {
+                        if (session == null || error != null)
+                        {
+                            var failed = new Envelope
+                            {
+                                Cmd = MessageIds.LoginResp,
+                                Seq = seq,
+                                Code = 1,
+                                Msg = string.IsNullOrEmpty(error) ? "微信登录失败" : error,
+                            };
+                            Dispatch(failed);
+                            return;
+                        }
+
+                        _sessionFromWechat = true;
+                        ApplySession(session);
+                        // 旧连接仍绑着设备账号，主动断开让重连流程用新 token 重新换票握手。
+                        _socket?.Close();
+                        ContinueLogin(seq);
+                    });
+                return;
+            }
+
+            ContinueLogin(seq);
+        }
+
+        /// <summary>拿到最终会话后读取/补全资料并回 LoginResp。</summary>
+        private void ContinueLogin(uint seq)
+        {
             SendRpc(MessageIds.LoginResp, "user_get_profile", new GetProfileRequest(), 0,
                 (payload, status, errorText) =>
                 {

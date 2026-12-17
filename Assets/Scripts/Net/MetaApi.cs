@@ -48,6 +48,9 @@ namespace ChangPai.Net
     public interface IMetaApi
     {
         void DeviceLogin(string deviceId, Action<AuthSession, string> done);
+        /// <summary>小程序：用 wx.login 的 code 换同一微信账号的会话（PC/手机登录同一账号）。</summary>
+        void WechatLogin(string code, string nickname, string avatarUrl, string device,
+            Action<AuthSession, string> done);
         void Refresh(string refreshToken, Action<AuthSession, string> done);
         void FetchTicket(string accessToken, Action<string, string> done);
         /// <summary>done(payload, status, errorText)；status=0 表示网络错误。</summary>
@@ -197,6 +200,28 @@ namespace ChangPai.Net
                 });
         }
 
+        public void WechatLogin(string code, string nickname, string avatarUrl, string device,
+            Action<AuthSession, string> done)
+        {
+            string body = "{\"code\":" + Quote(code)
+                + ",\"nickname\":" + Quote(nickname)
+                + ",\"avatar_url\":" + Quote(avatarUrl)
+                + ",\"device\":" + Quote(device) + "}";
+            Send(HttpMethod.Post, "/api/v1/auth/wechat", null, Encoding.UTF8.GetBytes(body), "application/json",
+                (payload, status, text) =>
+                {
+                    if (status != 200)
+                    {
+                        done?.Invoke(null, ErrorText(text, status, "微信登录失败"));
+                        return;
+                    }
+
+                    var session = MiniJson.ParseSession(text);
+                    if (session == null) done?.Invoke(null, "登录回包缺少 access_token");
+                    else done?.Invoke(session, null);
+                });
+        }
+
         public void Refresh(string refreshToken, Action<AuthSession, string> done)
         {
             string body = "{\"refresh_token\":" + Quote(refreshToken) + "}";
@@ -295,6 +320,8 @@ namespace ChangPai.Net
     {
         public PcMetaApi(string baseUrl) { }
         public void DeviceLogin(string deviceId, Action<AuthSession, string> done) => done?.Invoke(null, "当前平台不支持 HTTP");
+        public void WechatLogin(string code, string nickname, string avatarUrl, string device,
+            Action<AuthSession, string> done) => done?.Invoke(null, "当前平台不支持 HTTP");
         public void Refresh(string refreshToken, Action<AuthSession, string> done) => done?.Invoke(null, "当前平台不支持 HTTP");
         public void FetchTicket(string accessToken, Action<string, string> done) => done?.Invoke(null, "当前平台不支持 HTTP");
         public void Rpc(string accessToken, string name, byte[] payload, Action<byte[], int, string> done) => done?.Invoke(null, 0, "当前平台不支持 HTTP");
@@ -321,6 +348,28 @@ namespace ChangPai.Net
                     if (status != 200)
                     {
                         done?.Invoke(null, string.IsNullOrEmpty(text) ? "登录失败" : text);
+                        return;
+                    }
+
+                    var session = MiniJson.ParseSession(text);
+                    if (session == null) done?.Invoke(null, "登录回包缺少 access_token");
+                    else done?.Invoke(session, null);
+                });
+        }
+
+        public void WechatLogin(string code, string nickname, string avatarUrl, string device,
+            Action<AuthSession, string> done)
+        {
+            string body = "{\"code\":" + Quote(code)
+                + ",\"nickname\":" + Quote(nickname)
+                + ",\"avatar_url\":" + Quote(avatarUrl)
+                + ",\"device\":" + Quote(device) + "}";
+            Request("POST", "/api/v1/auth/wechat", null, Encoding.UTF8.GetBytes(body), "application/json",
+                (data, status, text) =>
+                {
+                    if (status != 200)
+                    {
+                        done?.Invoke(null, string.IsNullOrEmpty(text) ? "微信登录失败" : text);
                         return;
                     }
 
@@ -368,6 +417,11 @@ namespace ChangPai.Net
         public void Rpc(string accessToken, string name, byte[] payload, Action<byte[], int, string> done)
         {
             Request("POST", "/api/v1/rpc/" + name, accessToken, payload, "application/x-protobuf", done);
+        }
+
+        private static string Quote(string value)
+        {
+            return "\"" + (value ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         }
 
         private void Request(string method, string path, string token, byte[] body, string contentType,

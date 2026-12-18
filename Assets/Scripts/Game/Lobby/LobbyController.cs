@@ -148,6 +148,9 @@ namespace ChangPai.Game
 
             LobbyReq.RequestLobbyInfo(OnRequestFailed);
 
+            // 服务端仍保留原牌桌时拒绝邀请：提示并恢复原牌桌，避免被拉进新房间。
+            RejectInviteWhenInRoom();
+
             // 重登/断线恢复：登录完成后、房间推送处理器注册好之后再补发 Resume。
             // 分享邀请优先，避免把玩家拉回旧房间。
             if (string.IsNullOrEmpty(PlayerData.PendingInviteRoomId) && NetworkManager.Exists)
@@ -181,7 +184,31 @@ namespace ChangPai.Game
         private void OnInviteRoomReceived(string roomId)
         {
             if (!SceneFlow.IsLobby) return;
+            RejectInviteWhenInRoom();
             TryEnterInviteRoom();
+        }
+
+        /// <summary>
+        /// 服务端仍保留原牌桌时忽略邀请链接：提示无法进入新牌桌，并恢复原牌桌。
+        /// 必须在发送 Join 之前拦截，否则服务端 AlreadyInRoom 会让客户端清掉本地房间状态。
+        /// </summary>
+        private static void RejectInviteWhenInRoom()
+        {
+            if (!NetworkManager.Exists) return;
+
+            string inviteRoomId = PlayerData.PendingInviteRoomId;
+            if (string.IsNullOrEmpty(inviteRoomId)) return;
+
+            string currentRoomId = NetworkManager.Instance.ServerRoomId;
+            if (string.IsNullOrEmpty(currentRoomId)) return;
+
+            PlayerData.PendingInviteRoomId = string.Empty;
+            PlayerData.PendingInviteInviterId = string.Empty;
+            // 同一个房间的邀请链接无需提示，直接走恢复流程。
+            if (inviteRoomId == currentRoomId) return;
+
+            Debug.Log($"[Invite] 已在牌桌 {currentRoomId}，忽略邀请房间 {inviteRoomId}");
+            AppBootstrap.ShowToast("您已在牌桌内，无法进入新牌桌");
         }
 
         /// <summary>分享邀请链接进入大厅后，直接加入邀请房间。</summary>

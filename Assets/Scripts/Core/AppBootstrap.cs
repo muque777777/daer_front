@@ -97,11 +97,26 @@ namespace ChangPai.Core
                 string.IsNullOrEmpty(roomId))
                 return;
 
-            // 已在牌桌时不打断当前对局，回到大厅后玩家可再次点击链接。
-            if (SceneFlow.IsTable) return;
+            // 已在牌桌时不打断当前对局：未开局的牌桌提示无法进入新牌桌，并保留原牌桌。
+            if (SceneFlow.IsTable)
+            {
+                var current = TableManager.Room;
+                bool sameRoom = current != null && roomId == current.RoomId.ToString();
+                if (!sameRoom && current != null && current.State == 1)
+                    ShowToast("您已在牌桌内，无法进入新牌桌");
+                return;
+            }
 
             PlayerData.PendingInviteRoomId = roomId;
-            Debug.Log("[Invite] 分享参数房间号=" + roomId);
+
+            string inviterId = string.Empty;
+            if (query.TryGetValue("inviter", out string inviter))
+            {
+                inviterId = inviter?.Trim() ?? string.Empty;
+            }
+            PlayerData.PendingInviteInviterId = inviterId;
+
+            Debug.Log("[Invite] 分享参数房间号=" + roomId + " 邀请人=" + (inviterId.Length == 0 ? "无" : inviterId));
             InviteRoomReceived?.Invoke(roomId);
         }
 #endif

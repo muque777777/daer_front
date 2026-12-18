@@ -18,6 +18,9 @@ namespace ChangPai
         /// <summary>通过分享邀请链接启动时携带的房间号；进入大厅后消费一次。</summary>
         public static string PendingInviteRoomId = string.Empty;
 
+        /// <summary>通过分享邀请链接启动时携带的邀请人 user_id；进入大厅后消费一次。</summary>
+        public static string PendingInviteInviterId = string.Empty;
+
         /// <summary>房间解散/结束通知（含本场汇总）；回到大厅后消费一次并展示结算。</summary>
         public static Api.RoomClosed PendingRoomClosed;
 
@@ -69,6 +72,7 @@ namespace ChangPai
             PlayerId = 0;
             PendingRoom = null;
             PendingInviteRoomId = string.Empty;
+            PendingInviteInviterId = string.Empty;
             PendingRoomClosed = null;
             Changed?.Invoke();
         }

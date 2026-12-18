@@ -87,6 +87,9 @@ namespace ChangPai.Net
 
         public long PlayerId;
 
+        /// <summary>握手时服务端回报的当前房间号；非空表示服务端仍认为玩家在房间内，可恢复原牌桌。</summary>
+        public string ServerRoomId => _serverRoomId;
+
         public event Action<ConnectionState> StateChanged;
         public event Action<string> FatalError;
         public event Action<Envelope> MessageReceived;
@@ -151,6 +154,8 @@ namespace ChangPai.Net
         private bool _resumePending;
 
         private string _roomId;
+        /// <summary>握手时服务端回报的当前房间号，用于判断是否还在原牌桌内。</summary>
+        private string _serverRoomId = string.Empty;
         private RoomIntent _roomIntent = RoomIntent.None;
         private WechatLoginRequest _loginRequest;
 
@@ -999,6 +1004,7 @@ namespace ChangPai.Net
         private void HandleWelcome(Welcome welcome)
         {
             _helloDone = true;
+            _serverRoomId = welcome.RoomId ?? string.Empty;
             _welcomedAt = Time.unscaledTime;
             _heartbeatIntervalMs = welcome.HeartbeatIntervalMs;
             // 与 H5 一致：heartbeatIntervalMs 为 0 时客户端完全不发心跳。
@@ -1015,7 +1021,8 @@ namespace ChangPai.Net
             ReconnectAttempt = 0;
             SetState(ConnectionState.Connected);
 
-            string room = !string.IsNullOrEmpty(_roomId) ? _roomId : welcome.RoomId;
+            // 以服务端握手结果为准：服务端已无该房间时清理本地残留，避免对无效房间发 Resume。
+            string room = welcome.RoomId;
             if (!string.IsNullOrEmpty(room))
             {
                 _roomId = room;
@@ -1663,6 +1670,7 @@ namespace ChangPai.Net
         private void ClearRoomLocally()
         {
             _roomId = string.Empty;
+            _serverRoomId = string.Empty;
             _roomIntent = RoomIntent.None;
             _pendingRoomState = null;
             _pendingGameStart = null;

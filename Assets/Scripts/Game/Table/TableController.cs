@@ -1100,6 +1100,8 @@ namespace ChangPai.Game
                 : room.RulesText;
             string title = $"长牌 · 房间{room.RoomId} · {rules}";
             string query = "room=" + room.RoomId;
+            // 带上分享人 user_id，进房时用于识别邀请来源并展示邀请人。
+            query += "&inviter=" + PlayerData.PlayerId.ToString(CultureInfo.InvariantCulture);
 
 #if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
             WX.ShareAppMessage(new ShareAppMessageOption

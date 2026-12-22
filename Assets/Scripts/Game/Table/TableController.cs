@@ -100,6 +100,19 @@ namespace ChangPai.Game
         private readonly Dictionary<int, int> _audioPrevHandCounts = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _audioPrevMeldCounts = new Dictionary<int, int>();
 
+        // 出牌预演：自己打出的牌先在本地摆进牌河并播完报牌语音，之后的服务器快照再应用。
+        // 服务端「有碰必碰」会在同一次结算里就把舍牌取走，不预演的话看不到出牌被取走的过程。
+        [Tooltip("出牌后等待多久再应用下一份服务器快照（秒）：先看到牌落到桌面、播完报牌，再看到被碰走")]
+        [SerializeField] private float discardPresentSeconds = 1.2f;
+        private readonly List<int> _presentedDiscardIds = new List<int>();
+        private int _presentedDiscardSeat = -1;
+        private float _presentDiscardUntil;
+        private bool _suppressDiscardAudioOnce;
+        private RoomState _deferredRoom;
+        // 预演所属的房间/局：换房间或换局后的快照不再延后，避免整局开牌被拖住。
+        private long _presentedRoomId;
+        private int _presentedRoundIndex = -1;
+
         // 倒计时读秒：同一截止时间只在最后几秒逐秒响一次。
         private const int TickSoundSeconds = 5;
         private long _tickDeadlineMs;
@@ -291,6 +304,10 @@ namespace ChangPai.Game
             TickVotePanelGrace();
             TickKickVotePanelGrace();
             TickLocationConfirm();
+
+            // 出牌预演结束：应用这段时间里挂起的服务器快照（碰/招/吃取走舍牌、下家摸牌等）。
+            if (_deferredRoom != null && _presentDiscardUntil <= Time.unscaledTime)
+                ApplyRoomRender(_deferredRoom);
         }
 
         /// <summary>用服务端下发的绝对截止时间刷新牌桌倒计时（mm:ss）。</summary>
@@ -365,6 +382,26 @@ namespace ChangPai.Game
 
         private void RenderRoom(RoomState room)
         {
+            if (room == null) return;
+
+            // 自己刚打出的牌还在桌面展示：服务器随后推送的「被碰/招/吃走」快照延后应用，
+            // 让「出牌 → 报牌 → 牌被取走 → 碰牌语音」按顺序呈现。
+            if (_presentDiscardUntil > Time.unscaledTime &&
+                room.RoomId == _presentedRoomId && room.RoundIndex == _presentedRoundIndex)
+            {
+                _deferredRoom = room;
+                return;
+            }
+
+            ApplyRoomRender(room);
+        }
+
+        private void ApplyRoomRender(RoomState room)
+        {
+            _deferredRoom = null;
+            _presentDiscardUntil = 0f;
+            _presentedDiscardIds.Clear();
+            _presentedDiscardSeat = -1;
             RenderRoomInternal(room);
         }
 
@@ -476,7 +513,12 @@ namespace ChangPai.Game
                 if (!suppressDiff)
                 {
                     PlayDrawIfNeeded(room);
-                    if (room.TableCards.Count > _audioPrevTableCount) GameAudio.PlayDiscard();
+                    if (room.TableCards.Count > _audioPrevTableCount)
+                    {
+                        // 出牌预演时已经播过这张牌的报牌，同一张牌不再重复。
+                        if (_suppressDiscardAudioOnce) _suppressDiscardAudioOnce = false;
+                        else PlayDiscardAudio(room);
+                    }
                     PlayMeldSounds(room);
                 }
 
@@ -485,6 +527,7 @@ namespace ChangPai.Game
             }
 
             CaptureAudioSnapshot(room);
+            _suppressDiscardAudioOnce = false;
         }
 
         private void CaptureAudioSnapshot(RoomState room)
@@ -520,10 +563,24 @@ namespace ChangPai.Game
             if (drew) GameAudio.PlayDraw();
         }
 
-        /// <summary>本回合新增的副露：招/垅按杠、碰、吃分别播放。</summary>
+        /// <summary>出牌音效 + 报牌语音：报牌下标 1~10 为小一~小十、11~20 为大一~大十。</summary>
+        private static void PlayDiscardAudio(RoomState room)
+        {
+            int voice = 0;
+            if (room.TableCards.Count > 0)
+            {
+                var card = ChangPaiCard.GetById(room.TableCards[room.TableCards.Count - 1]);
+                if (card != null && ChangPaiCard.TryFrom(card, out var model))
+                    voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
+            }
+            GameAudio.PlayDiscard(voice);
+        }
+
+        /// <summary>本回合新增的副露：垅/招/碰/吃分别播放。</summary>
         private void PlayMeldSounds(RoomState room)
         {
-            bool gang = false;
+            bool zhao = false;
+            bool longKan = false;
             bool peng = false;
             bool chi = false;
 
@@ -537,8 +594,10 @@ namespace ChangPai.Game
                     switch ((Api.MeldKind)seat.Melds[i].Kind)
                     {
                         case Api.MeldKind.MeldZhao:
+                            zhao = true;
+                            break;
                         case Api.MeldKind.MeldLong:
-                            gang = true;
+                            longKan = true;
                             break;
                         case Api.MeldKind.MeldPeng:
                             peng = true;
@@ -550,7 +609,8 @@ namespace ChangPai.Game
                 }
             }
 
-            if (gang) GameAudio.PlayGang();
+            if (longKan) GameAudio.PlayGang(true);
+            else if (zhao) GameAudio.PlayGang();
             else if (peng) GameAudio.PlayPeng();
             else if (chi) GameAudio.PlayChi();
         }
@@ -686,6 +746,13 @@ namespace ChangPai.Game
                     int view = SeatToViewIndex(seat, selfSeat, bySeat.Length);
                     if (view >= 0 && view < bySeat.Length) bySeat[view].Add(cardId);
                 }
+            }
+
+            // 本地预演中的出牌：服务器快照还没应用，先把刚打出的牌放进自己的牌河。
+            if (_presentedDiscardIds.Count > 0)
+            {
+                int view = SeatToViewIndex(_presentedDiscardSeat, selfSeat, bySeat.Length);
+                if (view >= 0 && view < bySeat.Length) bySeat[view].AddRange(_presentedDiscardIds);
             }
 
             for (int seat = 0; seat < playAreaRoots.Length; seat++)
@@ -1795,12 +1862,22 @@ namespace ChangPai.Game
                 else
                     GameAudio.PlayHu();
             }
+            else if (result.Reason == "draw")
+            {
+                GameAudio.PlayHuangZhuang();
+            }
+
+            // 爆牌：胡牌语音之后补一句「爆」+ 爆炸声。
+            if (!string.IsNullOrEmpty(result.BaoType)) GameAudio.PlayBao(0.6f);
 
             int selfSeat = room != null ? FindSelfSeat(room) : 0;
             int delta = selfSeat >= 0 && selfSeat < result.Deltas.Count ? result.Deltas[selfSeat] : 0;
             // 延后一点播放，避免和胡牌/自摸音效完全重叠。
             if (delta > 0) GameAudio.PlayWin(0.4f);
             else if (delta < 0) GameAudio.PlayLose(0.4f);
+
+            // 整场结束：在结算音之后补一个收尾音。
+            if (result.FinalRound) GameAudio.PlayGameOver(1.4f);
         }
 
         /// <summary>任意弹窗关闭：若有挂起的场结算且已无弹窗，再展示出来。</summary>
@@ -1888,21 +1965,60 @@ namespace ChangPai.Game
 
             var ids = new List<int>(cards.Count);
             foreach (var c in cards) if (c != null) ids.Add(c.Id);
-            PlayCards(ids);
+            // HandView 拖拽出牌时已经把牌从手牌里取走并飞向出牌区。
+            PlayCards(ids, true);
         }
 
-        private void PlayCards(IList<int> ids)
+        private void PlayCards(IList<int> ids, bool handAlreadyRemoved = false)
         {
             if (ids == null || ids.Count == 0) return;
 
-            if (!GameNet.IsConnected || TableManager.Room == null)
+            var room = TableManager.Room;
+            if (!GameNet.IsConnected || room == null)
             {
                 AppBootstrap.ShowToast("未连接服务器");
                 return;
             }
 
-            TableReq.PlayCards(TableManager.Room, ids, OnActionFailed);
+            PresentSelfDiscard(room, ids, handAlreadyRemoved);
+            TableReq.PlayCards(room, ids, OnActionFailed);
             HideActionBarUntilNextState();
+        }
+
+        /// <summary>
+        /// 自己出牌时先在本地把牌摆进牌河并播报牌语音：服务端「有碰必碰」会在同一次结算里
+        /// 直接把舍牌取走并推送碰牌结果，不预演的话玩家看不到「出牌 → 被碰走」的过程。
+        /// </summary>
+        private void PresentSelfDiscard(RoomState room, IList<int> ids, bool handAlreadyRemoved)
+        {
+            if (room == null || cardPrefab == null) return;
+
+            var card = room.MyCards.Find(c => c.Id == ids[0]);
+            if (card == null) return;
+
+            _deferredRoom = null;
+            _presentedDiscardIds.Clear();
+            _presentedDiscardIds.Add(card.Id);
+            _presentedDiscardSeat = FindSelfSeat(room);
+            _presentedRoomId = room.RoomId;
+            _presentedRoundIndex = room.RoundIndex;
+            _presentDiscardUntil = Time.unscaledTime + Mathf.Max(0.1f, discardPresentSeconds);
+
+            // 点推荐出牌不会经过 HandView 的拖拽流程，这里同步把手牌里的这张牌移除。
+            if (!handAlreadyRemoved && handView != null)
+            {
+                var hand = new List<CardInfo>(room.MyCards);
+                hand.RemoveAll(c => c.Id == card.Id);
+                handView.ApplyCards(hand);
+            }
+
+            RenderPlayAreas(room);
+
+            int voice = 0;
+            if (ChangPaiCard.TryFrom(card, out var model))
+                voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
+            GameAudio.PlayDiscard(voice);
+            _suppressDiscardAudioOnce = true;
         }
 
         /// <summary>「过」按钮：放弃本次响应。</summary>
@@ -2731,8 +2847,20 @@ namespace ChangPai.Game
             GameAudio.PlayError();
             AppBootstrap.ShowToast(message);
 
+            // 出牌被服务端拒绝：撤掉本地预演，按当前房间状态重画（手牌会恢复）。
+            CancelDiscardPresentation();
+
             if (TableManager.Room != null)
                 RenderRoom(TableManager.Room);
+        }
+
+        /// <summary>撤掉出牌预演，并应用挂起的服务器快照。</summary>
+        private void CancelDiscardPresentation()
+        {
+            _presentDiscardUntil = 0f;
+            _presentedDiscardIds.Clear();
+            _presentedDiscardSeat = -1;
+            _suppressDiscardAudioOnce = false;
         }
 
         private void BackToLobby()

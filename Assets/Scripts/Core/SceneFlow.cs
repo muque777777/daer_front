@@ -32,6 +32,9 @@ namespace ChangPai
 
         public static void LoadLobby()
         {
+            // 回到大厅即视为回放结束，避免残留的回放数据影响下次进桌。
+            ReplaySession.Clear();
+
             // 大厅固定竖屏：只有牌桌内允许横屏。
             ScreenOrientationSwitch.EnsurePortrait();
             Show(LobbyKey, LobbyUI);
@@ -39,6 +42,13 @@ namespace ChangPai
 
         /// <summary>进入牌桌固定用竖屏界面；横屏只在牌桌内由 <see cref="SwapTableLayout"/> 切换。</summary>
         public static void LoadTable() => Show(TableKey, TableUI);
+
+        /// <summary>进入牌桌回放：复用竖屏牌桌界面，回放数据由 <see cref="Game.ReplaySession"/> 提供。</summary>
+        public static void LoadReplay()
+        {
+            ScreenOrientationSwitch.EnsurePortrait();
+            Show(TableKey, TableUI);
+        }
 
         /// <summary>是否存在对应朝向的牌桌预制件。</summary>
         public static bool HasTableLayout(bool landscape)

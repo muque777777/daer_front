@@ -111,8 +111,23 @@ namespace ChangPai.Game
                 ClearList();
                 ClearActions();
                 AddActionButton("返回列表", new Vector2(-320f, 530f), ShowList);
+                AddActionButton("回放", new Vector2(320f, -614f), () => PlayReplay(resp));
                 RenderDetail(resp);
             }, OnError);
+        }
+
+        /// <summary>用本局行牌记录进入牌桌回放；回放界面由牌桌预制件 + 回放控制条组成。</summary>
+        private void PlayReplay(Api.GameHistoryGetResponse detail)
+        {
+            if (detail == null || detail.Actions.Count == 0)
+            {
+                SetFeedback("本局没有可回放的行牌记录");
+                return;
+            }
+
+            ReplaySession.Load(detail);
+            Close();
+            SceneFlow.LoadReplay();
         }
 
         private void RenderDetail(Api.GameHistoryGetResponse detail)
@@ -257,6 +272,8 @@ namespace ChangPai.Game
 
         private void AddActionButton(string label, Vector2 position, Action action)
         {
+            // 操作按钮浮在列表之上，避免被滚动区域视口挡住点击。
+            _actionsRoot.SetAsLastSibling();
             RuntimeUi.CreateButton("Action_" + label, _actionsRoot, label, 26, new Vector2(200f, 60f),
                 position, action);
         }

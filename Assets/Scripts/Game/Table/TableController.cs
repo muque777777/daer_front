@@ -159,6 +159,9 @@ namespace ChangPai.Game
 
         protected virtual void Awake()
         {
+            // 回放是只读界面：不绑定任何操作按钮，也不创建准备按钮/操作栏。
+            if (ReplaySession.Active) return;
+
             if (hintButton != null) hintButton.onClick.AddListener(OnHintClicked);
             if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
             if (sortButton != null) sortButton.onClick.AddListener(OnSortClicked);
@@ -193,6 +196,12 @@ namespace ChangPai.Game
 
         protected virtual void Start()
         {
+            if (ReplaySession.Active)
+            {
+                StartReplay();
+                return;
+            }
+
             TableManager.Init();
             TableManager.RoomUpdated += RenderRoom;
             TableManager.GameStarted += OnGameStarted;
@@ -234,6 +243,9 @@ namespace ChangPai.Game
 
         protected virtual void OnDestroy()
         {
+            // 回放没有注册网络事件，也不需要清理牌局。
+            if (ReplaySession.Active) return;
+
             if (handView != null) handView.PlayRequested -= OnCardDraggedToPlay;
 
             TableManager.RoomUpdated -= RenderRoom;
@@ -258,6 +270,12 @@ namespace ChangPai.Game
 
         protected virtual void Update()
         {
+            if (ReplaySession.Active)
+            {
+                TickReplay();
+                return;
+            }
+
             UpdateVoiceHud();
             RefreshCountdown();
             RefreshVoteCooldown();
@@ -2691,6 +2709,222 @@ namespace ChangPai.Game
             _leavePending = false;
             PlayerData.PendingRoom = null;
             SceneFlow.LoadLobby();
+        }
+
+        // ============================== 回放 ==============================
+
+        /// <summary>回放每帧停留时间（秒）。</summary>
+        private const float ReplayFrameSeconds = 1f;
+
+        private List<ReplayFrame> _replayFrames;
+        private int _replayIndex = -1;
+        private bool _replayPlaying;
+        private float _replayTimer;
+
+        /// <summary>回放是否正在播放；播放中「播放」键不可点。</summary>
+        public bool ReplayPlaying => _replayPlaying;
+
+        /// <summary>回放是否已播到最后一张；播完后播放/暂停都不可点。</summary>
+        public bool ReplayAtEnd => _replayFrames == null || _replayIndex >= _replayFrames.Count - 1;
+
+        /// <summary>播放/暂停状态变化，回放控制条据此刷新按钮。</summary>
+        public event Action<bool> ReplayPlayStateChanged;
+
+        /// <summary>进入回放：不做任何联网初始化，隐藏全部操作按钮，只保留右下角回放控制条。</summary>
+        private void StartReplay()
+        {
+            _replayFrames = ReplaySession.Frames;
+
+            HideReplayControls();
+
+            if (roomInfoText != null) roomInfoText.text = ReplaySession.Title;
+            if (stateText != null) stateText.text = string.Empty;
+
+            ShowReplayFrame(0);
+            _replayPlaying = true;
+            _replayTimer = ReplayFrameSeconds;
+
+            ShowReplayHud();
+        }
+
+        /// <summary>
+        /// 打开回放控制条：三个按钮全部来自 Assets/Prefabs/UI/Panel_ReplayHud.prefab，
+        /// 后期换按钮图只需改预制件。
+        /// </summary>
+        private void ShowReplayHud()
+        {
+            if (uiManager == null)
+            {
+                Debug.LogError("[Table] 未配置 UIManager，无法显示回放控制条");
+                return;
+            }
+
+            var hud = uiManager.Show<ReplayHudPanel>(this);
+            if (hud == null) Debug.LogError("[Table] 未找到回放控制条预制件：UI/Panel_ReplayHud");
+        }
+
+        /// <summary>回放推进：按固定间隔切到下一帧，播完停在最后一帧。</summary>
+        private void TickReplay()
+        {
+            if (!_replayPlaying || _replayFrames == null || _replayFrames.Count == 0) return;
+
+            _replayTimer -= Time.unscaledDeltaTime;
+            if (_replayTimer > 0f) return;
+
+            if (ReplayAtEnd)
+            {
+                SetReplayPlaying(false);
+                return;
+            }
+
+            ShowReplayFrame(_replayIndex + 1);
+            _replayTimer = ReplayFrameSeconds;
+            if (ReplayAtEnd) SetReplayPlaying(false);
+        }
+
+        /// <summary>「播放」键：继续播放（播放中或已播完不响应）。</summary>
+        public void ReplayResume()
+        {
+            if (_replayFrames == null || _replayFrames.Count == 0) return;
+            if (_replayPlaying || ReplayAtEnd) return;
+
+            _replayTimer = ReplayFrameSeconds;
+            SetReplayPlaying(true);
+        }
+
+        /// <summary>「暂停」键：停在当前帧。</summary>
+        public void ReplayPause()
+        {
+            if (!_replayPlaying) return;
+            SetReplayPlaying(false);
+        }
+
+        /// <summary>「退出」键：清空回放数据并直接回大厅。</summary>
+        public void ReplayExit()
+        {
+            _replayFrames = null;
+            _replayPlaying = false;
+            ReplaySession.Clear();
+            SceneFlow.LoadLobby();
+        }
+
+        private void SetReplayPlaying(bool playing)
+        {
+            if (_replayPlaying == playing) return;
+            _replayPlaying = playing;
+            ReplayPlayStateChanged?.Invoke(playing);
+        }
+
+        /// <summary>隐藏全部操作类节点：回放界面只保留牌桌本身和回放控制条。</summary>
+        private void HideReplayControls()
+        {
+            HideNode(hintButton);
+            HideNode(sortButton);
+            HideNode(distanceButton);
+            HideNode(exitButton);
+            HideNode(rulesButton);
+            HideNode(voiceButton);
+            HideNode(switchButton);
+            HideNode(voteButton);
+            HideNode(holdTalkButton);
+            HideNode(voiceRecordHud);
+            HideNodeByName("_trActionBar");
+            HideNodeByName("_trPlayLine/_trPlayHint");
+
+            // 自己的手牌区只用于胡牌摊牌展示，回放中不允许拖拽出牌。
+            if (handView != null)
+            {
+                var group = handView.GetComponent<CanvasGroup>();
+                if (group == null) group = handView.gameObject.AddComponent<CanvasGroup>();
+                group.blocksRaycasts = false;
+                group.interactable = false;
+            }
+
+            if (countdownText != null) countdownText.text = string.Empty;
+            if (potText != null) potText.text = string.Empty;
+            if (myHandCountText != null) myHandCountText.text = string.Empty;
+            if (myScoreText != null) myScoreText.text = string.Empty;
+        }
+
+        private static void HideNode(Component node)
+        {
+            if (node != null) node.gameObject.SetActive(false);
+        }
+
+        private void HideNodeByName(string name)
+        {
+            var node = transform.Find(name);
+            if (node != null) node.gameObject.SetActive(false);
+        }
+
+        private void ShowReplayFrame(int index)
+        {
+            if (_replayFrames == null || index < 0 || index >= _replayFrames.Count) return;
+
+            _replayIndex = index;
+            RenderReplayFrame(_replayFrames[index]);
+        }
+
+        /// <summary>按回放帧重绘牌桌：座位、牌河、副露、中间展示的牌和说明文字。</summary>
+        private void RenderReplayFrame(ReplayFrame frame)
+        {
+            if (frame == null || frame.Room == null) return;
+
+            var room = frame.Room;
+            int selfSeat = FindSelfSeat(room);
+
+            for (int view = 0; view < seatViews.Length; view++)
+            {
+                var seatView = seatViews[view];
+                if (seatView == null) continue;
+
+                SeatInfo seat = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, seatViews.Length) == view);
+                if (seat != null)
+                {
+                    seatView.Bind(seat);
+                    seatView.SetCurrent(seat.Seat == room.CurrentSeat);
+                }
+                else
+                {
+                    seatView.SetEmpty();
+                }
+            }
+
+            // 起手 20 张没有记录，只有胡牌那一帧带赢家整手牌。
+            if (handView != null) handView.ShowStatic(ReplayHand(room, selfSeat));
+
+            int viewCount = playAreaRoots != null
+                ? playAreaRoots.Length
+                : (opponentHandViews != null ? opponentHandViews.Length + 1 : 1);
+            if (opponentHandViews != null)
+            {
+                for (int i = 0; i < opponentHandViews.Length; i++)
+                {
+                    var view = opponentHandViews[i];
+                    if (view == null) continue;
+
+                    var seat = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, viewCount) == i + 1);
+                    var cards = seat != null ? ReplayHand(room, seat.Seat) : null;
+                    if (cards != null && cards.Count > 1)
+                        cards.Sort((a, b) => a.Suit != b.Suit ? a.Suit - b.Suit : a.Rank - b.Rank);
+                    view.ShowStatic(cards);
+                }
+            }
+
+            RenderPlayAreas(room);
+            RenderMelds(room);
+            RenderLastDiscard(room);
+
+            if (lastDiscardText != null && !string.IsNullOrEmpty(frame.Note))
+                lastDiscardText.text = frame.Note;
+            if (stateText != null) stateText.text = frame.Text;
+        }
+
+        /// <summary>取该座位当前展示的手牌；未摊牌时返回空集合。</summary>
+        private static List<CardInfo> ReplayHand(RoomState room, int seat)
+        {
+            var info = room.Seats.Find(s => s.Seat == seat);
+            return info != null ? new List<CardInfo>(info.Hand) : new List<CardInfo>();
         }
     }
 }

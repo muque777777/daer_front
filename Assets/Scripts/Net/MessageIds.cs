@@ -27,6 +27,8 @@ namespace ChangPai.Net
         public const uint MatchRoomReq = 1210;
         /// <summary>换桌：匹配房重新进入匹配池（排除原房间）。</summary>
         public const uint ChangeTableReq = 1211;
+        /// <summary>等待阶段发起/参与踢人投票。</summary>
+        public const uint VoteKickReq = 1212;
 
         // 牌局（game.proto）
         public const uint ReadyReq = 1301;
@@ -52,6 +54,10 @@ namespace ChangPai.Net
         public const uint SessionResultPush = 2008;
         /// <summary>进房快照里携带的最近一场场结算（只用于回看，不自动弹窗）。</summary>
         public const uint LastSessionPush = 2009;
+        /// <summary>踢人投票结束（通过或拒绝）。</summary>
+        public const uint KickVoteResultPush = 2010;
+        /// <summary>录音语音被撤回（举报或审核不通过）。</summary>
+        public const uint VoiceRevokedPush = 2011;
 
         // 商城 / 钻石 / 充值（shop.proto）
         public const uint ShopWalletReq = 3101;

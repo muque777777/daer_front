@@ -169,6 +169,7 @@ namespace ChangPai.Game
                 case "owner_offline": return "房主掉线超时，房间已解散";
                 case "timeout": return "房间长时间无行动，已自动解散";
                 case "banned": return "有玩家因账号封禁，牌局已结束";
+                case "kicked": return "你已被房间投票请出";
                 default: return "房间已关闭，已返回大厅";
             }
         }

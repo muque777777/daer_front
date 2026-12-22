@@ -362,6 +362,9 @@ namespace ChangPai.Net
                 case MessageIds.VoteDissolveReq:
                     roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), VoteDissolve = body as VoteDissolveRequest };
                     break;
+                case MessageIds.VoteKickReq:
+                    roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), VoteKick = body as VoteKickRequest };
+                    break;
                 case MessageIds.ReadyReq:
                     roomCmd = new RoomCmd { ClientMsgId = NewMsgId(), Ready = body as ReadyRequest };
                     break;
@@ -1159,6 +1162,14 @@ namespace ChangPai.Net
                     Emit(MessageIds.VoteResultPush, roomEvent.VoteResult);
                     break;
 
+                case RoomEvent.BodyOneofCase.KickVoteResult:
+                    Emit(MessageIds.KickVoteResultPush, roomEvent.KickVoteResult);
+                    break;
+
+                case RoomEvent.BodyOneofCase.VoiceRevoked:
+                    Emit(MessageIds.VoiceRevokedPush, roomEvent.VoiceRevoked);
+                    break;
+
                 case RoomEvent.BodyOneofCase.SessionResult:
                     Emit(MessageIds.SessionResultPush, roomEvent.SessionResult);
                     break;
@@ -1428,6 +1439,59 @@ namespace ChangPai.Net
             if (!_resumePending) return;
             _resumePending = false;
             SendResume();
+        }
+
+        /// <summary>
+        /// 上传一段录音语音，成功后在回调里拿到 voice_key，再通过 GameCmd.voice 广播给房间。
+        /// 音频本体走 HTTP RPC（/api/v1/rpc/voice_upload），不进 WebSocket。
+        /// </summary>
+        public void UploadVoice(byte[] audio, int durationMs, string roomId, string contentType,
+            Action<VoiceUploadResponse> onSuccess, Action<string> onError)
+        {
+            if (audio == null || audio.Length == 0)
+            {
+                onError?.Invoke("录音数据为空");
+                return;
+            }
+            if (_session == null || string.IsNullOrEmpty(_session.AccessToken))
+            {
+                onError?.Invoke("尚未登录服务器");
+                return;
+            }
+
+            var request = new VoiceUploadRequest
+            {
+                Audio = ByteString.CopyFrom(audio),
+                DurationMs = durationMs,
+                RoomId = roomId ?? string.Empty,
+                ContentType = string.IsNullOrEmpty(contentType) ? "audio/mpeg" : contentType,
+            };
+
+            _api.Rpc(_session.AccessToken, "voice_upload", request.ToByteArray(), (data, status, text) =>
+            {
+                if (status != 0 && status != 200)
+                {
+                    onError?.Invoke(string.IsNullOrEmpty(text) ? $"语音上传失败({status})" : text);
+                    return;
+                }
+
+                try
+                {
+                    var response = new VoiceUploadResponse();
+                    response.MergeFrom(data ?? Array.Empty<byte>());
+                    if (string.IsNullOrEmpty(response.VoiceKey))
+                    {
+                        onError?.Invoke("语音上传回包缺少 voice_key");
+                        return;
+                    }
+                    onSuccess?.Invoke(response);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[Net] 语音上传回包解析失败: {e}");
+                    onError?.Invoke("语音上传回包解析失败");
+                }
+            });
         }
 
         private void HandleLobbyInfo(uint seq)

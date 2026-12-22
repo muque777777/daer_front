@@ -34,80 +34,83 @@ namespace Daer.Api {
             "ZXN0IhIKEENsYWltUGVuZ1JlcXVlc3QiEgoQQ2xhaW1aaGFvUmVxdWVzdCJX",
             "Cg9DbGFpbUNoaVJlcXVlc3QSHQoFY2FyZHMYASADKAsyDi5kYWVyLmFwaS5D",
             "YXJkEiUKDWNvbXBhcmVfY2FyZHMYAiADKAsyDi5kYWVyLmFwaS5DYXJkIg0K",
-            "C1Bhc3NSZXF1ZXN0IhMKEURlY2xhcmVCYW9SZXF1ZXN0IiAKDFZvaWNlUmVx",
-            "dWVzdBIQCgh2b2ljZV9pZBgBIAEoBSJdCgpWb2ljZUV2ZW50EgwKBHNlYXQY",
-            "ASABKAUSDwoHdXNlcl9pZBgCIAEoCRIQCghuaWNrbmFtZRgDIAEoCRIQCgh2",
-            "b2ljZV9pZBgEIAEoBRIMCgR0ZXh0GAUgASgJIn8KCUNoaU9wdGlvbhIdCgVm",
-            "aXJzdBgBIAEoCzIOLmRhZXIuYXBpLkNhcmQSHgoGc2Vjb25kGAIgASgLMg4u",
-            "ZGFlci5hcGkuQ2FyZBIzCg9jb21wYXJlX29wdGlvbnMYAyADKAsyGi5kYWVy",
-            "LmFwaS5DaGlDb21wYXJlT3B0aW9uIjEKEENoaUNvbXBhcmVPcHRpb24SHQoF",
-            "Y2FyZHMYASADKAsyDi5kYWVyLmFwaS5DYXJkIpEBCgxDbGFpbU9wdGlvbnMS",
-            "DgoGY2FuX2h1GAEgASgIEhAKCGNhbl9wZW5nGAIgASgIEhAKCGNhbl96aGFv",
-            "GAMgASgIEg8KB2Nhbl9jaGkYBCABKAgSKAoLY2hpX29wdGlvbnMYBSADKAsy",
-            "Ey5kYWVyLmFwaS5DaGlPcHRpb24SEgoKbXVzdF9jbGFpbRgGIAEoCCLVAgoP",
-            "R2FtZVBsYXllclN0YXRlEgwKBHNlYXQYASABKAUSDwoHdXNlcl9pZBgCIAEo",
-            "CRISCgpoYW5kX2NvdW50GAMgASgFEhEKCWlzX2RlYWxlchgFIAEoCBITCgto",
-            "YXNfZW50ZXJlZBgGIAEoCBIOCgZub19jaGkYByABKAgSDwoHbm9fcGVuZxgI",
-            "IAEoCBISCgp6aGFvX2NvdW50GAkgASgFEhkKEXF1YWRfYWN0aW9uX2NvdW50",
-            "GAogASgFEgsKA291dBgLIAEoCBIcCgRoYW5kGAwgAygLMg4uZGFlci5hcGku",
-            "Q2FyZBILCgNiYW8YEyABKAgSGQoRZGVjbGFyZV9yZXNwb25kZWQYFCABKAhK",
-            "BAgEEAVKBAgNEA5KBAgOEA9KBAgSEBNSBW1lbGRzUghkaXNjYXJkc1INZXhw",
-            "b3NlZF9kcmF3c1IMZGlzY2FyZF90YWdzIpsBCg1HYW1lU2VhdFRhYmxlEgwK",
-            "BHNlYXQYASABKAUSHQoFbWVsZHMYAiADKAsyDi5kYWVyLmFwaS5NZWxkEiAK",
-            "CGRpc2NhcmRzGAMgAygLMg4uZGFlci5hcGkuQ2FyZBIlCg1leHBvc2VkX2Ry",
-            "YXdzGAQgAygLMg4uZGFlci5hcGkuQ2FyZBIUCgxkaXNjYXJkX3RhZ3MYBSAD",
-            "KAkiMwoJR2FtZVRhYmxlEiYKBXNlYXRzGAEgAygLMhcuZGFlci5hcGkuR2Ft",
-            "ZVNlYXRUYWJsZSKpAQoUQWN0aW9uUmVjb21tZW5kYXRpb24SDgoGYWN0aW9u",
-            "GAEgASgJEhwKBGNhcmQYAiABKAsyDi5kYWVyLmFwaS5DYXJkEh0KBWNhcmRz",
-            "GAMgAygLMg4uZGFlci5hcGkuQ2FyZBIlCg1jb21wYXJlX2NhcmRzGAQgAygL",
-            "Mg4uZGFlci5hcGkuQ2FyZBIOCgZyZWFzb24YBSABKAkSDQoFc2NvcmUYBiAB",
-            "KAUiigYKCUdhbWVTdGF0ZRIPCgdyb29tX2lkGAEgASgJEg0KBXBoYXNlGAIg",
-            "ASgJEhkKDGN1cnJlbnRfc2VhdBgDIAEoBUgAiAEBEhMKC2RlYWxlcl9zZWF0",
-            "GAQgASgFEhMKC3dhbGxfcmVtYWluGAUgASgFEiQKDGxhc3RfZGlzY2FyZBgG",
-            "IAMoCzIOLmRhZXIuYXBpLkNhcmQSGQoRbGFzdF9kaXNjYXJkX3NlYXQYByAB",
-            "KAUSKgoHcGxheWVycxgIIAMoCzIZLmRhZXIuYXBpLkdhbWVQbGF5ZXJTdGF0",
-            "ZRIWCglzZWxmX3NlYXQYCSABKAVIAYgBARIhCglzZWxmX2hhbmQYCiADKAsy",
-            "Di5kYWVyLmFwaS5DYXJkEhkKEWNsYWltX2RlYWRsaW5lX21zGAsgASgDEhkK",
-            "EWxhc3RfY2FyZF9pc19kcmF3GAwgASgIEhkKEWRyYXdfYWNrX3JlcXVpcmVk",
-            "GA0gASgIEi0KDWNsYWltX29wdGlvbnMYDiABKAsyFi5kYWVyLmFwaS5DbGFp",
-            "bU9wdGlvbnMSJwoPc2VsZl9xdWFkX2NhcmRzGA8gAygLMg4uZGFlci5hcGku",
-            "Q2FyZBIjCgtjaXJjbGVfY2FyZBgRIAEoCzIOLmRhZXIuYXBpLkNhcmQSEgoK",
-            "cmVzdWx0X3NlcRgSIAEoBRIcChRzZWxmX2Nhbl9zcGVjaWFsX3dpbhgTIAEo",
-            "CBIaChJhY3Rpb25fZGVhZGxpbmVfYXQYFCABKAMSNgoOcmVjb21tZW5kYXRp",
-            "b24YFSABKAsyHi5kYWVyLmFwaS5BY3Rpb25SZWNvbW1lbmRhdGlvbhIYChBw",
-            "cm90b2NvbF92ZXJzaW9uGBYgASgFEiIKBXRhYmxlGBcgASgLMhMuZGFlci5h",
-            "cGkuR2FtZVRhYmxlEhwKFHNlbGZfY2FuX2RlY2xhcmVfYmFvGBggASgIEhsK",
-            "E2RlY2xhcmVfZGVhZGxpbmVfbXMYGSABKANCDwoNX2N1cnJlbnRfc2VhdEIM",
-            "Cgpfc2VsZl9zZWF0SgQIEBARIqkECgpHYW1lUmVzdWx0Eg8KB3Jvb21faWQY",
-            "ASABKAkSDgoGcmVhc29uGAIgASgJEhMKC3dpbm5lcl9zZWF0GAMgASgFEhYK",
-            "DmRpc2NhcmRlcl9zZWF0GAQgASgFEhAKCHdpbl90eXBlGAUgASgJEg4KBmh1",
-            "X3NodRgGIAEoBRILCgNmYW4YByABKAUSDgoGcG9pbnRzGAggASgFEg4KBmRl",
-            "bHRhcxgJIAMoBRIOCgZxaWFfaHUYCiABKAgSDwoHbHVhbl9odRgLIAEoCBIS",
-            "CgpyZXN1bHRfc2VxGAwgASgFEhgKEG5leHRfZGVhbGVyX3NlYXQYDSABKAUS",
-            "EAoIcGF0dGVybnMYDiADKAkSFAoMdG90YWxfZGVsdGFzGA8gAygFEhEKCXJl",
-            "ZF9jb3VudBgQIAEoBRIMCgR0aWVyGBEgASgJEg8KB3NwZWNpYWwYEiABKAkS",
-            "EAoIYmFvX3R5cGUYEyABKAkSIwoLYm90dG9tX2NhcmQYFCABKAsyDi5kYWVy",
-            "LmFwaS5DYXJkEhIKCnRpbmdfc2VhdHMYFSADKAUSDQoFcm91bmQYFiABKAUS",
-            "EwoLZmluYWxfcm91bmQYFyABKAgSGgoSbWF0Y2hfdG90YWxfZGVsdGFzGBgg",
-            "AygFEhAKCHJvdW5kX2lkGBkgASgJEhgKEHByb3RvY29sX3ZlcnNpb24YGyAB",
-            "KAUSEQoJYmFvX3NlYXRzGBwgAygFSgQIGhAbUgVoYW5kcyKIBAoHR2FtZUNt",
-            "ZBIVCg1jbGllbnRfbXNnX2lkGAEgASgJEisKB2Rpc2NhcmQYAiABKAsyGC5k",
-            "YWVyLmFwaS5EaXNjYXJkUmVxdWVzdEgAEjUKDXNlbGZfZHJhd193aW4YAyAB",
-            "KAsyHC5kYWVyLmFwaS5TZWxmRHJhd1dpblJlcXVlc3RIABI0CgxkZWNsYXJl",
-            "X3F1YWQYBCABKAsyHC5kYWVyLmFwaS5EZWNsYXJlUXVhZFJlcXVlc3RIABIs",
-            "CghjbGFpbV9odRgFIAEoCzIYLmRhZXIuYXBpLkNsYWltSHVSZXF1ZXN0SAAS",
-            "MAoKY2xhaW1fcGVuZxgGIAEoCzIaLmRhZXIuYXBpLkNsYWltUGVuZ1JlcXVl",
-            "c3RIABIuCgljbGFpbV9jaGkYByABKAsyGS5kYWVyLmFwaS5DbGFpbUNoaVJl",
-            "cXVlc3RIABIwCgpjbGFpbV96aGFvGAggASgLMhouZGFlci5hcGkuQ2xhaW1a",
-            "aGFvUmVxdWVzdEgAEiUKBHBhc3MYCSABKAsyFS5kYWVyLmFwaS5QYXNzUmVx",
-            "dWVzdEgAEjIKC2RlY2xhcmVfYmFvGAogASgLMhsuZGFlci5hcGkuRGVjbGFy",
-            "ZUJhb1JlcXVlc3RIABInCgV2b2ljZRgLIAEoCzIWLmRhZXIuYXBpLlZvaWNl",
-            "UmVxdWVzdEgAQgYKBGJvZHkqPAoEU3VpdBIUChBTVUlUX1VOU1BFQ0lGSUVE",
-            "EAASDgoKU1VJVF9MT1dFUhABEg4KClNVSVRfVVBQRVIQAippCghNZWxkS2lu",
-            "ZBIUChBNRUxEX1VOU1BFQ0lGSUVEEAASDQoJTUVMRF9QRU5HEAESDAoITUVM",
-            "RF9LQU4QAhINCglNRUxEX1pIQU8QAxINCglNRUxEX0xPTkcQBBIMCghNRUxE",
-            "X0NISRAFQipaKGdpdGh1Yi5jb20vbXVxdWU3Nzc3NzcvZGFlcl9jb2RlL2Fw",
-            "aTthcGliBnByb3RvMw=="));
+            "C1Bhc3NSZXF1ZXN0IhMKEURlY2xhcmVCYW9SZXF1ZXN0IkgKDFZvaWNlUmVx",
+            "dWVzdBIQCgh2b2ljZV9pZBgBIAEoBRIRCgl2b2ljZV9rZXkYAiABKAkSEwoL",
+            "ZHVyYXRpb25fbXMYAyABKAUikgEKClZvaWNlRXZlbnQSDAoEc2VhdBgBIAEo",
+            "BRIPCgd1c2VyX2lkGAIgASgJEhAKCG5pY2tuYW1lGAMgASgJEhAKCHZvaWNl",
+            "X2lkGAQgASgFEgwKBHRleHQYBSABKAkSEQoJdm9pY2Vfa2V5GAYgASgJEhMK",
+            "C2R1cmF0aW9uX21zGAcgASgFEgsKA3VybBgIIAEoCSJ/CglDaGlPcHRpb24S",
+            "HQoFZmlyc3QYASABKAsyDi5kYWVyLmFwaS5DYXJkEh4KBnNlY29uZBgCIAEo",
+            "CzIOLmRhZXIuYXBpLkNhcmQSMwoPY29tcGFyZV9vcHRpb25zGAMgAygLMhou",
+            "ZGFlci5hcGkuQ2hpQ29tcGFyZU9wdGlvbiIxChBDaGlDb21wYXJlT3B0aW9u",
+            "Eh0KBWNhcmRzGAEgAygLMg4uZGFlci5hcGkuQ2FyZCKRAQoMQ2xhaW1PcHRp",
+            "b25zEg4KBmNhbl9odRgBIAEoCBIQCghjYW5fcGVuZxgCIAEoCBIQCghjYW5f",
+            "emhhbxgDIAEoCBIPCgdjYW5fY2hpGAQgASgIEigKC2NoaV9vcHRpb25zGAUg",
+            "AygLMhMuZGFlci5hcGkuQ2hpT3B0aW9uEhIKCm11c3RfY2xhaW0YBiABKAgi",
+            "1QIKD0dhbWVQbGF5ZXJTdGF0ZRIMCgRzZWF0GAEgASgFEg8KB3VzZXJfaWQY",
+            "AiABKAkSEgoKaGFuZF9jb3VudBgDIAEoBRIRCglpc19kZWFsZXIYBSABKAgS",
+            "EwoLaGFzX2VudGVyZWQYBiABKAgSDgoGbm9fY2hpGAcgASgIEg8KB25vX3Bl",
+            "bmcYCCABKAgSEgoKemhhb19jb3VudBgJIAEoBRIZChFxdWFkX2FjdGlvbl9j",
+            "b3VudBgKIAEoBRILCgNvdXQYCyABKAgSHAoEaGFuZBgMIAMoCzIOLmRhZXIu",
+            "YXBpLkNhcmQSCwoDYmFvGBMgASgIEhkKEWRlY2xhcmVfcmVzcG9uZGVkGBQg",
+            "ASgISgQIBBAFSgQIDRAOSgQIDhAPSgQIEhATUgVtZWxkc1IIZGlzY2FyZHNS",
+            "DWV4cG9zZWRfZHJhd3NSDGRpc2NhcmRfdGFncyKbAQoNR2FtZVNlYXRUYWJs",
+            "ZRIMCgRzZWF0GAEgASgFEh0KBW1lbGRzGAIgAygLMg4uZGFlci5hcGkuTWVs",
+            "ZBIgCghkaXNjYXJkcxgDIAMoCzIOLmRhZXIuYXBpLkNhcmQSJQoNZXhwb3Nl",
+            "ZF9kcmF3cxgEIAMoCzIOLmRhZXIuYXBpLkNhcmQSFAoMZGlzY2FyZF90YWdz",
+            "GAUgAygJIjMKCUdhbWVUYWJsZRImCgVzZWF0cxgBIAMoCzIXLmRhZXIuYXBp",
+            "LkdhbWVTZWF0VGFibGUiqQEKFEFjdGlvblJlY29tbWVuZGF0aW9uEg4KBmFj",
+            "dGlvbhgBIAEoCRIcCgRjYXJkGAIgASgLMg4uZGFlci5hcGkuQ2FyZBIdCgVj",
+            "YXJkcxgDIAMoCzIOLmRhZXIuYXBpLkNhcmQSJQoNY29tcGFyZV9jYXJkcxgE",
+            "IAMoCzIOLmRhZXIuYXBpLkNhcmQSDgoGcmVhc29uGAUgASgJEg0KBXNjb3Jl",
+            "GAYgASgFIqkGCglHYW1lU3RhdGUSDwoHcm9vbV9pZBgBIAEoCRINCgVwaGFz",
+            "ZRgCIAEoCRIZCgxjdXJyZW50X3NlYXQYAyABKAVIAIgBARITCgtkZWFsZXJf",
+            "c2VhdBgEIAEoBRITCgt3YWxsX3JlbWFpbhgFIAEoBRIkCgxsYXN0X2Rpc2Nh",
+            "cmQYBiADKAsyDi5kYWVyLmFwaS5DYXJkEhkKEWxhc3RfZGlzY2FyZF9zZWF0",
+            "GAcgASgFEioKB3BsYXllcnMYCCADKAsyGS5kYWVyLmFwaS5HYW1lUGxheWVy",
+            "U3RhdGUSFgoJc2VsZl9zZWF0GAkgASgFSAGIAQESIQoJc2VsZl9oYW5kGAog",
+            "AygLMg4uZGFlci5hcGkuQ2FyZBIZChFjbGFpbV9kZWFkbGluZV9tcxgLIAEo",
+            "AxIZChFsYXN0X2NhcmRfaXNfZHJhdxgMIAEoCBIZChFkcmF3X2Fja19yZXF1",
+            "aXJlZBgNIAEoCBItCg1jbGFpbV9vcHRpb25zGA4gASgLMhYuZGFlci5hcGku",
+            "Q2xhaW1PcHRpb25zEicKD3NlbGZfcXVhZF9jYXJkcxgPIAMoCzIOLmRhZXIu",
+            "YXBpLkNhcmQSIwoLYm90dG9tX2NhcmQYECABKAsyDi5kYWVyLmFwaS5DYXJk",
+            "EiMKC2NpcmNsZV9jYXJkGBEgASgLMg4uZGFlci5hcGkuQ2FyZBISCgpyZXN1",
+            "bHRfc2VxGBIgASgFEhwKFHNlbGZfY2FuX3NwZWNpYWxfd2luGBMgASgIEhoK",
+            "EmFjdGlvbl9kZWFkbGluZV9hdBgUIAEoAxI2Cg5yZWNvbW1lbmRhdGlvbhgV",
+            "IAEoCzIeLmRhZXIuYXBpLkFjdGlvblJlY29tbWVuZGF0aW9uEhgKEHByb3Rv",
+            "Y29sX3ZlcnNpb24YFiABKAUSIgoFdGFibGUYFyABKAsyEy5kYWVyLmFwaS5H",
+            "YW1lVGFibGUSHAoUc2VsZl9jYW5fZGVjbGFyZV9iYW8YGCABKAgSGwoTZGVj",
+            "bGFyZV9kZWFkbGluZV9tcxgZIAEoA0IPCg1fY3VycmVudF9zZWF0QgwKCl9z",
+            "ZWxmX3NlYXQirQQKCkdhbWVSZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRIOCgZy",
+            "ZWFzb24YAiABKAkSEwoLd2lubmVyX3NlYXQYAyABKAUSFgoOZGlzY2FyZGVy",
+            "X3NlYXQYBCABKAUSEAoId2luX3R5cGUYBSABKAkSDgoGaHVfc2h1GAYgASgF",
+            "EgsKA2ZhbhgHIAEoBRIOCgZwb2ludHMYCCABKAUSDgoGZGVsdGFzGAkgAygF",
+            "Eg4KBnFpYV9odRgKIAEoCBIPCgdsdWFuX2h1GAsgASgIEhIKCnJlc3VsdF9z",
+            "ZXEYDCABKAUSGAoQbmV4dF9kZWFsZXJfc2VhdBgNIAEoBRIQCghwYXR0ZXJu",
+            "cxgOIAMoCRIUCgx0b3RhbF9kZWx0YXMYDyADKAUSEQoJcmVkX2NvdW50GBAg",
+            "ASgFEgwKBHRpZXIYESABKAkSDwoHc3BlY2lhbBgSIAEoCRIUCghiYW9fdHlw",
+            "ZRgTIAEoCUICGAESIwoLYm90dG9tX2NhcmQYFCABKAsyDi5kYWVyLmFwaS5D",
+            "YXJkEhIKCnRpbmdfc2VhdHMYFSADKAUSDQoFcm91bmQYFiABKAUSEwoLZmlu",
+            "YWxfcm91bmQYFyABKAgSGgoSbWF0Y2hfdG90YWxfZGVsdGFzGBggAygFEhAK",
+            "CHJvdW5kX2lkGBkgASgJEhgKEHByb3RvY29sX3ZlcnNpb24YGyABKAUSEQoJ",
+            "YmFvX3NlYXRzGBwgAygFSgQIGhAbUgVoYW5kcyKIBAoHR2FtZUNtZBIVCg1j",
+            "bGllbnRfbXNnX2lkGAEgASgJEisKB2Rpc2NhcmQYAiABKAsyGC5kYWVyLmFw",
+            "aS5EaXNjYXJkUmVxdWVzdEgAEjUKDXNlbGZfZHJhd193aW4YAyABKAsyHC5k",
+            "YWVyLmFwaS5TZWxmRHJhd1dpblJlcXVlc3RIABI0CgxkZWNsYXJlX3F1YWQY",
+            "BCABKAsyHC5kYWVyLmFwaS5EZWNsYXJlUXVhZFJlcXVlc3RIABIsCghjbGFp",
+            "bV9odRgFIAEoCzIYLmRhZXIuYXBpLkNsYWltSHVSZXF1ZXN0SAASMAoKY2xh",
+            "aW1fcGVuZxgGIAEoCzIaLmRhZXIuYXBpLkNsYWltUGVuZ1JlcXVlc3RIABIu",
+            "CgljbGFpbV9jaGkYByABKAsyGS5kYWVyLmFwaS5DbGFpbUNoaVJlcXVlc3RI",
+            "ABIwCgpjbGFpbV96aGFvGAggASgLMhouZGFlci5hcGkuQ2xhaW1aaGFvUmVx",
+            "dWVzdEgAEiUKBHBhc3MYCSABKAsyFS5kYWVyLmFwaS5QYXNzUmVxdWVzdEgA",
+            "EjIKC2RlY2xhcmVfYmFvGAogASgLMhsuZGFlci5hcGkuRGVjbGFyZUJhb1Jl",
+            "cXVlc3RIABInCgV2b2ljZRgLIAEoCzIWLmRhZXIuYXBpLlZvaWNlUmVxdWVz",
+            "dEgAQgYKBGJvZHkqPAoEU3VpdBIUChBTVUlUX1VOU1BFQ0lGSUVEEAASDgoK",
+            "U1VJVF9MT1dFUhABEg4KClNVSVRfVVBQRVIQAippCghNZWxkS2luZBIUChBN",
+            "RUxEX1VOU1BFQ0lGSUVEEAASDQoJTUVMRF9QRU5HEAESDAoITUVMRF9LQU4Q",
+            "AhINCglNRUxEX1pIQU8QAxINCglNRUxEX0xPTkcQBBIMCghNRUxEX0NISRAF",
+            "QipaKGdpdGh1Yi5jb20vbXVxdWU3Nzc3NzcvZGFlcl9jb2RlL2FwaTthcGli",
+            "BnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Daer.Api.Suit), typeof(global::Daer.Api.MeldKind), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -122,8 +125,8 @@ namespace Daer.Api {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ClaimChiRequest), global::Daer.Api.ClaimChiRequest.Parser, new[]{ "Cards", "CompareCards" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.PassRequest), global::Daer.Api.PassRequest.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.DeclareBaoRequest), global::Daer.Api.DeclareBaoRequest.Parser, null, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.VoiceRequest), global::Daer.Api.VoiceRequest.Parser, new[]{ "VoiceId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.VoiceEvent), global::Daer.Api.VoiceEvent.Parser, new[]{ "Seat", "UserId", "Nickname", "VoiceId", "Text" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.VoiceRequest), global::Daer.Api.VoiceRequest.Parser, new[]{ "VoiceId", "VoiceKey", "DurationMs" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.VoiceEvent), global::Daer.Api.VoiceEvent.Parser, new[]{ "Seat", "UserId", "Nickname", "VoiceId", "Text", "VoiceKey", "DurationMs", "Url" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ChiOption), global::Daer.Api.ChiOption.Parser, new[]{ "First", "Second", "CompareOptions" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ChiCompareOption), global::Daer.Api.ChiCompareOption.Parser, new[]{ "Cards" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ClaimOptions), global::Daer.Api.ClaimOptions.Parser, new[]{ "CanHu", "CanPeng", "CanZhao", "CanChi", "ChiOptions", "MustClaim" }, null, null, null, null),
@@ -131,7 +134,7 @@ namespace Daer.Api {
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameSeatTable), global::Daer.Api.GameSeatTable.Parser, new[]{ "Seat", "Melds", "Discards", "ExposedDraws", "DiscardTags" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameTable), global::Daer.Api.GameTable.Parser, new[]{ "Seats" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.ActionRecommendation), global::Daer.Api.ActionRecommendation.Parser, new[]{ "Action", "Card", "Cards", "CompareCards", "Reason", "Score" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameState), global::Daer.Api.GameState.Parser, new[]{ "RoomId", "Phase", "CurrentSeat", "DealerSeat", "WallRemain", "LastDiscard", "LastDiscardSeat", "Players", "SelfSeat", "SelfHand", "ClaimDeadlineMs", "LastCardIsDraw", "DrawAckRequired", "ClaimOptions", "SelfQuadCards", "CircleCard", "ResultSeq", "SelfCanSpecialWin", "ActionDeadlineAt", "Recommendation", "ProtocolVersion", "Table", "SelfCanDeclareBao", "DeclareDeadlineMs" }, new[]{ "CurrentSeat", "SelfSeat" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameState), global::Daer.Api.GameState.Parser, new[]{ "RoomId", "Phase", "CurrentSeat", "DealerSeat", "WallRemain", "LastDiscard", "LastDiscardSeat", "Players", "SelfSeat", "SelfHand", "ClaimDeadlineMs", "LastCardIsDraw", "DrawAckRequired", "ClaimOptions", "SelfQuadCards", "BottomCard", "CircleCard", "ResultSeq", "SelfCanSpecialWin", "ActionDeadlineAt", "Recommendation", "ProtocolVersion", "Table", "SelfCanDeclareBao", "DeclareDeadlineMs" }, new[]{ "CurrentSeat", "SelfSeat" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameResult), global::Daer.Api.GameResult.Parser, new[]{ "RoomId", "Reason", "WinnerSeat", "DiscarderSeat", "WinType", "HuShu", "Fan", "Points", "Deltas", "QiaHu", "LuanHu", "ResultSeq", "NextDealerSeat", "Patterns", "TotalDeltas", "RedCount", "Tier", "Special", "BaoType", "BottomCard", "TingSeats", "Round", "FinalRound", "MatchTotalDeltas", "RoundId", "ProtocolVersion", "BaoSeats" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Daer.Api.GameCmd), global::Daer.Api.GameCmd.Parser, new[]{ "ClientMsgId", "Discard", "SelfDrawWin", "DeclareQuad", "ClaimHu", "ClaimPeng", "ClaimChi", "ClaimZhao", "Pass", "DeclareBao", "Voice" }, new[]{ "Body" }, null, null, null)
           }));
@@ -2384,8 +2387,11 @@ namespace Daer.Api {
   }
 
   /// <summary>
-  /// VoiceRequest 发送一条预设语音。
-  /// 服务端只接受内置预设的 voice_id，不接受客户端自定义文本。
+  /// VoiceRequest 发送一条语音。
+  /// 两种模式二选一：
+  ///   - 预设语音：voice_id > 0，voice_key 留空；
+  ///   - 录音语音：voice_key 为 /api/v1/rpc/voice_upload 返回的 voice_key，voice_id 留空。
+  /// 服务端不接受客户端自定义文本。
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class VoiceRequest : pb::IMessage<VoiceRequest>
@@ -2423,6 +2429,8 @@ namespace Daer.Api {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public VoiceRequest(VoiceRequest other) : this() {
       voiceId_ = other.voiceId_;
+      voiceKey_ = other.voiceKey_;
+      durationMs_ = other.durationMs_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2447,6 +2455,36 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "voice_key" field.</summary>
+    public const int VoiceKeyFieldNumber = 2;
+    private string voiceKey_ = "";
+    /// <summary>
+    /// 录音语音 ID；由 voice_upload 返回，24 小时内有效。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string VoiceKey {
+      get { return voiceKey_; }
+      set {
+        voiceKey_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "duration_ms" field.</summary>
+    public const int DurationMsFieldNumber = 3;
+    private int durationMs_;
+    /// <summary>
+    /// 录音时长（毫秒），仅展示用；与上传时一致。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int DurationMs {
+      get { return durationMs_; }
+      set {
+        durationMs_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2463,6 +2501,8 @@ namespace Daer.Api {
         return true;
       }
       if (VoiceId != other.VoiceId) return false;
+      if (VoiceKey != other.VoiceKey) return false;
+      if (DurationMs != other.DurationMs) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2471,6 +2511,8 @@ namespace Daer.Api {
     public override int GetHashCode() {
       int hash = 1;
       if (VoiceId != 0) hash ^= VoiceId.GetHashCode();
+      if (VoiceKey.Length != 0) hash ^= VoiceKey.GetHashCode();
+      if (DurationMs != 0) hash ^= DurationMs.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2493,6 +2535,14 @@ namespace Daer.Api {
         output.WriteRawTag(8);
         output.WriteInt32(VoiceId);
       }
+      if (VoiceKey.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(VoiceKey);
+      }
+      if (DurationMs != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(DurationMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2507,6 +2557,14 @@ namespace Daer.Api {
         output.WriteRawTag(8);
         output.WriteInt32(VoiceId);
       }
+      if (VoiceKey.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(VoiceKey);
+      }
+      if (DurationMs != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(DurationMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2519,6 +2577,12 @@ namespace Daer.Api {
       int size = 0;
       if (VoiceId != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(VoiceId);
+      }
+      if (VoiceKey.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(VoiceKey);
+      }
+      if (DurationMs != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(DurationMs);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2534,6 +2598,12 @@ namespace Daer.Api {
       }
       if (other.VoiceId != 0) {
         VoiceId = other.VoiceId;
+      }
+      if (other.VoiceKey.Length != 0) {
+        VoiceKey = other.VoiceKey;
+      }
+      if (other.DurationMs != 0) {
+        DurationMs = other.DurationMs;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2556,6 +2626,14 @@ namespace Daer.Api {
             break;
           case 8: {
             VoiceId = input.ReadInt32();
+            break;
+          }
+          case 18: {
+            VoiceKey = input.ReadString();
+            break;
+          }
+          case 24: {
+            DurationMs = input.ReadInt32();
             break;
           }
         }
@@ -2581,6 +2659,14 @@ namespace Daer.Api {
             VoiceId = input.ReadInt32();
             break;
           }
+          case 18: {
+            VoiceKey = input.ReadString();
+            break;
+          }
+          case 24: {
+            DurationMs = input.ReadInt32();
+            break;
+          }
         }
       }
     }
@@ -2589,9 +2675,9 @@ namespace Daer.Api {
   }
 
   /// <summary>
-  /// VoiceEvent 房间内的预设语音广播。
+  /// VoiceEvent 房间内的语音广播。
   /// 广播 op_code=GAME_EVENT_VOICE，所有房间成员都会收到；客户端按 voice_id 播放本地音频，
-  /// 并使用 nickname + text 展示字幕/动态记录。
+  /// 或按 url 拉取录音音频，并使用 nickname + text 展示字幕/动态记录。
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class VoiceEvent : pb::IMessage<VoiceEvent>
@@ -2633,6 +2719,9 @@ namespace Daer.Api {
       nickname_ = other.nickname_;
       voiceId_ = other.voiceId_;
       text_ = other.text_;
+      voiceKey_ = other.voiceKey_;
+      durationMs_ = other.durationMs_;
+      url_ = other.url_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2691,7 +2780,7 @@ namespace Daer.Api {
     public const int VoiceIdFieldNumber = 4;
     private int voiceId_;
     /// <summary>
-    /// 预设语音编号。
+    /// 预设语音编号；录音语音为 0。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -2717,6 +2806,51 @@ namespace Daer.Api {
       }
     }
 
+    /// <summary>Field number for the "voice_key" field.</summary>
+    public const int VoiceKeyFieldNumber = 6;
+    private string voiceKey_ = "";
+    /// <summary>
+    /// 录音语音 ID；预设语音为空。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string VoiceKey {
+      get { return voiceKey_; }
+      set {
+        voiceKey_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "duration_ms" field.</summary>
+    public const int DurationMsFieldNumber = 7;
+    private int durationMs_;
+    /// <summary>
+    /// 录音时长（毫秒）；预设语音为 0。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int DurationMs {
+      get { return durationMs_; }
+      set {
+        durationMs_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "url" field.</summary>
+    public const int UrlFieldNumber = 8;
+    private string url_ = "";
+    /// <summary>
+    /// 录音音频下载地址（带时效签名）；预设语音为空。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Url {
+      get { return url_; }
+      set {
+        url_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2737,6 +2871,9 @@ namespace Daer.Api {
       if (Nickname != other.Nickname) return false;
       if (VoiceId != other.VoiceId) return false;
       if (Text != other.Text) return false;
+      if (VoiceKey != other.VoiceKey) return false;
+      if (DurationMs != other.DurationMs) return false;
+      if (Url != other.Url) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2749,6 +2886,9 @@ namespace Daer.Api {
       if (Nickname.Length != 0) hash ^= Nickname.GetHashCode();
       if (VoiceId != 0) hash ^= VoiceId.GetHashCode();
       if (Text.Length != 0) hash ^= Text.GetHashCode();
+      if (VoiceKey.Length != 0) hash ^= VoiceKey.GetHashCode();
+      if (DurationMs != 0) hash ^= DurationMs.GetHashCode();
+      if (Url.Length != 0) hash ^= Url.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2787,6 +2927,18 @@ namespace Daer.Api {
         output.WriteRawTag(42);
         output.WriteString(Text);
       }
+      if (VoiceKey.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(VoiceKey);
+      }
+      if (DurationMs != 0) {
+        output.WriteRawTag(56);
+        output.WriteInt32(DurationMs);
+      }
+      if (Url.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(Url);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2817,6 +2969,18 @@ namespace Daer.Api {
         output.WriteRawTag(42);
         output.WriteString(Text);
       }
+      if (VoiceKey.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(VoiceKey);
+      }
+      if (DurationMs != 0) {
+        output.WriteRawTag(56);
+        output.WriteInt32(DurationMs);
+      }
+      if (Url.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(Url);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2841,6 +3005,15 @@ namespace Daer.Api {
       }
       if (Text.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(Text);
+      }
+      if (VoiceKey.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(VoiceKey);
+      }
+      if (DurationMs != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(DurationMs);
+      }
+      if (Url.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Url);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2868,6 +3041,15 @@ namespace Daer.Api {
       }
       if (other.Text.Length != 0) {
         Text = other.Text;
+      }
+      if (other.VoiceKey.Length != 0) {
+        VoiceKey = other.VoiceKey;
+      }
+      if (other.DurationMs != 0) {
+        DurationMs = other.DurationMs;
+      }
+      if (other.Url.Length != 0) {
+        Url = other.Url;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2908,6 +3090,18 @@ namespace Daer.Api {
             Text = input.ReadString();
             break;
           }
+          case 50: {
+            VoiceKey = input.ReadString();
+            break;
+          }
+          case 56: {
+            DurationMs = input.ReadInt32();
+            break;
+          }
+          case 66: {
+            Url = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -2945,6 +3139,18 @@ namespace Daer.Api {
           }
           case 42: {
             Text = input.ReadString();
+            break;
+          }
+          case 50: {
+            VoiceKey = input.ReadString();
+            break;
+          }
+          case 56: {
+            DurationMs = input.ReadInt32();
+            break;
+          }
+          case 66: {
+            Url = input.ReadString();
             break;
           }
         }
@@ -4019,7 +4225,7 @@ namespace Daer.Api {
     public const int QuadActionCountFieldNumber = 10;
     private int quadActionCount_;
     /// <summary>
-    /// 招+垅总次数；大于 1 时触发八块免出。
+    /// 招+垅总次数，仅作统计；免出牌改由招的次数与垅规则决定。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -5479,6 +5685,7 @@ namespace Daer.Api {
       drawAckRequired_ = other.drawAckRequired_;
       claimOptions_ = other.claimOptions_ != null ? other.claimOptions_.Clone() : null;
       selfQuadCards_ = other.selfQuadCards_.Clone();
+      bottomCard_ = other.bottomCard_ != null ? other.bottomCard_.Clone() : null;
       circleCard_ = other.circleCard_ != null ? other.circleCard_.Clone() : null;
       resultSeq_ = other.resultSeq_;
       selfCanSpecialWin_ = other.selfCanSpecialWin_;
@@ -5758,6 +5965,21 @@ namespace Daer.Api {
       get { return selfQuadCards_; }
     }
 
+    /// <summary>Field number for the "bottom_card" field.</summary>
+    public const int BottomCardFieldNumber = 16;
+    private global::Daer.Api.Card bottomCard_;
+    /// <summary>
+    /// 牌桌中央底牌位展示的牌：红底或堂底归开启且到达翻开时机（开局翻/结束翻）时为本局底牌（牌墙最后一张）；否则为空。
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Daer.Api.Card BottomCard {
+      get { return bottomCard_; }
+      set {
+        bottomCard_ = value;
+      }
+    }
+
     /// <summary>Field number for the "circle_card" field.</summary>
     public const int CircleCardFieldNumber = 17;
     private global::Daer.Api.Card circleCard_;
@@ -5837,7 +6059,7 @@ namespace Daer.Api {
     public const int ProtocolVersionFieldNumber = 22;
     private int protocolVersion_;
     /// <summary>
-    /// 协议版本号，见 api.ProtocolVersion（当前为 4）。
+    /// 协议版本号，见 api.ProtocolVersion。
     /// 客户端据此判断服务端协议能力，新增字段/语义变更时递增。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -5924,6 +6146,7 @@ namespace Daer.Api {
       if (DrawAckRequired != other.DrawAckRequired) return false;
       if (!object.Equals(ClaimOptions, other.ClaimOptions)) return false;
       if(!selfQuadCards_.Equals(other.selfQuadCards_)) return false;
+      if (!object.Equals(BottomCard, other.BottomCard)) return false;
       if (!object.Equals(CircleCard, other.CircleCard)) return false;
       if (ResultSeq != other.ResultSeq) return false;
       if (SelfCanSpecialWin != other.SelfCanSpecialWin) return false;
@@ -5955,6 +6178,7 @@ namespace Daer.Api {
       if (DrawAckRequired != false) hash ^= DrawAckRequired.GetHashCode();
       if (claimOptions_ != null) hash ^= ClaimOptions.GetHashCode();
       hash ^= selfQuadCards_.GetHashCode();
+      if (bottomCard_ != null) hash ^= BottomCard.GetHashCode();
       if (circleCard_ != null) hash ^= CircleCard.GetHashCode();
       if (ResultSeq != 0) hash ^= ResultSeq.GetHashCode();
       if (SelfCanSpecialWin != false) hash ^= SelfCanSpecialWin.GetHashCode();
@@ -6030,6 +6254,10 @@ namespace Daer.Api {
         output.WriteMessage(ClaimOptions);
       }
       selfQuadCards_.WriteTo(output, _repeated_selfQuadCards_codec);
+      if (bottomCard_ != null) {
+        output.WriteRawTag(130, 1);
+        output.WriteMessage(BottomCard);
+      }
       if (circleCard_ != null) {
         output.WriteRawTag(138, 1);
         output.WriteMessage(CircleCard);
@@ -6124,6 +6352,10 @@ namespace Daer.Api {
         output.WriteMessage(ClaimOptions);
       }
       selfQuadCards_.WriteTo(ref output, _repeated_selfQuadCards_codec);
+      if (bottomCard_ != null) {
+        output.WriteRawTag(130, 1);
+        output.WriteMessage(BottomCard);
+      }
       if (circleCard_ != null) {
         output.WriteRawTag(138, 1);
         output.WriteMessage(CircleCard);
@@ -6207,6 +6439,9 @@ namespace Daer.Api {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(ClaimOptions);
       }
       size += selfQuadCards_.CalculateSize(_repeated_selfQuadCards_codec);
+      if (bottomCard_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(BottomCard);
+      }
       if (circleCard_ != null) {
         size += 2 + pb::CodedOutputStream.ComputeMessageSize(CircleCard);
       }
@@ -6286,6 +6521,12 @@ namespace Daer.Api {
         ClaimOptions.MergeFrom(other.ClaimOptions);
       }
       selfQuadCards_.Add(other.selfQuadCards_);
+      if (other.bottomCard_ != null) {
+        if (bottomCard_ == null) {
+          BottomCard = new global::Daer.Api.Card();
+        }
+        BottomCard.MergeFrom(other.BottomCard);
+      }
       if (other.circleCard_ != null) {
         if (circleCard_ == null) {
           CircleCard = new global::Daer.Api.Card();
@@ -6402,6 +6643,13 @@ namespace Daer.Api {
           }
           case 122: {
             selfQuadCards_.AddEntriesFrom(input, _repeated_selfQuadCards_codec);
+            break;
+          }
+          case 130: {
+            if (bottomCard_ == null) {
+              BottomCard = new global::Daer.Api.Card();
+            }
+            input.ReadMessage(BottomCard);
             break;
           }
           case 138: {
@@ -6529,6 +6777,13 @@ namespace Daer.Api {
           }
           case 122: {
             selfQuadCards_.AddEntriesFrom(ref input, _repeated_selfQuadCards_codec);
+            break;
+          }
+          case 130: {
+            if (bottomCard_ == null) {
+              BottomCard = new global::Daer.Api.Card();
+            }
+            input.ReadMessage(BottomCard);
             break;
           }
           case 138: {
@@ -6753,7 +7008,7 @@ namespace Daer.Api {
     public const int FanFieldNumber = 7;
     private int fan_;
     /// <summary>
-    /// 番数（含恰/乱、自摸、特殊番型）。
+    /// 总倍数（各名堂倍数连乘；0 表示无名堂）。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -6859,9 +7114,11 @@ namespace Daer.Api {
         = pb::FieldCodec.ForString(114);
     private readonly pbc::RepeatedField<string> patterns_ = new pbc::RepeatedField<string>();
     /// <summary>
-    /// 番型标识列表，前端可映射为中文展示；常见值：
-    ///   self_draw / qia_hu / luan_hu / black_opening / black_hu /
-    ///   red_bottom_follow / hall_bottom_gui / three_long_four_kan / three_zhao / air_fly 等。
+    /// 名堂标识列表，前端可映射为中文展示；常见值：
+    ///   self_draw / black_opening / black_hu / red_hu / kun_hu / gui / circle /
+    ///   tian_hu / di_hu / air_fly / water_drift / sea_bottom / sea_bottom_pao /
+    ///   whole_hu_double / red_bottom / hall_bottom_gui / qr_code /
+    ///   bao_pai_1 / bao_pai_2 / bao_pai_3 / three_long_four_kan / three_zhao 等。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -6917,8 +7174,7 @@ namespace Daer.Api {
     public const int SpecialFieldNumber = 18;
     private string special_ = "";
     /// <summary>
-    /// 特殊胡来源：
-    ///   ""（普通）/ three_long_four_kan / three_zhao / black_opening / air_fly。
+    /// 特殊胡来源：""（普通）/ three_long_four_kan / three_zhao / black_opening。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -6933,8 +7189,9 @@ namespace Daer.Api {
     public const int BaoTypeFieldNumber = 19;
     private string baoType_ = "";
     /// <summary>
-    /// 爆牌类型：空 / 地爆 / 顶爆 / 天爆。
+    /// 已废弃：爆牌统一按爆牌人数计「爆牌×N」番，恒为空。
     /// </summary>
+    [global::System.ObsoleteAttribute]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public string BaoType {
@@ -6948,7 +7205,7 @@ namespace Daer.Api {
     public const int BottomCardFieldNumber = 20;
     private global::Daer.Api.Card bottomCard_;
     /// <summary>
-    /// 红底判定牌：胡牌后牌堆第一张，牌堆为空时取牌堆最后一张。
+    /// 本局底牌（发牌时牌墙最后一张），红底与堂底归共用。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -7036,7 +7293,7 @@ namespace Daer.Api {
     public const int ProtocolVersionFieldNumber = 27;
     private int protocolVersion_;
     /// <summary>
-    /// 协议版本号，见 api.ProtocolVersion（当前为 4）。
+    /// 协议版本号，见 api.ProtocolVersion。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]

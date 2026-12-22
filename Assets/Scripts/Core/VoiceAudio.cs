@@ -31,5 +31,24 @@ namespace ChangPai.Core
             Debug.Log($"[Voice] 编辑器/PC 环境不播放语音音频 voiceId={voiceId}");
 #endif
         }
+
+        /// <summary>播放服务端下发的录音语音地址（带时效签名）。多个候选地址用 '|' 分隔，播放失败会自动换下一个。</summary>
+        public static void PlayUrl(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return;
+
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+            try
+            {
+                WXAUDIO_Play(url);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Voice] 播放录音语音失败: " + e.Message);
+            }
+#else
+            Debug.Log("[Voice] 编辑器/PC 环境不播放录音语音：" + url);
+#endif
+        }
     }
 }

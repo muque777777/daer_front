@@ -23,6 +23,8 @@ namespace ChangPai.Net
             { MessageIds.VoteResultPush, DissolveVoteResult.Parser },
             { MessageIds.SessionResultPush, SessionResult.Parser },
             { MessageIds.LastSessionPush, SessionResult.Parser },
+            { MessageIds.KickVoteResultPush, KickVoteResult.Parser },
+            { MessageIds.VoiceRevokedPush, VoiceRevokedEvent.Parser },
             { MessageIds.HeartbeatResp, HeartbeatResp.Parser },
             { MessageIds.ReconnectResp, ReconnectResp.Parser },
 

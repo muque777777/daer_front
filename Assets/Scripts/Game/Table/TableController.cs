@@ -43,6 +43,12 @@ namespace ChangPai.Game
         [SerializeField] private Button rulesButton;
         [SerializeField] private Button voiceButton;
         [SerializeField] private Button switchButton;
+        [Tooltip("横竖屏按钮下方的投票按钮；预制件中已摆放")]
+        [SerializeField] private Button voteButton;
+        [Tooltip("按住说话按钮；预制件中已摆放")]
+        [SerializeField] private Button holdTalkButton;
+        [Tooltip("录音浮层；预制件中已摆放，默认隐藏")]
+        [SerializeField] private VoiceRecordHud voiceRecordHud;
 
         [Header("准备")]
         [Tooltip("可选；预制件未配置时会在运行时自动创建")]
@@ -114,11 +120,15 @@ namespace ChangPai.Game
 
         private Text _exitButtonText;
 
-        // 按住说话：运行时创建的语音按钮与录音浮层。
-        private Button _holdTalkButton;
+        // 按住说话：按钮与录音浮层均来自预制件，代码只做事件绑定。
         private VoiceRecordHud _voiceHud;
         private bool _holdingTalk;
         private bool _talkStarted;
+        private bool _voiceUploading;
+
+        // 断线重放/重复广播时同一条录音可能收到多次，3 秒内只播放一次。
+        private string _lastVoiceKey;
+        private float _lastVoiceAt;
 
         // 位置相近确认弹窗（H5：确认后保留等待态，服务端确认后自动关闭；8 秒未生效可重试）。
         private LocationConfirmPanel _locationPanel;
@@ -128,6 +138,9 @@ namespace ChangPai.Game
         // 行牌中的解散投票弹窗（不可手动关闭，收到结果后自动关闭）。
         private DissolveVotePanel _votePanel;
         private float _votePanelGraceUntil;
+        // 等待阶段的踢人投票弹窗。
+        private KickVotePanel _kickVotePanel;
+        private float _kickVoteGraceUntil;
         private bool _leavePending;
 
         // 场结算：本局结算弹窗还开着时先挂起，等玩家关闭后再展示。
@@ -153,6 +166,7 @@ namespace ChangPai.Game
             if (rulesButton != null) rulesButton.onClick.AddListener(OnRulesClicked);
             if (voiceButton != null) voiceButton.onClick.AddListener(OnVoiceClicked);
             if (switchButton != null) switchButton.onClick.AddListener(OnSwitchClicked);
+            if (voteButton != null) voteButton.onClick.AddListener(OnVoteClicked);
 
             _exitButtonText = exitButton != null ? exitButton.GetComponentInChildren<Text>() : null;
             if (_exitButtonText != null)
@@ -167,8 +181,9 @@ namespace ChangPai.Game
             EnsureReadyButton();
             EnsureLastSessionButton();
             EnsureActionBar();
-            EnsureHoldTalkButton();
-            EnsureVoiceHud();
+            BindHoldTalkButton();
+            _voiceHud = voiceRecordHud;
+            if (_voiceHud != null) _voiceHud.Hide();
             RenameVoiceButtonToChat();
             BuildSpecialCardDisplay();
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
@@ -187,6 +202,8 @@ namespace ChangPai.Game
             TableManager.VoiceReceived += OnVoiceReceived;
             TableManager.GameResultReceived += OnGameResultReceived;
             TableManager.VoteResultReceived += OnVoteResult;
+            TableManager.KickVoteResultReceived += OnKickVoteResult;
+            TableManager.VoiceRevokedReceived += OnVoiceRevoked;
             TableManager.SessionResultReceived += OnSessionResultReceived;
             TableManager.LastSessionUpdated += OnLastSessionUpdated;
             if (uiManager != null) uiManager.PanelClosed += OnPanelClosed;
@@ -226,6 +243,8 @@ namespace ChangPai.Game
             TableManager.VoiceReceived -= OnVoiceReceived;
             TableManager.GameResultReceived -= OnGameResultReceived;
             TableManager.VoteResultReceived -= OnVoteResult;
+            TableManager.KickVoteResultReceived -= OnKickVoteResult;
+            TableManager.VoiceRevokedReceived -= OnVoiceRevoked;
             TableManager.SessionResultReceived -= OnSessionResultReceived;
             TableManager.LastSessionUpdated -= OnLastSessionUpdated;
             if (uiManager != null) uiManager.PanelClosed -= OnPanelClosed;
@@ -242,6 +261,7 @@ namespace ChangPai.Game
             RefreshCountdown();
             RefreshVoteCooldown();
             TickVotePanelGrace();
+            TickKickVotePanelGrace();
             TickLocationConfirm();
         }
 
@@ -384,6 +404,7 @@ namespace ChangPai.Game
             RefreshLocationConfirm(room);
             RefreshExitButton(room);
             RefreshDissolveVotePanel(room);
+            RefreshKickVotePanel(room);
 
             RenderPlayAreas(room);
             RenderMelds(room);
@@ -1429,14 +1450,9 @@ namespace ChangPai.Game
 
         private void OnVoiceReceived(Api.VoiceEvent push)
         {
-            Debug.Log($"[Table] 收到语音 seat={push.Seat} nickname={push.Nickname} voiceId={push.VoiceId} text={push.Text}");
-            VoiceAudio.Play(push.VoiceId);
-            // 服务端下发的 text 为准，缺失时回退本地预设，保证字幕一致。
-            string text = !string.IsNullOrEmpty(push.Text)
-                ? push.Text
-                : push.VoiceId >= 1 && push.VoiceId <= VoicePanel.Presets.Length
-                    ? VoicePanel.Presets[push.VoiceId - 1]
-                    : "（快捷语音）";
+            Debug.Log($"[Table] 收到语音 seat={push.Seat} nickname={push.Nickname} voiceId={push.VoiceId} " +
+                      $"voiceKey={push.VoiceKey} duration={push.DurationMs} url={push.Url}");
+
             string who = push.Nickname;
             if (string.IsNullOrEmpty(who))
             {
@@ -1445,55 +1461,96 @@ namespace ChangPai.Game
                     : null;
                 who = speaker != null ? speaker.Nickname : "玩家";
             }
+
+            // 录音语音：播放服务端签名地址，字幕只显示发送者与时长。
+            if (!string.IsNullOrEmpty(push.VoiceKey))
+            {
+                // 同一条语音在重连重放时可能重复下发，短时间内只播一次。
+                if (push.VoiceKey == _lastVoiceKey && Time.unscaledTime - _lastVoiceAt < 3f)
+                    return;
+                _lastVoiceKey = push.VoiceKey;
+                _lastVoiceAt = Time.unscaledTime;
+
+                string url = ResolveVoiceUrl(push.Url);
+                Debug.Log($"[Table] 播放录音语音 url={url}");
+                VoiceAudio.PlayUrl(url);
+                float seconds = Mathf.Max(0.1f, push.DurationMs / 1000f);
+                AppBootstrap.ShowToast($"{who}：语音 {seconds:0.#} 秒");
+                return;
+            }
+
+            VoiceAudio.Play(push.VoiceId);
+            // 服务端下发的 text 为准，缺失时回退本地预设，保证字幕一致。
+            string text = !string.IsNullOrEmpty(push.Text)
+                ? push.Text
+                : push.VoiceId >= 1 && push.VoiceId <= VoicePanel.Presets.Length
+                    ? VoicePanel.Presets[push.VoiceId - 1]
+                    : "（快捷语音）";
             AppBootstrap.ShowToast($"{who}：{text}");
+        }
+
+        private void OnVoiceRevoked(Api.VoiceRevokedEvent push)
+        {
+            if (push == null) return;
+            Debug.Log($"[Table] 语音已撤回 key={push.VoiceKey} reason={push.Reason}");
+            AppBootstrap.ShowToast("一条语音已被撤回");
+        }
+
+        /// <summary>
+        /// 服务端可能按自己的配置下发 127.0.0.1/localhost 的播放地址，
+        /// 真机上这个地址指向手机自身。这里在保留签名和路径的前提下生成候选地址，
+        /// 由 WXAUDIO_Play 按顺序尝试，避免依赖服务端配置。
+        /// 多个地址用 '|' 分隔。
+        /// </summary>
+        private static string ResolveVoiceUrl(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return url;
+
+            string serverUrl = NetworkManager.Exists ? NetworkManager.Instance.ServerUrl : null;
+            if (string.IsNullOrEmpty(serverUrl)) return url;
+
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var voiceUri)) return url;
+            // 已经是可达地址（正式环境配置了公网域名）时直接用。
+            if (!voiceUri.IsLoopback) return url;
+            if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out var apiUri)) return url;
+
+            var candidates = new List<string>();
+            void Add(UriBuilder builder)
+            {
+                string candidate = builder.Uri.ToString();
+                if (!candidates.Contains(candidate)) candidates.Add(candidate);
+            }
+
+            // 1) 换成客户端实际连接的服务器（host + port，通常带端口映射/代理）。
+            Add(new UriBuilder(voiceUri) { Scheme = apiUri.Scheme, Host = apiUri.Host, Port = apiUri.Port });
+            // 2) 只换 host，保留服务端原始端口（服务端默认 :8080）。
+            Add(new UriBuilder(voiceUri) { Scheme = apiUri.Scheme, Host = apiUri.Host });
+            // 3) 原始地址兜底（PC 编辑器/本机调试可用）。
+            Add(new UriBuilder(voiceUri));
+
+            return string.Join("|", candidates);
         }
 
         // ============================== 按住说话 ==============================
 
-        /// <summary>预制件没有按住说话按钮时，运行时在「聊天」按钮旁创建。</summary>
-        private void EnsureHoldTalkButton()
+        /// <summary>按住说话按钮来自预制件，这里只绑定按下/松开/上滑取消事件。</summary>
+        private void BindHoldTalkButton()
         {
-            if (_holdTalkButton != null) return;
+            if (holdTalkButton == null) return;
 
-            Transform parent = voiceButton != null ? voiceButton.transform.parent : transform;
-            var button = RuntimeUi.CreateButton("_btnHoldTalk", parent, "语音", 30,
-                new Vector2(132f, 72f), Vector2.zero, null, RuntimeUi.ButtonColor);
-            _holdTalkButton = button;
-
-            var rect = (RectTransform)button.transform;
-            if (voiceButton != null)
+            var hold = holdTalkButton.GetComponent<HoldToTalkButton>();
+            if (hold == null)
             {
-                var source = (RectTransform)voiceButton.transform;
-                rect.anchorMin = source.anchorMin;
-                rect.anchorMax = source.anchorMax;
-                rect.pivot = source.pivot;
-                rect.sizeDelta = source.sizeDelta;
-                rect.anchoredPosition = source.anchoredPosition + new Vector2(-(source.sizeDelta.x + 14f), 0f);
-                rect.SetSiblingIndex(source.GetSiblingIndex());
-
-                var image = button.targetGraphic as Image;
-                var sourceImage = voiceButton.targetGraphic as Image;
-                if (image != null && sourceImage != null) image.color = sourceImage.color;
-            }
-            else
-            {
-                rect.anchorMin = new Vector2(1f, 0f);
-                rect.anchorMax = new Vector2(1f, 0f);
-                rect.pivot = new Vector2(1f, 0f);
-                rect.anchoredPosition = new Vector2(-188f, 40f);
-                rect.sizeDelta = new Vector2(132f, 72f);
+                Debug.LogWarning("[Table] 预制件的语音按钮缺少 HoldToTalkButton 组件");
+                return;
             }
 
-            var hold = button.gameObject.AddComponent<HoldToTalkButton>();
+            hold.Pressed -= OnHoldTalkPressed;
+            hold.Released -= OnHoldTalkReleased;
+            hold.CancelChanged -= OnHoldTalkCancelChanged;
             hold.Pressed += OnHoldTalkPressed;
             hold.Released += OnHoldTalkReleased;
             hold.CancelChanged += OnHoldTalkCancelChanged;
-        }
-
-        private void EnsureVoiceHud()
-        {
-            if (_voiceHud != null) return;
-            _voiceHud = VoiceRecordHud.Create(transform);
         }
 
         /// <summary>原快捷语音按钮改为「聊天」，新按钮「语音」负责按住说话。</summary>
@@ -1544,9 +1601,43 @@ namespace ChangPai.Game
             _talkStarted = false;
             if (_voiceHud != null) _voiceHud.Hide();
 
-            // 后端上传接口就绪前先提示成功，录音文件保留在 clip 中方便后续接入。
-            Debug.Log($"[Voice] 录音完成 duration={clip.DurationMs}ms size={clip.SizeBytes}B path={clip.FilePath}");
-            AppBootstrap.ShowToast($"语音已发送（{clip.DurationMs / 1000f:0.0} 秒）");
+            if (clip == null) return;
+            if (_voiceUploading)
+            {
+                AppBootstrap.ShowToast("上一条语音还在发送中");
+                return;
+            }
+
+            var room = TableManager.Room;
+            if (room == null || room.RoomId <= 0 || !GameNet.IsConnected || !NetworkManager.Exists)
+            {
+                AppBootstrap.ShowToast("语音发送失败：未连接服务器");
+                return;
+            }
+
+            byte[] audio = VoiceRecorder.ReadClipBytes(clip);
+            if (audio == null || audio.Length == 0)
+            {
+                AppBootstrap.ShowToast("读取录音失败，请重试");
+                return;
+            }
+
+            _voiceUploading = true;
+            AppBootstrap.ShowToast("语音发送中…");
+            NetworkManager.Instance.UploadVoice(audio, clip.DurationMs, room.RoomId.ToString(), "audio/mpeg",
+                response =>
+                {
+                    _voiceUploading = false;
+                    int duration = response.DurationMs > 0 ? response.DurationMs : clip.DurationMs;
+                    TableReq.SendVoiceKey(response.VoiceKey, duration, OnActionFailed);
+                    AppBootstrap.ShowToast($"语音已发送（{duration / 1000f:0.0} 秒）");
+                },
+                error =>
+                {
+                    _voiceUploading = false;
+                    Debug.LogWarning($"[Voice] 录音上传失败: {error}");
+                    AppBootstrap.ShowToast(error);
+                });
         }
 
         private void OnHoldTalkCancelChanged(bool cancelled)
@@ -1650,6 +1741,12 @@ namespace ChangPai.Game
         /// <summary>任意弹窗关闭：若有挂起的场结算且已无弹窗，再展示出来。</summary>
         private void OnPanelClosed(UIPanel panel)
         {
+            if (panel is KickVotePanel && ReferenceEquals(panel, _kickVotePanel))
+            {
+                _kickVotePanel = null;
+                _kickVoteGraceUntil = 0f;
+            }
+
             if (_pendingSession == null || uiManager == null) return;
             if (uiManager.OpenCount > 0) return;
 
@@ -2286,6 +2383,123 @@ namespace ChangPai.Game
             }
 
             return head + "：" + (parts.Count > 0 ? string.Join(" · ", parts) : "—");
+        }
+
+        // ============================== 踢人投票 ==============================
+
+        /// <summary>横竖屏按钮下方的「投票」入口：等待阶段发起或参与踢人投票。</summary>
+        private void OnVoteClicked()
+        {
+            var room = TableManager.Room;
+            if (room == null)
+            {
+                AppBootstrap.ShowToast("房间信息未同步");
+                return;
+            }
+            if (uiManager == null) return;
+
+            if (room.KickVote != null)
+            {
+                ShowKickVotePanel(room);
+                return;
+            }
+            if (room.State != 1)
+            {
+                AppBootstrap.ShowToast("仅等待开局时才能发起踢人投票");
+                return;
+            }
+            if (room.Matchmaking || room.Training)
+            {
+                AppBootstrap.ShowToast("匹配房/训练房不支持踢人");
+                return;
+            }
+            if (room.Seats.Count < 3)
+            {
+                AppBootstrap.ShowToast("至少 3 人才能发起踢人投票");
+                return;
+            }
+
+            ShowKickVotePanel(room);
+        }
+
+        private void ShowKickVotePanel(RoomState room)
+        {
+            if (uiManager == null) return;
+
+            _kickVoteGraceUntil = 0f;
+            var panel = uiManager.Show<KickVotePanel>();
+            if (panel == null) return;
+
+            _kickVotePanel = panel;
+            panel.Bind(room);
+        }
+
+        /// <summary>有进行中的踢人投票时自动弹出；服务器清空投票后留一段等待结果的时间。</summary>
+        private void RefreshKickVotePanel(RoomState room)
+        {
+            if (uiManager == null) return;
+
+            if (room != null && room.KickVote != null)
+            {
+                ShowKickVotePanel(room);
+                return;
+            }
+
+            // 选人面板打开时牌局开始了，直接收起，避免发起无效请求。
+            if (_kickVotePanel != null && _kickVotePanel.IsOpen && !_kickVotePanel.IsVoting &&
+                room != null && room.State != 1)
+            {
+                _kickVotePanel.Close();
+                _kickVotePanel = null;
+                return;
+            }
+
+            if (_kickVotePanel != null && _kickVotePanel.IsOpen && _kickVotePanel.IsVoting &&
+                !_kickVotePanel.AwaitingResult && _kickVoteGraceUntil <= 0f)
+                _kickVoteGraceUntil = Time.unscaledTime + 3f;
+        }
+
+        /// <summary>投票结果迟迟未到（如断线）时兜底关闭踢人投票面板。</summary>
+        private void TickKickVotePanelGrace()
+        {
+            if (_kickVotePanel == null || !_kickVotePanel.IsOpen || _kickVotePanel.AwaitingResult) return;
+            if (_kickVoteGraceUntil <= 0f || Time.unscaledTime < _kickVoteGraceUntil) return;
+
+            _kickVoteGraceUntil = 0f;
+            _kickVotePanel.Close();
+            _kickVotePanel = null;
+        }
+
+        private void OnKickVoteResult(Api.KickVoteResult result)
+        {
+            if (result == null) return;
+            var room = TableManager.Room;
+
+            if (_kickVotePanel != null && _kickVotePanel.IsOpen && _kickVotePanel.IsVoting)
+            {
+                _kickVoteGraceUntil = 0f;
+                _kickVotePanel.ApplyResult(result, room);
+                return;
+            }
+
+            ShowKickVoteResultToast(result, room);
+        }
+
+        private static void ShowKickVoteResultToast(Api.KickVoteResult result, RoomState room)
+        {
+            if (result == null) return;
+            string target = room != null ? SeatName(room, result.TargetSeat) : "目标玩家";
+
+            if (result.Passed)
+            {
+                AppBootstrap.ShowToast($"{target} 已被请出房间");
+                return;
+            }
+
+            string rejector = result.RejectorSeat >= 0 && room != null
+                ? SeatName(room, result.RejectorSeat)
+                : "有玩家";
+            AppBootstrap.ShowToast($"{rejector} 拒绝了踢出 {target} 的投票");
         }
 
         // ============================== 解散投票 ==============================

@@ -290,7 +290,7 @@ namespace Daer.Api {
     public const int ProtocolVersionFieldNumber = 3;
     private int protocolVersion_;
     /// <summary>
-    /// 协议版本号，见 api.ProtocolVersion（当前为 4）。
+    /// 协议版本号，见 api.ProtocolVersion。
     /// 客户端可据此判断后端能力，与前端支持的协议版本不一致时应提示升级。
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]

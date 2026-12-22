@@ -33,6 +33,12 @@ namespace ChangPai.Game
         /// <summary>收到一轮解散投票结束的通知。</summary>
         public static event Action<Api.DissolveVoteResult> VoteResultReceived;
 
+        /// <summary>收到一轮踢人投票结束的通知。</summary>
+        public static event Action<Api.KickVoteResult> KickVoteResultReceived;
+
+        /// <summary>录音语音被服务端撤回（举报或审核不通过）。</summary>
+        public static event Action<Api.VoiceRevokedEvent> VoiceRevokedReceived;
+
         /// <summary>收到场结算推送（一场打满或中途终止）。</summary>
         public static event Action<Api.SessionResult> SessionResultReceived;
 
@@ -155,6 +161,14 @@ namespace ChangPai.Game
                 push => VoteResultReceived?.Invoke(push),
                 message => Debug.LogWarning($"[Table] 投票结果处理失败: {message}"));
 
+            Tokens[MessageIds.KickVoteResultPush] = GameNet.Resp<Api.KickVoteResult>(MessageIds.KickVoteResultPush,
+                push => KickVoteResultReceived?.Invoke(push),
+                message => Debug.LogWarning($"[Table] 踢人投票结果处理失败: {message}"));
+
+            Tokens[MessageIds.VoiceRevokedPush] = GameNet.Resp<Api.VoiceRevokedEvent>(MessageIds.VoiceRevokedPush,
+                push => VoiceRevokedReceived?.Invoke(push),
+                message => Debug.LogWarning($"[Table] 语音撤回处理失败: {message}"));
+
             Tokens[MessageIds.SessionResultPush] = GameNet.Resp<Api.SessionResult>(MessageIds.SessionResultPush,
                 push =>
                 {
@@ -203,6 +217,8 @@ namespace ChangPai.Game
             VoiceReceived = null;
             GameResultReceived = null;
             VoteResultReceived = null;
+            KickVoteResultReceived = null;
+            VoiceRevokedReceived = null;
             SessionResultReceived = null;
             LastSessionUpdated = null;
             ActionFailed = null;

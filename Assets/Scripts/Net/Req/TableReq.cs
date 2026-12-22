@@ -200,6 +200,24 @@ namespace ChangPai.Net
             GameNet.Req(MessageIds.VoiceReq, new Api.VoiceRequest { VoiceId = voiceId });
         }
 
+        /// <summary>发送已上传的录音语音；voiceKey 由 voice_upload 返回。</summary>
+        public static void SendVoiceKey(string voiceKey, int durationMs, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+            if (string.IsNullOrEmpty(voiceKey))
+            {
+                onError?.Invoke("语音编号为空");
+                return;
+            }
+
+            GameNet.Req(MessageIds.VoiceReq,
+                new Api.VoiceRequest { VoiceKey = voiceKey, DurationMs = durationMs });
+        }
+
         /// <summary>退出房间；返回 false 表示当前未连接（调用方可直接本地返回大厅）。</summary>
         public static bool LeaveRoom(string roomId)
         {
@@ -246,6 +264,26 @@ namespace ChangPai.Net
 
             GameNet.Req(MessageIds.VoteDissolveReq,
                 new Api.VoteDissolveRequest { RoomId = roomId ?? string.Empty, Agree = agree });
+        }
+
+        /// <summary>
+        /// 等待阶段投票踢人：targetUserId 为空表示参与进行中的投票；
+        /// agree=true 发起/同意，false 拒绝。
+        /// </summary>
+        public static void VoteKick(string roomId, string targetUserId, bool agree, Action<string> onError = null)
+        {
+            if (!GameNet.IsConnected)
+            {
+                onError?.Invoke("未连接服务器");
+                return;
+            }
+
+            GameNet.Req(MessageIds.VoteKickReq, new Api.VoteKickRequest
+            {
+                RoomId = roomId ?? string.Empty,
+                TargetUserId = targetUserId ?? string.Empty,
+                Agree = agree,
+            });
         }
     }
 }

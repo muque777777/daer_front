@@ -138,6 +138,16 @@ namespace ChangPai.Proto
         public readonly List<int> PendingSeats = new List<int>();
     }
 
+    /// <summary>等待阶段的踢人投票状态；目标玩家没有投票权。</summary>
+    public sealed class KickVoteInfo
+    {
+        public int InitiatorSeat;
+        public int TargetSeat;
+        public string TargetUserId = string.Empty;
+        public readonly List<int> AgreeSeats = new List<int>();
+        public readonly List<int> PendingSeats = new List<int>();
+    }
+
     /// <summary>牌桌/房间视图模型。</summary>
     public sealed class RoomState
     {
@@ -204,6 +214,8 @@ namespace ChangPai.Proto
 
         /// <summary>行牌中的解散投票；null 表示没有进行中的投票。</summary>
         public DissolveVoteInfo DissolveVote;
+        /// <summary>等待阶段的踢人投票；null 表示没有进行中的投票。</summary>
+        public KickVoteInfo KickVote;
         /// <summary>下一轮解散投票最早可发起时间（Unix 毫秒）；0 表示可立即发起。</summary>
         public long VoteCooldownUntilMs;
     }

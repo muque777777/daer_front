@@ -135,6 +135,29 @@ namespace ChangPai.Core
             IsRecording = false;
         }
 
+        /// <summary>读取录音临时文件的二进制内容，供 HTTP 上传；失败返回 null。</summary>
+        public static byte[] ReadClipBytes(VoiceClip clip)
+        {
+            if (clip == null || string.IsNullOrEmpty(clip.FilePath)) return null;
+
+#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
+            try
+            {
+                // 小游戏录音文件只能通过文件系统读取；同步接口返回 base64 字符串。
+                string base64 = WX.GetFileSystemManager().ReadFileSync(clip.FilePath, "base64", null, null);
+                if (string.IsNullOrEmpty(base64)) return null;
+                return Convert.FromBase64String(base64);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Voice] 读取录音文件失败: " + e.Message);
+                return null;
+            }
+#else
+            return null;
+#endif
+        }
+
 #if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
         private static void EnsureManager()
         {

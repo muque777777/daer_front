@@ -39,7 +39,7 @@ namespace ChangPai.Game
             Api.SpecialPlay.SpecialThreeLongFourKan,
             Api.SpecialPlay.SpecialThreeZhaoWin,
             Api.SpecialPlay.SpecialAirFly,
-            Api.SpecialPlay.SpecialKunGui,
+            Api.SpecialPlay.SpecialKunFourFan,
             Api.SpecialPlay.SpecialHallBottomGui,
             Api.SpecialPlay.SpecialBloodBattle,
             Api.SpecialPlay.SpecialGui,

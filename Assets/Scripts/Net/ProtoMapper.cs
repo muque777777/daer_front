@@ -105,7 +105,7 @@ namespace ChangPai.Net
                 case Daer.Api.SpecialPlay.SpecialCircle: return "圈";
                 case Daer.Api.SpecialPlay.SpecialAirFly: return "飞天";
                 case Daer.Api.SpecialPlay.SpecialBlackOpening: return "黑开";
-                case Daer.Api.SpecialPlay.SpecialKunGui: return "困归";
+                case Daer.Api.SpecialPlay.SpecialKunFourFan: return "昆四番";
                 case Daer.Api.SpecialPlay.SpecialRedBottom: return "红底";
                 case Daer.Api.SpecialPlay.SpecialHallBottomGui: return "堂底归";
                 case Daer.Api.SpecialPlay.SpecialQrCode: return "二维码";
@@ -193,6 +193,7 @@ namespace ChangPai.Net
             target.RulesText = BuildRulesText(src.Rules);
             target.VoteCooldownUntilMs = src.VoteCooldownUntilMs;
             target.DissolveVote = null;
+            target.KickVote = null;
             target.Matchmaking = src.Matchmaking;
             target.Training = src.Training;
             target.WaitDeadlineMs = src.WaitDeadlineMs;
@@ -202,6 +203,18 @@ namespace ChangPai.Net
                 vote.AgreeSeats.AddRange(src.DissolveVote.AgreeSeats);
                 vote.PendingSeats.AddRange(src.DissolveVote.PendingSeats);
                 target.DissolveVote = vote;
+            }
+            if (src.KickVote != null)
+            {
+                var kick = new KickVoteInfo
+                {
+                    InitiatorSeat = src.KickVote.InitiatorSeat,
+                    TargetSeat = src.KickVote.TargetSeat,
+                    TargetUserId = src.KickVote.TargetUserId ?? string.Empty,
+                };
+                kick.AgreeSeats.AddRange(src.KickVote.AgreeSeats);
+                kick.PendingSeats.AddRange(src.KickVote.PendingSeats);
+                target.KickVote = kick;
             }
 
             ApplyPlayers(src.Players, target);

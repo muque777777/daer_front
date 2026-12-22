@@ -19,7 +19,7 @@ namespace ChangPai.Core
         private const string Effect = "Audio/effect/";
 
         // 背景音乐。
-        private const string MusicClip = "Audio/music/Bomb_bg_music";
+        private const string MusicClip = "Audio/music/Audio_Game_Back";
 
         // 牌局音效与语音。
         private const string GameBeginClip = Effect + "Audio_GameBegin";

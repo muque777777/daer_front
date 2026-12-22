@@ -229,6 +229,7 @@ namespace ChangPai.Game
                 }
             }
             // 没有房间数据时保持空牌桌，等待服务端推送
+            RefreshVoteButton(TableManager.Room);
         }
 
         protected virtual void OnDestroy()
@@ -399,6 +400,7 @@ namespace ChangPai.Game
             RefreshLastSessionButton(room);
             RefreshInviteButton(room);
             RefreshChangeTableButton(room);
+            RefreshVoteButton(room);
             LayoutPrepButtons();
             RefreshActions(room);
             RefreshLocationConfirm(room);
@@ -612,6 +614,8 @@ namespace ChangPai.Game
 
             _gameStarted = true;
             _everStarted = true;
+            // 开局后不再允许踢人投票，按钮立刻隐藏，不等下一次房间快照。
+            if (voteButton != null) voteButton.gameObject.SetActive(false);
             // 开局后的第一份行牌快照建立音效基线，避免把发牌当成摸牌。
             _suppressAudioUntilPlaying = true;
 
@@ -2388,6 +2392,15 @@ namespace ChangPai.Game
         // ============================== 踢人投票 ==============================
 
         /// <summary>横竖屏按钮下方的「投票」入口：等待阶段发起或参与踢人投票。</summary>
+        // ============================== 投票踢人 ==============================
+
+        /// <summary>踢人只能在等待开局阶段发起，开局后按钮隐藏。</summary>
+        private void RefreshVoteButton(RoomState room)
+        {
+            if (voteButton == null) return;
+            voteButton.gameObject.SetActive(room != null && room.State == 1 && !_gameStarted);
+        }
+
         private void OnVoteClicked()
         {
             var room = TableManager.Room;

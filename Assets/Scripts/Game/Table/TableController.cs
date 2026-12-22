@@ -159,6 +159,15 @@ namespace ChangPai.Game
 
         protected virtual void Awake()
         {
+            // 别人的手牌用 Min 档牌面，自己的手牌保持 Mid 档。
+            if (opponentHandViews != null)
+            {
+                foreach (var view in opponentHandViews)
+                {
+                    if (view != null) view.SetFaceSize(CardView.FaceSize.Min);
+                }
+            }
+
             // 回放是只读界面：不绑定任何操作按钮，也不创建准备按钮/操作栏。
             if (ReplaySession.Active) return;
 
@@ -651,10 +660,12 @@ namespace ChangPai.Game
             GameAudio.PlayShuffleAndDeal();
         }
 
-        private const float PlayAreaCardWidth = 128f;
-        private const float PlayAreaCardMaxSpacing = 64f;
-        // 三处牌河的牌面统一缩放倍率（不随牌数变化，保证左右两侧牌一样大）。
-        private const float PlayAreaCardScale = 0.5f;
+        private const float PlayAreaCardMaxSpacing = 36f;
+        /// <summary>min 档牌面原始宽高（32×39），显示时 1:1 不缩放。</summary>
+        private const float MinCardWidth = 32f;
+        private const float MinCardHeight = 39f;
+        /// <summary>min 档牌面的高宽比，按它反推牌节点高度，图片不会被拉伸。</summary>
+        private const float MinCardAspect = MinCardHeight / MinCardWidth;
 
         /// <summary>渲染 3 个座位的牌河：清空重绘，按 TableCards + PlayedSeatMap 分组。</summary>
         private void RenderPlayAreas(RoomState room)
@@ -686,11 +697,10 @@ namespace ChangPai.Game
 
                 int count = ids.Count;
                 float containerWidth = root.rect.width > 10f ? root.rect.width : 260f;
-                float spacing = count <= 1 ? 0f : Mathf.Min(PlayAreaCardMaxSpacing, (containerWidth - PlayAreaCardWidth) / (count - 1f));
+                float spacing = count <= 1 ? 0f : Mathf.Min(PlayAreaCardMaxSpacing, (containerWidth - MinCardWidth) / (count - 1f));
                 float center = (count - 1) * 0.5f;
                 // 补偿牌河节点的父级缩放，左右两侧牌面保持完全一致。
                 float parentScale = Mathf.Max(0.0001f, Mathf.Abs(root.lossyScale.x));
-                float cardScale = PlayAreaCardScale / parentScale;
 
                 for (int i = 0; i < count; i++)
                 {
@@ -699,10 +709,16 @@ namespace ChangPai.Game
 
                     var clone = Instantiate(cardPrefab, root);
                     clone.name = $"PlayedCard_{info.Id}";
+
+                    var rect = clone.Rect;
+                    float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
+                    rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
+                    float cardScale = MinCardWidth / prefabWidth / parentScale;
+
+                    clone.SetFaceSize(CardView.FaceSize.Min);
                     clone.Bind(info);
                     DisableInteraction(clone);
 
-                    var rect = clone.Rect;
                     rect.pivot = new Vector2(0.5f, 0.5f);
                     rect.anchorMin = new Vector2(0.5f, 0.5f);
                     rect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -712,7 +728,17 @@ namespace ChangPai.Game
             }
         }
 
-        /// <summary>渲染每个座位已亮出的副露，缩小的牌面横向排列。</summary>
+        /// <summary>副露牌宽（min 档原始宽度）。</summary>
+        private const float MeldCardWidth = MinCardWidth;
+        /// <summary>同一副露内上下两张的间距（略小于牌高，保持叠压）。</summary>
+        private const float MeldRowStep = 30f;
+        /// <summary>多个副露之间的横向间距。</summary>
+        private const float MeldColumnStep = 36f;
+
+        /// <summary>
+        /// 渲染每个座位已亮出的副露：竖着摆，每个副露一列、列内自上而下叠牌，多列从左往右。
+        /// 垅（暗四张）是「三张牌背 + 最上面一张牌面」，招/碰/吃全部亮牌面。
+        /// </summary>
         private void RenderMelds(RoomState room)
         {
             if (room == null || cardPrefab == null) return;
@@ -727,31 +753,43 @@ namespace ChangPai.Game
                 var seatInfo = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, meldRoots.Length) == view);
                 if (seatInfo == null || seatInfo.Melds.Count == 0) continue;
 
-                var cards = new List<CardInfo>();
+                var columns = new List<MeldInfo>();
                 foreach (var meld in seatInfo.Melds)
-                    cards.AddRange(meld.Cards);
-                if (cards.Count == 0) continue;
-
-                float containerWidth = root.rect.width > 10f ? root.rect.width : 380f;
-                float spacing = cards.Count <= 1
-                    ? 0f
-                    : Mathf.Min(50f, (containerWidth - 46f) / (cards.Count - 1f));
-                float totalWidth = (cards.Count - 1) * spacing;
-                float startX = -totalWidth * 0.5f;
-
-                for (int i = 0; i < cards.Count; i++)
                 {
-                    var clone = Instantiate(cardPrefab, root);
-                    clone.name = $"MeldCard_{view}_{i}";
-                    clone.Bind(cards[i]);
-                    DisableInteraction(clone);
+                    if (meld.Cards != null && meld.Cards.Count > 0) columns.Add(meld);
+                }
+                if (columns.Count == 0) continue;
 
-                    var rect = clone.Rect;
-                    rect.pivot = new Vector2(0.5f, 0.5f);
-                    rect.anchorMin = new Vector2(0.5f, 0.5f);
-                    rect.anchorMax = new Vector2(0.5f, 0.5f);
-                    rect.anchoredPosition = new Vector2(startX + i * spacing, 0f);
-                    rect.localScale = Vector3.one * 0.36f;
+                float totalWidth = (columns.Count - 1) * MeldColumnStep + MeldCardWidth;
+                float startX = (root.rect.width - totalWidth) * 0.5f;
+
+                for (int column = 0; column < columns.Count; column++)
+                {
+                    var meld = columns[column];
+                    // 垅是暗四张：只亮最上面那张，其余盖牌背。
+                    bool concealed = meld.Kind == (int)Api.MeldKind.MeldLong;
+
+                    for (int row = 0; row < meld.Cards.Count; row++)
+                    {
+                        var clone = Instantiate(cardPrefab, root);
+                        clone.name = $"Meld_{view}_{column}_{row}";
+
+                        var rect = clone.Rect;
+                        float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
+                        rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
+
+                        clone.SetFaceSize(CardView.FaceSize.Min);
+                        clone.Bind(meld.Cards[row]);
+                        DisableInteraction(clone);
+
+                        rect.anchorMin = new Vector2(0f, 1f);
+                        rect.anchorMax = new Vector2(0f, 1f);
+                        rect.pivot = new Vector2(0f, 1f);
+                        rect.anchoredPosition = new Vector2(startX + column * MeldColumnStep, -row * MeldRowStep);
+                        rect.localScale = Vector3.one * (MeldCardWidth / prefabWidth);
+
+                        if (concealed && row > 0) clone.SetFaceUp(false);
+                    }
                 }
             }
         }
@@ -863,7 +901,7 @@ namespace ChangPai.Game
             }
             if (cards == null || cards.Count == 0) return;
 
-            const float spacing = 74f;
+            const float spacing = MinCardWidth + 4f;
             float totalWidth = (cards.Count - 1) * spacing;
             float startX = -totalWidth * 0.5f;
 
@@ -872,15 +910,20 @@ namespace ChangPai.Game
                 if (cards[i] == null) continue;
                 var clone = Instantiate(cardPrefab, lastDiscardRoot);
                 clone.name = $"LastDiscard_{i}";
+
+                var rect = clone.Rect;
+                float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
+                rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
+
+                clone.SetFaceSize(CardView.FaceSize.Min);
                 clone.Bind(cards[i]);
                 DisableInteraction(clone);
 
-                var rect = clone.Rect;
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchorMin = new Vector2(0.5f, 0.5f);
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = new Vector2(startX + i * spacing, 0f);
-                rect.localScale = Vector3.one * 0.55f;
+                rect.localScale = Vector3.one * (MinCardWidth / prefabWidth);
             }
         }
 

@@ -25,6 +25,16 @@ namespace ChangPai.Game
         [SerializeField] private Image frameImage;
         [SerializeField] private Image faceImage;
 
+        /// <summary>牌面图集档位：自己手牌 Mid、别人手牌 Min、Max 先入库暂不使用。</summary>
+        public enum FaceSize
+        {
+            Mid = 0,
+            Min = 1,
+            Max = 2,
+        }
+
+        [SerializeField] private FaceSize faceSize = FaceSize.Mid;
+
         private static readonly Color RedText = new Color32(0xC0, 0x20, 0x1C, 0xFF);
         private static readonly Color BlackText = new Color32(0x1E, 0x1E, 0x1E, 0xFF);
         private static readonly Dictionary<string, Sprite> FaceSpriteCache = new Dictionary<string, Sprite>();
@@ -83,7 +93,7 @@ namespace ChangPai.Game
 
             if (card != null && ChangPaiCard.TryFrom(card, out var model))
             {
-                var sprite = LoadFaceSprite(model);
+                var sprite = LoadFaceSprite(model, faceSize);
                 // 预制件没有牌面 Image 时必须回退到牌框+文字，否则整张牌没有任何可见内容
                 bool hasArt = sprite != null && faceImage != null;
 
@@ -117,21 +127,59 @@ namespace ChangPai.Game
 
             if (background != null) background.color = Color.white;
             if (frameImage != null) frameImage.color = FrameNormal;
+
+            // 小号牌面配小号牌背，避免牌背被拉伸。
+            if (backImage != null)
+            {
+                var backSprite = LoadBackSprite(faceSize);
+                if (backSprite != null) backImage.sprite = backSprite;
+            }
+
             SetFaceUp(true);
             ApplyTransform();
         }
 
         /// <summary>按点数/写法从 Resources/Cards/Faces 读取牌面图；缺失时返回 null，回退到文字牌面。</summary>
-        private static Sprite LoadFaceSprite(ChangPaiCard model)
+        private static Sprite LoadFaceSprite(ChangPaiCard model, FaceSize size)
         {
             string caseName = model.Case == ChangPaiCase.Large ? "Large" : "Small";
-            string path = "Cards/Faces/Pai_" + caseName + "_" + (int)model.Rank;
+            string path = FaceFolder(size) + "Pai_" + caseName + "_" + (int)model.Rank;
 
             if (FaceSpriteCache.TryGetValue(path, out var cached)) return cached;
 
             var sprite = Resources.Load<Sprite>(path);
             FaceSpriteCache[path] = sprite;
             return sprite;
+        }
+
+        /// <summary>各档位对应的图集目录：Mid 沿用 Cards/Faces，Min/Max 放在子目录。</summary>
+        private static string FaceFolder(FaceSize size)
+        {
+            switch (size)
+            {
+                case FaceSize.Min: return "Cards/Faces/Min/";
+                case FaceSize.Max: return "Cards/Faces/Max/";
+                default: return "Cards/Faces/";
+            }
+        }
+
+        /// <summary>按档位取牌背图；Mid 返回 null，沿用预制件里配好的牌背。</summary>
+        private static Sprite LoadBackSprite(FaceSize size)
+        {
+            if (size == FaceSize.Mid) return null;
+
+            string path = FaceFolder(size) + "Pai_Back";
+            if (FaceSpriteCache.TryGetValue(path, out var cached)) return cached;
+
+            var sprite = Resources.Load<Sprite>(path);
+            FaceSpriteCache[path] = sprite;
+            return sprite;
+        }
+
+        /// <summary>切换牌面图集档位（需在 Bind 之前调用）。</summary>
+        public void SetFaceSize(FaceSize size)
+        {
+            faceSize = size;
         }
 
         public void SetFaceUp(bool faceUp)

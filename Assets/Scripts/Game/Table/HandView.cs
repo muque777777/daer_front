@@ -48,6 +48,8 @@ namespace ChangPai.Game
         [SerializeField] private float slotSpacing = 60f;
         [Tooltip("安全线：最下面那张牌的 bottom 不能低于这个值（handRoot 本地 y）")]
         [SerializeField] private float avatarBottomY = 0f;
+        [Tooltip("按 cardWidth:cardHeight 反推牌节点宽高（对方 min 档牌面比例不同，开启后按目标宽高显示、不拉伸）")]
+        [SerializeField] private bool fitCardAspect = false;
 
         [Header("Drag Visuals")]
         [SerializeField] private float dragScale = 1.12f;
@@ -60,6 +62,15 @@ namespace ChangPai.Game
         [Header("Mode")]
         [Tooltip("只读展示（结算摊牌）：不订阅拖拽、不可交互")]
         [SerializeField] private bool interactive = true;
+
+        [Tooltip("牌面图集档位：自己的手牌用 Mid，别人的手牌用 Min")]
+        [SerializeField] private CardView.FaceSize faceSize = CardView.FaceSize.Mid;
+
+        /// <summary>切换本手牌区使用的牌面图集（需在生成牌之前调用）。</summary>
+        public void SetFaceSize(CardView.FaceSize size)
+        {
+            faceSize = size;
+        }
 
         // ================ 运行时状态 ================
 
@@ -511,7 +522,17 @@ namespace ChangPai.Game
         {
             var view = Instantiate(cardPrefab, Root);
             view.name = $"Card_{info.Id}";
+
+            // 牌面比例和预制件不同时，按 cardWidth:cardHeight 改写牌节点高度：
+            // 之后按宽度统一缩放，显示出来的尺寸正好是 cardWidth × cardHeight，图片不会被拉伸。
+            if (fitCardAspect)
+            {
+                var size = view.Rect.sizeDelta;
+                view.Rect.sizeDelta = new Vector2(size.x, size.x * cardHeight / Mathf.Max(1f, cardWidth));
+            }
+
             view.BaseScale = cardWidth / Mathf.Max(1f, view.Rect.sizeDelta.x);
+            view.SetFaceSize(faceSize);
             view.Bind(info);
 
             if (interactive)

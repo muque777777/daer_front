@@ -1974,16 +1974,17 @@ MonoBehaviour:
   playLine: {fileID: 1132996744939928472}
   deckAnchor: {fileID: 7910175283871588033}
   playHint: {fileID: 8255217659693695490}
-  cardWidth: 60
-  cardHeight: 171
-  stackOffsetY: 50
+  cardWidth: 75
+  cardHeight: 111
+  stackOffsetY: 84
   maxPerSlot: 4
-  slotSpacing: 60
+  slotSpacing: 80
   avatarBottomY: 0
   dragScale: 1.12
   dragLiftY: 30
   screenSideMargin: 16
   interactive: 1
+  fitCardAspect: 1
 --- !u!1 &3781836379456914884
 GameObject:
   m_ObjectHideFlags: 0
@@ -4118,16 +4119,17 @@ MonoBehaviour:
   playLine: {fileID: 0}
   deckAnchor: {fileID: 0}
   playHint: {fileID: 0}
-  cardWidth: 60
-  cardHeight: 171
-  stackOffsetY: 50
+  cardWidth: 32
+  cardHeight: 39
+  stackOffsetY: 30
   maxPerSlot: 4
-  slotSpacing: 60
+  slotSpacing: 36
   avatarBottomY: 0
   dragScale: 1.12
   dragLiftY: 30
   screenSideMargin: 16
   interactive: 0
+  fitCardAspect: 1
 --- !u!1 &8900000000000000004
 GameObject:
   m_ObjectHideFlags: 0
@@ -4182,16 +4184,17 @@ MonoBehaviour:
   playLine: {fileID: 0}
   deckAnchor: {fileID: 0}
   playHint: {fileID: 0}
-  cardWidth: 60
-  cardHeight: 171
-  stackOffsetY: 50
+  cardWidth: 32
+  cardHeight: 39
+  stackOffsetY: 30
   maxPerSlot: 4
-  slotSpacing: 60
+  slotSpacing: 36
   avatarBottomY: 0
   dragScale: 1.12
   dragLiftY: 30
   screenSideMargin: 16
   interactive: 0
+  fitCardAspect: 1
 --- !u!1 &9070425358647478808
 GameObject:
   m_ObjectHideFlags: 0

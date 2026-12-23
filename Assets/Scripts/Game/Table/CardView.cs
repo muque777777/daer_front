@@ -19,10 +19,9 @@ namespace ChangPai.Game
         [SerializeField] private Image background;
         [SerializeField] private GameObject faceRoot;
         [SerializeField] private Image backImage;
-        [SerializeField] private Text label;
-        [SerializeField] private Text cornerLabel;
+        //[SerializeField] private Text label;
+        //[SerializeField] private Text cornerLabel;
         [SerializeField] private CanvasGroup canvasGroup;
-        [SerializeField] private Image frameImage;
         [SerializeField] private Image faceImage;
 
         /// <summary>牌面图集档位：自己手牌 Mid、别人手牌 Min、Max 先入库暂不使用。</summary>
@@ -103,17 +102,17 @@ namespace ChangPai.Game
                     faceImage.enabled = hasArt;
                 }
 
-                if (label != null)
-                {
-                    label.text = hasArt ? string.Empty : model.Text;
-                    label.color = model.IsRed ? RedText : BlackText;
-                }
+                //if (label != null)
+                //{
+                //    label.text = hasArt ? string.Empty : model.Text;
+                //    label.color = model.IsRed ? RedText : BlackText;
+                //}
 
-                if (cornerLabel != null)
-                {
-                    cornerLabel.text = hasArt ? string.Empty : model.Text;
-                    cornerLabel.color = model.IsRed ? RedText : BlackText;
-                }
+                //if (cornerLabel != null)
+                //{
+                //    cornerLabel.text = hasArt ? string.Empty : model.Text;
+                //    cornerLabel.color = model.IsRed ? RedText : BlackText;
+                //}
 
                 if (background != null) background.enabled = !hasArt;
             }
@@ -121,12 +120,11 @@ namespace ChangPai.Game
             {
                 if (faceImage != null) faceImage.enabled = false;
                 if (background != null) background.enabled = true;
-                if (label != null) label.text = "?";
-                if (cornerLabel != null) cornerLabel.text = "?";
+                //if (label != null) label.text = "?";
+                //if (cornerLabel != null) cornerLabel.text = "?";
             }
 
             if (background != null) background.color = Color.white;
-            if (frameImage != null) frameImage.color = FrameNormal;
 
             // 小号牌面配小号牌背，避免牌背被拉伸。
             if (backImage != null)
@@ -191,7 +189,6 @@ namespace ChangPai.Game
         public void SetSelected(bool selected)
         {
             Selected = selected;
-            if (frameImage != null) frameImage.color = CurrentFrameColor;
             if (_moveRoutine == null && !_dragging) ApplyTransform();
         }
 
@@ -200,7 +197,6 @@ namespace ChangPai.Game
         {
             if (_recommended == recommended) return;
             _recommended = recommended;
-            if (frameImage != null) frameImage.color = CurrentFrameColor;
         }
 
         private Color CurrentFrameColor => Selected ? FrameSelected : _recommended ? FrameRecommended : FrameNormal;
@@ -262,7 +258,6 @@ namespace ChangPai.Game
                 _scale = 1f;
                 if (Rect != null) Rect.localScale = Vector3.one * BaseScale;
                 if (canvasGroup != null) canvasGroup.alpha = 1f;
-                if (frameImage != null) frameImage.color = CurrentFrameColor;
             }
         }
 
@@ -272,8 +267,6 @@ namespace ChangPai.Game
         public void SetAboveLine(bool above)
         {
             if (!_dragging) return;
-            if (frameImage != null)
-                frameImage.color = above ? FrameAboveLine : CurrentFrameColor;
         }
 
         // ---- Unity 事件接口 ----

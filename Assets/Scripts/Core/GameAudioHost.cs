@@ -112,7 +112,6 @@ namespace ChangPai.Core
         private AudioClip Load(string resourcePath)
         {
             if (_clips.TryGetValue(resourcePath, out var cached)) return cached;
-
             var clip = Resources.Load<AudioClip>(resourcePath);
             if (clip == null)
             {
@@ -122,6 +121,14 @@ namespace ChangPai.Core
 
             _clips[resourcePath] = clip;
             return clip;
+        }
+
+        /// <summary>音频时长（秒）；资源缺失时返回 0。</summary>
+        internal float ClipSeconds(string resourcePath)
+        {
+            if (string.IsNullOrEmpty(resourcePath)) return 0f;
+            var clip = Load(resourcePath);
+            return clip != null ? clip.length : 0f;
         }
 
         /// <summary>切后台时暂停音乐，回到前台再恢复（各平台通用）。</summary>

@@ -114,6 +114,14 @@ namespace ChangPai.Core
             if (cardVoice > 0) PlaySfx(CardVoicePrefix + cardVoice + Voice, 0.2f);
         }
 
+        /// <summary>报牌语音时长（秒），用于等语音播完再让「被碰/吃走」的快照生效；没有语音时为 0。</summary>
+        public static float DiscardVoiceSeconds(int cardVoice)
+        {
+            if (cardVoice <= 0) return 0f;
+            // 报牌语音延迟 0.2 秒起播，这里把延迟算进去。
+            return 0.2f + GameAudioHost.Instance.ClipSeconds(CardVoicePrefix + cardVoice + Voice);
+        }
+
         /// <summary>碰牌语音。</summary>
         public static void PlayPeng()
         {

@@ -34,13 +34,10 @@ namespace ChangPai.Game
 
         [SerializeField] private FaceSize faceSize = FaceSize.Mid;
 
-        private static readonly Color RedText = new Color32(0xC0, 0x20, 0x1C, 0xFF);
-        private static readonly Color BlackText = new Color32(0x1E, 0x1E, 0x1E, 0xFF);
         private static readonly Dictionary<string, Sprite> FaceSpriteCache = new Dictionary<string, Sprite>();
 
         private static readonly Color FrameNormal = new Color(1f, 1f, 1f, 0f);
         private static readonly Color FrameSelected = new Color(1f, 0.85f, 0.3f, 1f);
-        private static readonly Color FrameAboveLine = new Color(1f, 0.35f, 0.25f, 1f);
         private static readonly Color FrameRecommended = new Color(0.35f, 0.95f, 0.6f, 1f);
 
         private bool _recommended;
@@ -102,17 +99,7 @@ namespace ChangPai.Game
                     faceImage.enabled = hasArt;
                 }
 
-                //if (label != null)
-                //{
-                //    label.text = hasArt ? string.Empty : model.Text;
-                //    label.color = model.IsRed ? RedText : BlackText;
-                //}
-
-                //if (cornerLabel != null)
-                //{
-                //    cornerLabel.text = hasArt ? string.Empty : model.Text;
-                //    cornerLabel.color = model.IsRed ? RedText : BlackText;
-                //}
+           
 
                 if (background != null) background.enabled = !hasArt;
             }
@@ -120,8 +107,6 @@ namespace ChangPai.Game
             {
                 if (faceImage != null) faceImage.enabled = false;
                 if (background != null) background.enabled = true;
-                //if (label != null) label.text = "?";
-                //if (cornerLabel != null) cornerLabel.text = "?";
             }
 
             if (background != null) background.color = Color.white;
@@ -199,7 +184,6 @@ namespace ChangPai.Game
             _recommended = recommended;
         }
 
-        private Color CurrentFrameColor => Selected ? FrameSelected : _recommended ? FrameRecommended : FrameNormal;
 
         public void SetScale(float scale)
         {

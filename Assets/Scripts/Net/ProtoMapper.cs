@@ -367,7 +367,8 @@ namespace ChangPai.Net
             target.DealerSeat = src.DealerSeat;
             target.LastDiscardSeat = src.LastDiscardSeat;
             target.LastCardIsDraw = src.LastCardIsDraw;
-            target.Declaring = src.Phase == "declaring";
+            // declaring=发牌后开局声明；dealer_bao=庄家首舍后补爆确认，两者都是「先决定爆不爆」。
+            target.Declaring = src.Phase == "declaring" || src.Phase == "dealer_bao";
             target.SelfCanDeclareBao = src.SelfCanDeclareBao;
             target.SelfCanSpecialWin = src.SelfCanSpecialWin;
             target.DeclareDeadlineMs = src.DeclareDeadlineMs;

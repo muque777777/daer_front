@@ -43,6 +43,8 @@ namespace ChangPai.Proto
     public sealed class MeldInfo
     {
         public int Kind;
+        /// <summary>副露来源座位：碰/吃/招取走他家牌时为该家座位；坎/垅、比牌整列为 -1。</summary>
+        public int FromSeat = -1;
         public readonly List<CardInfo> Cards = new List<CardInfo>();
     }
 
@@ -181,6 +183,8 @@ namespace ChangPai.Proto
         public readonly List<SeatInfo> Seats = new List<SeatInfo>();
         public readonly List<CardInfo> MyCards = new List<CardInfo>();
         public readonly List<int> TableCards = new List<int>();
+        /// <summary>牌河里每张牌是否为「翻牌自动过」；键为 TableCards 中的牌 Id，缺省表示主动打出。</summary>
+        public readonly Dictionary<int, bool> TableCardFlips = new Dictionary<int, bool>();
 
         /// <summary>位置相近但尚未确认的在线玩家数；&gt;0 时不能开局。</summary>
         public int LocationConfirmPending;

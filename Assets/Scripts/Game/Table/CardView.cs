@@ -42,6 +42,8 @@ namespace ChangPai.Game
 
         private bool _recommended;
 
+        private Text _cornerText;
+
         private Vector2 _homePosition;
         private float _homeRotation;
         private float _scale = 1f;
@@ -176,6 +178,52 @@ namespace ChangPai.Game
             Selected = selected;
             if (_moveRoutine == null && !_dragging) ApplyTransform();
         }
+
+        /// <summary>
+        /// 牌面左上角角标：牌河用「打 / 翻」，副露用「碰 / 吃 / 招 / 垅 / 坎 / 比 / 源」。
+        /// 桌面上的牌会整体缩放，传 inverseScale 让角标按屏幕像素大小显示。
+        /// </summary>
+        public void SetCorner(string text, Color color, float inverseScale = 1f)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                ClearCorner();
+                return;
+            }
+
+            if (_cornerText == null)
+            {
+                var go = new GameObject("Corner", typeof(RectTransform), typeof(Text));
+                var rect = (RectTransform)go.transform;
+                rect.SetParent(transform, false);
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+
+                _cornerText = go.GetComponent<Text>();
+                _cornerText.font = ChangPai.UI.UiFont.Default;
+                _cornerText.alignment = TextAnchor.UpperCenter;
+                _cornerText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                _cornerText.verticalOverflow = VerticalWrapMode.Overflow;
+                _cornerText.supportRichText = false;
+                _cornerText.raycastTarget = false;
+            }
+
+            float scale = Mathf.Max(0.01f, inverseScale);
+            var cornerRect = (RectTransform)_cornerText.transform;
+            cornerRect.anchoredPosition = new Vector2(1f * scale, -1f * scale);
+            cornerRect.sizeDelta = new Vector2(14f * scale, 16f * scale);
+            _cornerText.fontSize = Mathf.Max(8, Mathf.RoundToInt(14f * scale));
+            _cornerText.text = text;
+            _cornerText.color = color;
+            _cornerText.gameObject.SetActive(true);
+        }
+
+        public void ClearCorner()
+        {
+            if (_cornerText != null) _cornerText.gameObject.SetActive(false);
+        }
+
 
         /// <summary>服务端推荐打的牌：绿色高亮（选中时以选中色优先）。</summary>
         public void SetRecommended(bool recommended)

@@ -75,11 +75,8 @@ namespace ChangPai.Game
         [SerializeField] private Text lastDiscardText;
 
         [Header("音效文字")]
-        [Tooltip("播音效时在座位旁显示的浮字：0=自己、1=下家（左）、2=上家（右）")]
+        [Tooltip("播音效时在座位旁显示的提示字：0=自己、1=下家（左）、2=上家（右）；常驻显示，直到该座位下一次动作或换局")]
         [SerializeField] private Text[] seatSoundTexts = new Text[3];
-        [Tooltip("浮字显示多久后隐藏（秒）")]
-        [SerializeField] private float seatSoundTextSeconds = 1.5f;
-        private float[] _seatSoundHideAt;
 
         [Header("操作特效")]
         [Tooltip("三个座位的操作特效：0=自己、1=下家（左）、2=上家（右）")]
@@ -108,48 +105,53 @@ namespace ChangPai.Game
         private long _lastDealRoomId;
         private int _lastDealRound = -1;
 
-        // 音效状态对比：服务端不推送具体动作，只能按手牌数/牌河/副露的变化识别摸牌、出牌、碰吃杠。
+        // 音效状态对比：只用于轮到自己提示音；摸牌/出牌/碰吃招的播报由动作队列按步骤播放。
         private bool _audioSnapshotReady;
         private bool _suppressAudioUntilPlaying;
+        private bool _pendingTurnSound;
         private long _audioRoomId;
         private int _audioRoundIndex = -1;
         private string _audioPrevPhase = string.Empty;
         private int _audioPrevCurrentSeat = -1;
-        private int _audioPrevTableCount;
-        private int _audioPrevMyCards;
-        private readonly Dictionary<int, int> _audioPrevHandCounts = new Dictionary<int, int>();
-        private readonly Dictionary<int, int> _audioPrevMeldCounts = new Dictionary<int, int>();
 
-        // 出牌预演：自己打出的牌先在本地摆进牌河并播完报牌语音，之后的服务器快照再应用。
-        // 服务端「有碰必碰」会在同一次结算里就把舍牌取走，不预演的话看不到出牌被取走的过程。
-        [Tooltip("出牌后等待多久再应用下一份服务器快照（秒）：先看到牌落到桌面、播完报牌，再看到被碰走")]
+        // 出牌预演：自己打出的牌先在本地播完「飞到牌河 + 报牌」，之后的服务器快照再应用。
+        [Tooltip("报牌停留时间（秒）：先看到牌落到桌面、播完报牌，再看到被碰走")]
         [SerializeField] private float discardPresentSeconds = 1.2f;
-        [Tooltip("点「打牌」出牌时，牌从手牌飞到牌河的时间（秒）")]
+        [Tooltip("出牌时牌从手牌飞到桌面/牌河的时间（秒）")]
         [SerializeField] private float discardFlySeconds = 0.32f;
+        /// <summary>牌被碰/吃走时飞向碰牌者副露区的时长（秒）。</summary>
+        private const float SourceCardFlightSeconds = 0.45f;
         private readonly List<int> _presentedDiscardIds = new List<int>();
+        /// <summary>本地预演中的出牌牌面（最后出牌每次推送都会换 Id，牌河渲染要用牌面而不是 Id）。</summary>
+        private readonly List<CardInfo> _presentedDiscardCards = new List<CardInfo>();
         private int _presentedDiscardSeat = -1;
-        private float _presentDiscardUntil;
-        private bool _suppressDiscardAudioOnce;
-        private RoomState _deferredRoom;
-        // 预演所属的房间/局：换房间或换局后的快照不再延后，避免整局开牌被拖住。
-        private long _presentedRoomId;
-        private int _presentedRoundIndex = -1;
 
-        // 摸牌动画：任何人出牌前先播一次「从牌堆摸一张牌到手牌」。
-        // 服务端翻牌放在 last_discard 下发，普通摸牌只能靠手牌数/牌河变化识别，
-        // 直接应用快照会变成「牌凭空打出来」，观感很突兀。
+        // 动作消息队列：服务端一次操作推一份 GameState，这里把「谁摸牌 → 谁打了哪张牌 → 谁碰走了哪张牌」
+        // 拆成动作步骤逐个播完再应用下一份快照；队列不丢消息，服务器推得再快也按顺序一步步走完。
+        private readonly Queue<RoomCommand> _actionQueue = new Queue<RoomCommand>();
+        private bool _actionRunning;
+        private int _actionEpoch;
+        private int _selfDiscardVersion;
+        private RectTransform _pendingSourceCard;
+        private string _lastActionText = string.Empty;
+        private readonly Dictionary<int, int> _prevMeldCounts = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> _prevHandCounts = new Dictionary<int, int>();
+        private readonly int[] _prevRiverCounts = new int[3 * 64];
+        private readonly int[] _prevRiverFlipCounts = new int[3 * 64];
+        private int _prevWallRemain;
+
+        // 摸牌动画：任何人出牌前先播一次「从牌堆摸一张牌到手牌/翻牌区」。
         [Tooltip("摸牌动画时长（秒）：从牌堆飞到摸牌者手牌")]
         [SerializeField] private float drawRevealSeconds = 0.5f;
-        private bool _drawRevealPlaying;
-        private int _drawRevealVersion;
-        private bool _drawRevealSnapshotReady;
+        private bool _snapshotBaselineReady;
         private long _drawRevealRoomId;
         private int _drawRevealRoundIndex = -1;
-        private int _drawRevealPrevLastDiscardId;
-        private readonly Dictionary<int, int> _drawRevealPrevHandCounts = new Dictionary<int, int>();
-        private readonly int[] _drawRevealPrevDiscards = new int[3];
-        // 已经播过摸牌、但还没看到该座位出牌的标记：同一次摸牌不要重复播。
-        private int _drawCreditedSeat = -1;
+        // 上一份已处理快照的「最后出牌」：用于判断新出牌、翻牌自动过、被碰走前是否已展示。
+        private bool _prevLastValid;
+        private int _prevLastSeat = -1;
+        private int _prevLastRank;
+        private int _prevLastSuit;
+        private bool _prevLastIsDraw;
 
         // 倒计时读秒：同一截止时间只在最后几秒逐秒响一次。
         private const int TickSoundSeconds = 5;
@@ -342,19 +344,6 @@ namespace ChangPai.Game
             TickVotePanelGrace();
             TickKickVotePanelGrace();
             TickLocationConfirm();
-            TickSeatSoundTexts();
-
-            // 出牌预演结束：应用这段时间里挂起的服务器快照（碰/招/吃取走舍牌、下家摸牌等）。
-            // 翻牌摸牌动画播放期间先不应用，动画播完再走一次 RenderRoom（其中可能还要再播翻牌动画）。
-            if (_deferredRoom != null && !_drawRevealPlaying && _presentDiscardUntil <= Time.unscaledTime)
-            {
-                var pending = _deferredRoom;
-                _deferredRoom = null;
-                _presentDiscardUntil = 0f;
-                // 不能在这里清 _presentedDiscardIds：预演过的那张牌要留着做去重标记，
-                // 否则重新进 RenderRoom 时会被判成「新打出的牌」，形成无限循环预演。
-                RenderRoom(pending);
-            }
         }
 
         /// <summary>用服务端下发的绝对截止时间刷新牌桌倒计时（mm:ss）。</summary>
@@ -431,53 +420,1047 @@ namespace ChangPai.Game
         {
             if (room == null) return;
 
-            // 换房间/换局：重建翻牌识别基线，正在播的动画作废（避免旧局状态写回）。
+            // 服务端每次推送都会原地改写同一个 RoomState，这里先做一份快照：
+            // 动作队列里的每一步、每一段动画都必须看到「那一刻」的牌局，否则会被后续推送改掉。
+            room = SnapshotRoom(room);
+
+            // 换房间/换局：作废正在播的动作与队列，重建识别基线（避免旧局状态写回新局）。
             if (room.RoomId != _drawRevealRoomId || room.RoundIndex != _drawRevealRoundIndex)
             {
                 _drawRevealRoomId = room.RoomId;
                 _drawRevealRoundIndex = room.RoundIndex;
-                _drawRevealSnapshotReady = true;
-                _drawRevealPlaying = false;
-                _drawRevealVersion++;
-                _drawCreditedSeat = -1;
-                CaptureDrawRevealSnapshot(room);
+                _actionEpoch++;
+                _selfDiscardVersion++;
+                _actionQueue.Clear();
+                CleanupPendingSourceCard();
+                _presentedDiscardIds.Clear();
+                _presentedDiscardCards.Clear();
+                _presentedDiscardSeat = -1;
+                _lastActionText = string.Empty;
+                HideSeatSoundTexts();
+                ResetMeldRevealState();
+                CaptureActionBaseline(room);
             }
 
-            // 自己刚打出的牌还在桌面展示：服务器随后推送的「被碰/招/吃走」快照延后应用，
-            // 让「出牌 → 报牌 → 牌被取走 → 碰牌语音」按顺序呈现。
-            if (_presentDiscardUntil > Time.unscaledTime &&
-                room.RoomId == _presentedRoomId && room.RoundIndex == _presentedRoundIndex)
+            // 每份快照都按到达顺序进队列，由唯一的执行协程播完当前动作再处理下一份（不丢消息、不跳步）。
+            EnqueueCommand(new SnapshotCommand { Room = room });
+        }
+
+        // ============================== 动作消息队列 ==============================
+
+        private enum StepKind
+        {
+            Discard,
+            Meld,
+            Draw,
+        }
+
+        /// <summary>一个动作步骤：谁出了哪张牌 / 谁碰走哪张牌 / 谁摸了牌。</summary>
+        private sealed class ActionStep
+        {
+            public StepKind Kind;
+            public RoomState Room;
+            public int Seat;
+            public CardInfo Card;
+            public bool IsFlip;
+            /// <summary>落点在牌河（翻牌自动过 / 出牌即被取走）；false 表示落在中央待响应区。</summary>
+            public bool ToRiver;
+            /// <summary>起点在中央待响应区（翻牌自动过：牌从中央飞入牌河）。</summary>
+            public bool FromCenter;
+            /// <summary>出牌后马上被碰/吃走：牌先留在落位，由紧接着的副露步骤飞向副露区。</summary>
+            public bool TakenAway;
+            public CardInfo Face;
+            public MeldInfo Meld;
+            public int MeldColumn = -1;
+            public int MeldTotal;
+        }
+
+        private abstract class RoomCommand
+        {
+        }
+
+        private sealed class SnapshotCommand : RoomCommand
+        {
+            public RoomState Room;
+        }
+
+        private sealed class SelfDiscardCommand : RoomCommand
+        {
+            public RoomState Room;
+            public CardInfo Card;
+            public bool HandAlreadyRemoved;
+        }
+
+        private sealed class PopInRequest
+        {
+            public int View;
+            public int FromColumn;
+            public int Total;
+        }
+
+        private void EnqueueCommand(RoomCommand command)
+        {
+            if (command == null) return;
+            _actionQueue.Enqueue(command);
+            if (!_actionRunning) StartCoroutine(RunActionQueue());
+        }
+
+        /// <summary>
+        /// 唯一动作执行器：一次只播一个步骤，每一步都等动画/播报播完再继续，
+        /// 队列里积压再多也按到达顺序逐步走完，不会被后来的快照覆盖。
+        /// </summary>
+        private IEnumerator RunActionQueue()
+        {
+            _actionRunning = true;
+            while (_actionQueue.Count > 0)
             {
-                _deferredRoom = room;
+                int epoch = _actionEpoch;
+                var command = _actionQueue.Dequeue();
+                if (command == null) continue;
+
+                if (command is SelfDiscardCommand selfDiscard)
+                {
+                    yield return StartCoroutine(RunSelfDiscard(selfDiscard));
+                    if (_actionEpoch != epoch) CleanupPendingSourceCard();
+                    continue;
+                }
+
+                var snapshot = command as SnapshotCommand;
+                if (snapshot == null || snapshot.Room == null) continue;
+
+                var room = snapshot.Room;
+                var steps = BuildActionSteps(room);
+                var popIns = new List<PopInRequest>();
+
+                for (int i = 0; i < steps.Count; i++)
+                {
+                    if (_actionEpoch != epoch) break;
+                    var step = steps[i];
+                    if (step == null) continue;
+
+                    switch (step.Kind)
+                    {
+                        case StepKind.Discard:
+                            yield return StartCoroutine(RunDiscardStep(step));
+                            break;
+                        case StepKind.Meld:
+                            yield return StartCoroutine(RunMeldStep(step, popIns));
+                            break;
+                        case StepKind.Draw:
+                            yield return StartCoroutine(RunDrawStep(step));
+                            break;
+                    }
+                }
+
+                if (_actionEpoch != epoch)
+                {
+                    CleanupPendingSourceCard();
+                    continue;
+                }
+
+                // 新副露的列数在整份快照渲染前一次性放行，由随后的 PopInMeldColumns 做落位动画。
+                for (int i = 0; i < popIns.Count; i++)
+                {
+                    int view = popIns[i].View;
+                    if (view >= 0 && view < _meldShownCount.Length)
+                        _meldShownCount[view] = popIns[i].Total;
+                }
+
+                ApplyRoomRender(room);
+                CleanupPendingSourceCard();
+
+                for (int i = 0; i < popIns.Count; i++)
+                {
+                    if (_actionEpoch != epoch) break;
+                    yield return StartCoroutine(PopInMeldColumns(popIns[i].View, popIns[i].FromColumn));
+                }
+            }
+            _actionRunning = false;
+        }
+
+        /// <summary>
+        /// 对比上一份快照，把这份快照里的变化拆成按发生顺序排列的动作步骤：
+        /// 出牌（含被碰走的那张）/ 副露 / 摸牌。
+        /// </summary>
+        private struct RiverAddition
+        {
+            public int Seat;
+            public int Rank;
+            public int Suit;
+            public bool IsFlip;
+        }
+
+        private List<ActionStep> BuildActionSteps(RoomState room)
+        {
+            var steps = new List<ActionStep>();
+            if (room == null)
+            {
+                CaptureActionBaseline(null);
+                return steps;
+            }
+
+            bool inGame = room.State == 2 && _gameStarted;
+            if (!inGame || !_snapshotBaselineReady)
+            {
+                CaptureActionBaseline(room);
+                return steps;
+            }
+
+            // 开局后的第一份行牌快照只建立基线：起手发牌不算「摸牌」。
+            if (_suppressAudioUntilPlaying)
+            {
+                _suppressAudioUntilPlaying = false;
+                _pendingTurnSound = true;
+                CaptureActionBaseline(room);
+                return steps;
+            }
+
+            bool canPresent = cardPrefab != null;
+            bool canDiscardPresent = canPresent && playAreaRoots != null && playAreaRoots.Length > 0;
+
+            var lastCard = LastDiscardCard(room);
+            int lastSeat = room.LastDiscardSeat >= 0 ? room.LastDiscardSeat : room.CurrentSeat;
+            bool newLast = lastCard != null && IsNewLastDiscard(lastCard, lastSeat, room.LastCardIsDraw);
+            // 牌墙减少说明这次动作里发生过摸牌：自动碰/招的「先摸牌再碰」靠它识别。
+            bool drewInAction = room.WallRemain < _prevWallRemain;
+
+            // ---------- 1) 新副露（碰/吃/招/垅/比） ----------
+            var newMelds = new List<(SeatInfo seat, MeldInfo meld, int column, int total)>();
+            foreach (var seat in room.Seats)
+            {
+                int prev = _prevMeldCounts.TryGetValue(seat.Seat, out int c) ? c : 0;
+                if (seat.Melds.Count <= prev) continue;
+
+                int column = 0;
+                int total = 0;
+                foreach (var m in seat.Melds)
+                    if (m != null && m.Cards != null && m.Cards.Count > 0) total++;
+
+                for (int i = 0; i < seat.Melds.Count; i++)
+                {
+                    var m = seat.Melds[i];
+                    if (m == null || m.Cards == null || m.Cards.Count == 0) continue;
+                    if (i >= prev) newMelds.Add((seat, m, column, total));
+                    column++;
+                }
+            }
+
+            // ---------- 2) 出牌步骤 ----------
+            var shownDiscardKeys = new HashSet<int>();
+            if (canDiscardPresent)
+            {
+                var riverAdds = CollectRiverAdditions(room);
+                // 翻牌自动过入牌河时 last_discard 同时指向这张牌：交给 2c 按「翻牌过」播，不按普通出牌处理。
+                var riverFlipKeys = new HashSet<int>();
+                for (int i = 0; i < riverAdds.Count; i++)
+                {
+                    var add = riverAdds[i];
+                    if (add.IsFlip) riverFlipKeys.Add(RiverKey(add.Seat, add.Rank, add.Suit));
+                }
+
+                // 2a) 副露取走了他家舍牌/翻牌，且这张牌还没播过（服务端「有碰必碰」自动执行，
+                //     同一份快照里舍牌已被取走）：先补一步「摸牌翻出」或「出牌落桌」，再播副露。
+                foreach (var item in newMelds)
+                {
+                    var meld = item.meld;
+                    if (meld.FromSeat < 0) continue;
+
+                    var source = meld.Cards[meld.Cards.Count - 1];
+                    if (IsLocallyPresented(source)) continue;
+
+                    // 翻牌人自己碰/招自己的翻牌：FromSeat == 自己，先播「翻牌」再播副露。
+                    if (meld.FromSeat == item.seat.Seat)
+                    {
+                        if (!WasLastDiscardShown(meld.FromSeat, source) && HandTargetOf(room, meld.FromSeat) != null)
+                        {
+                            steps.Add(new ActionStep
+                            {
+                                Kind = StepKind.Draw,
+                                Room = room,
+                                Seat = meld.FromSeat,
+                                Face = source,
+                                IsFlip = true,
+                                TakenAway = true,
+                            });
+                        }
+                        continue;
+                    }
+
+                    // 已经展示过的牌（上一次快照停在中央待响应区/牌河）由副露步骤直接飞走，不重播。
+                    if (WasLastDiscardShown(meld.FromSeat, source)) continue;
+
+                    if (drewInAction)
+                    {
+                        // 本次动作里先摸牌翻出，再被碰/招走：先看到翻牌，再看到被取走。
+                        if (HandTargetOf(room, meld.FromSeat) != null)
+                        {
+                            steps.Add(new ActionStep
+                            {
+                                Kind = StepKind.Draw,
+                                Room = room,
+                                Seat = meld.FromSeat,
+                                Face = source,
+                                IsFlip = true,
+                                TakenAway = true,
+                            });
+                        }
+                    }
+                    else
+                    {
+                        steps.Add(new ActionStep
+                        {
+                            Kind = StepKind.Discard,
+                            Room = room,
+                            Seat = meld.FromSeat,
+                            Card = source,
+                            IsFlip = false,
+                            ToRiver = true,
+                            TakenAway = true,
+                        });
+                        shownDiscardKeys.Add(RiverKey(meld.FromSeat, source.Rank, source.Suit));
+                    }
+                }
+
+                // 2b) 最后出牌指向一张新打出的牌（非翻牌、且不在牌河自动过里）：玩家主动打出，停在待响应区。
+                if (newLast && !room.LastCardIsDraw && lastCard != null && !IsLocallyPresented(lastCard) &&
+                    !WasLastDiscardShown(lastSeat, lastCard) &&
+                    !riverFlipKeys.Contains(RiverKey(lastSeat, lastCard.Rank, lastCard.Suit)))
+                {
+                    steps.Add(new ActionStep
+                    {
+                        Kind = StepKind.Discard,
+                        Room = room,
+                        Seat = lastSeat,
+                        Card = lastCard,
+                        IsFlip = false,
+                        ToRiver = false,
+                    });
+                    shownDiscardKeys.Add(RiverKey(lastSeat, lastCard.Rank, lastCard.Suit));
+                }
+
+                // 2c) 牌河新增（翻牌自动过入牌河、出牌后下家接着摸牌等）：2a/2b 没覆盖到的才单独播。
+                for (int i = 0; i < riverAdds.Count; i++)
+                {
+                    var add = riverAdds[i];
+                    int key = RiverKey(add.Seat, add.Rank, add.Suit);
+                    if (shownDiscardKeys.Contains(key)) continue;
+
+                    var card = new CardInfo
+                    {
+                        Id = ProtoMapper.FaceDeckId(add.Rank, add.Suit, 0),
+                        Rank = add.Rank,
+                        Suit = add.Suit,
+                    };
+                    if (IsLocallyPresented(card)) continue;
+
+                    bool shownAtCenter = add.IsFlip && WasLastDiscardShown(add.Seat, add.Rank, add.Suit);
+                    if (add.IsFlip && !shownAtCenter)
+                    {
+                        // 翻牌直接自动过入牌河：先看到「翻牌」，再看到「翻牌过」。
+                        steps.Add(new ActionStep
+                        {
+                            Kind = StepKind.Draw,
+                            Room = room,
+                            Seat = add.Seat,
+                            Face = card,
+                            IsFlip = true,
+                            TakenAway = true,
+                        });
+                    }
+
+                    steps.Add(new ActionStep
+                    {
+                        Kind = StepKind.Discard,
+                        Room = room,
+                        Seat = add.Seat,
+                        Card = card,
+                        IsFlip = add.IsFlip,
+                        ToRiver = true,
+                        FromCenter = add.IsFlip,
+                    });
+                }
+            }
+
+            // ---------- 3) 副露步骤：谁碰/吃/招走了谁的哪张牌 ----------
+            foreach (var item in newMelds)
+            {
+                steps.Add(new ActionStep
+                {
+                    Kind = StepKind.Meld,
+                    Room = room,
+                    Seat = item.seat.Seat,
+                    Meld = item.meld,
+                    MeldColumn = item.column,
+                    MeldTotal = item.total,
+                });
+            }
+
+            // ---------- 4) 摸牌步骤：谁摸牌 / 翻牌 ----------
+            if (canPresent)
+            {
+                // 4a) 翻牌：last_discard 是刚摸出的那张牌（优先于手牌数变化，能看清牌面）。
+                var drewSeats = new HashSet<int>();
+                if (newLast && room.LastCardIsDraw && lastCard != null && lastCard.Id != 0 &&
+                    !IsLocallyPresented(lastCard) && HandTargetOf(room, lastSeat) != null)
+                {
+                    steps.Add(new ActionStep { Kind = StepKind.Draw, Room = room, Seat = lastSeat, Face = lastCard, IsFlip = true });
+                    drewSeats.Add(lastSeat);
+                }
+
+                // 4b) 手牌数增加（补牌 / 庄家首摸进手）：没有翻牌步骤时才补「摸牌」。
+                foreach (var seat in room.Seats)
+                {
+                    if (drewSeats.Contains(seat.Seat)) continue;
+                    int prevHand = _prevHandCounts.TryGetValue(seat.Seat, out int h) ? h : 0;
+                    if (seat.CardCount <= prevHand) continue;
+                    if (HandTargetOf(room, seat.Seat) == null) continue;
+                    steps.Add(new ActionStep { Kind = StepKind.Draw, Room = room, Seat = seat.Seat, Face = null });
+                }
+            }
+
+            CaptureActionBaseline(room);
+            return steps;
+        }
+
+        private void CaptureActionBaseline(RoomState room)
+        {
+            _prevMeldCounts.Clear();
+            _prevHandCounts.Clear();
+            _prevLastValid = false;
+            _prevLastSeat = -1;
+            _prevLastRank = 0;
+            _prevLastSuit = 0;
+            _prevLastIsDraw = false;
+            _prevWallRemain = 0;
+            _snapshotBaselineReady = room != null;
+            if (room == null)
+            {
+                Array.Clear(_prevRiverCounts, 0, _prevRiverCounts.Length);
+                Array.Clear(_prevRiverFlipCounts, 0, _prevRiverFlipCounts.Length);
                 return;
             }
 
-            // 摸牌动画播放中：先攒着最新快照，动画结束后统一应用。
-            if (_drawRevealPlaying)
+            _prevWallRemain = room.WallRemain;
+            foreach (var seat in room.Seats)
             {
-                _deferredRoom = room;
-                return;
+                _prevMeldCounts[seat.Seat] = seat.Melds != null ? seat.Melds.Count : 0;
+                _prevHandCounts[seat.Seat] = seat.CardCount;
             }
 
-            // 别人的牌一打出就被碰/吃/招走：先把牌打到桌面并报牌，再应用快照。
-            if (TryPresentTakenDiscard(room)) return;
-
-            // 任何人出牌前先播摸牌：先看到摸牌到手牌，再看到打出的牌（碰/吃等后续操作再往后排）。
-            if (TryTakeDrawEvent(room, out int drawSeat, out var drawFace))
+            var card = LastDiscardCard(room);
+            if (card != null)
             {
-                _deferredRoom = room;
-                StartDrawReveal(room, drawSeat, drawFace);
-                return;
+                _prevLastValid = true;
+                _prevLastSeat = room.LastDiscardSeat >= 0 ? room.LastDiscardSeat : room.CurrentSeat;
+                _prevLastRank = card.Rank;
+                _prevLastSuit = card.Suit;
+                _prevLastIsDraw = room.LastCardIsDraw;
             }
 
-            ApplyRoomRender(room);
+            CollectRiver(room, _prevRiverCounts, _prevRiverFlipCounts);
+        }
+
+        private bool IsNewLastDiscard(CardInfo card, int seat, bool isDraw)
+        {
+            if (card == null) return false;
+            if (!_prevLastValid) return true;
+            return _prevLastSeat != seat || _prevLastRank != card.Rank || _prevLastSuit != card.Suit ||
+                   _prevLastIsDraw != isDraw;
+        }
+
+        private bool WasLastDiscardShown(int seat, CardInfo card)
+        {
+            return card != null && WasLastDiscardShown(seat, card.Rank, card.Suit);
+        }
+
+        private bool WasLastDiscardShown(int seat, int rank, int suit)
+        {
+            return _prevLastValid && _prevLastSeat == seat && _prevLastRank == rank && _prevLastSuit == suit;
+        }
+
+        private bool IsLocallyPresented(CardInfo card)
+        {
+            if (card == null) return false;
+            for (int i = 0; i < _presentedDiscardCards.Count; i++)
+            {
+                var c = _presentedDiscardCards[i];
+                if (c != null && c.Rank == card.Rank && c.Suit == card.Suit) return true;
+            }
+            return false;
+        }
+
+        private static int RiverKey(int seat, int rank, int suit)
+        {
+            return seat * 256 + rank * 16 + suit;
+        }
+
+        private static void CollectRiver(RoomState room, int[] total, int[] flips)
+        {
+            if (total != null) Array.Clear(total, 0, total.Length);
+            if (flips != null) Array.Clear(flips, 0, flips.Length);
+            if (room == null || total == null) return;
+
+            var map = room.GetPlayedSeatMap();
+            if (map == null) return;
+            foreach (var id in room.TableCards)
+            {
+                if (id <= 0) continue;
+                if (!map.TryGetValue(id, out int seat) || seat < 0 || seat >= 3) continue;
+                var info = ChangPaiCard.GetById(id);
+                if (info == null || info.Rank < 1 || info.Rank > 10) continue;
+                int suit = info.Suit == 1 ? 1 : 0;
+                int index = seat * 64 + info.Rank * 4 + suit;
+                if (index < 0 || index >= total.Length) continue;
+                total[index]++;
+                if (flips != null && index < flips.Length && room.TableCardFlips != null &&
+                    room.TableCardFlips.TryGetValue(id, out bool isFlip) && isFlip)
+                    flips[index]++;
+            }
+        }
+
+        private List<RiverAddition> CollectRiverAdditions(RoomState room)
+        {
+            var result = new List<RiverAddition>();
+            if (room == null) return result;
+
+            var total = new int[_prevRiverCounts.Length];
+            var flips = new int[_prevRiverFlipCounts.Length];
+            CollectRiver(room, total, flips);
+
+            for (int seat = 0; seat < 3; seat++)
+            {
+                for (int rank = 1; rank <= 10; rank++)
+                {
+                    for (int suit = 0; suit <= 1; suit++)
+                    {
+                        int index = seat * 64 + rank * 4 + suit;
+                        int addTotal = total[index] - _prevRiverCounts[index];
+                        if (addTotal <= 0) continue;
+                        int addFlip = Mathf.Clamp(flips[index] - _prevRiverFlipCounts[index], 0, addTotal);
+                        for (int i = 0; i < addFlip; i++)
+                            result.Add(new RiverAddition { Seat = seat, Rank = rank, Suit = suit, IsFlip = true });
+                        for (int i = 0; i < addTotal - addFlip; i++)
+                            result.Add(new RiverAddition { Seat = seat, Rank = rank, Suit = suit, IsFlip = false });
+                    }
+                }
+            }
+            return result;
+        }
+
+        private CardView SpawnFlyCard(CardInfo card)
+        {
+            if (cardPrefab == null || card == null) return null;
+
+            var fly = Instantiate(cardPrefab, transform);
+            fly.name = "_discardFlightTemp";
+            var rect = fly.Rect;
+            float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
+            rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
+            fly.SetFaceSize(CardView.FaceSize.Mid);
+            fly.Bind(card);
+            DisableInteraction(fly);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.localRotation = Quaternion.identity;
+            rect.localScale = Vector3.one;
+            return fly;
+        }
+
+        private IEnumerator MoveFlyCard(CardView fly, Vector3 from, Vector3 to, float duration,
+            float startScale, float endScale, int epoch)
+        {
+            if (fly == null) yield break;
+
+            var rect = fly.Rect;
+            float d = Mathf.Max(0.01f, duration);
+            float t = 0f;
+            while (t < d)
+            {
+                if (fly == null || _actionEpoch != epoch) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / d);
+                float ease = 1f - (1f - k) * (1f - k);
+                var pos = Vector3.LerpUnclamped(from, to, ease);
+                pos.y += Mathf.Sin(k * Mathf.PI) * 16f;
+                rect.position = pos;
+                float scale = Mathf.Lerp(startScale, endScale, ease);
+                rect.localScale = new Vector3(scale, scale, 1f);
+                yield return null;
+            }
+
+            if (fly != null)
+            {
+                rect.position = to;
+                rect.localScale = new Vector3(endScale, endScale, 1f);
+            }
+        }
+
+        private IEnumerator WaitHold(float seconds, int epoch, int selfVersion = -1)
+        {
+            float t = 0f;
+            while (t < seconds)
+            {
+                if (_actionEpoch != epoch) yield break;
+                if (selfVersion >= 0 && selfVersion != _selfDiscardVersion) yield break;
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
+        private void CleanupPendingSourceCard()
+        {
+            if (_pendingSourceCard != null) Destroy(_pendingSourceCard.gameObject);
+            _pendingSourceCard = null;
+        }
+
+        private IEnumerator RunDiscardStep(ActionStep step)
+        {
+            if (step == null || step.Card == null || step.Room == null) yield break;
+            var room = step.Room;
+            int epoch = _actionEpoch;
+
+            int voice = 0;
+            if (ChangPaiCard.TryFrom(step.Card, out var model))
+                voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
+
+            string announce = (step.IsFlip ? "翻牌过 " : "打出 ") + CardText(step.Card);
+            _lastActionText = (SeatName(room, step.Seat) + " " + announce).Trim();
+
+            // 上一步（翻牌）留下的牌直接接着飞，避免同一张牌出现两份。
+            RectTransform pending = _pendingSourceCard;
+            _pendingSourceCard = null;
+
+            Vector3 center = lastDiscardRoot != null ? lastDiscardRoot.position : transform.position;
+            Vector3 from;
+            if (pending != null)
+            {
+                from = pending.position;
+            }
+            else if (step.FromCenter)
+            {
+                from = center;
+            }
+            else
+            {
+                var handRoot = HandTargetOf(room, step.Seat);
+                from = handRoot != null ? HandCardPoint(handRoot) : transform.position;
+            }
+
+            int viewCount = playAreaRoots != null && playAreaRoots.Length > 0 ? playAreaRoots.Length : 3;
+            Vector3 to = step.ToRiver
+                ? PlayAreaSlotPoint(room, SeatToViewIndex(step.Seat, FindSelfSeat(room), viewCount))
+                : center;
+
+            CardView fly = pending != null ? pending.GetComponent<CardView>() : null;
+            if (fly != null)
+            {
+                fly.transform.SetAsLastSibling();
+            }
+            else
+            {
+                fly = SpawnFlyCard(step.Card);
+            }
+
+            if (fly != null)
+            {
+                var rect = fly.Rect;
+                float prefabWidth = Mathf.Max(1f, cardPrefab != null ? cardPrefab.Rect.sizeDelta.x : 1f);
+                float endScale = MinCardWidth / prefabWidth;
+                float startScale;
+                if (pending != null && fly.transform == pending)
+                {
+                    startScale = rect.localScale.x;
+                }
+                else
+                {
+                    startScale = step.FromCenter ? endScale : 1f;
+                    rect.position = from;
+                    rect.localScale = new Vector3(startScale, startScale, 1f);
+                }
+
+                yield return StartCoroutine(MoveFlyCard(fly, from, to, discardFlySeconds, startScale, endScale, epoch));
+                if (fly == null || _actionEpoch != epoch)
+                {
+                    if (fly != null) Destroy(fly.gameObject);
+                    yield break;
+                }
+            }
+
+            ShowSeatSoundText(room, step.Seat, announce);
+            GameAudio.PlayDiscard(voice);
+
+            float hold = Mathf.Max(discardPresentSeconds, GameAudio.DiscardVoiceSeconds(voice) + 0.15f);
+            yield return StartCoroutine(WaitHold(hold, epoch));
+            if (_actionEpoch != epoch)
+            {
+                if (fly != null) Destroy(fly.gameObject);
+                yield break;
+            }
+
+            if (step.TakenAway && fly != null)
+            {
+                // 停在落位，由紧接着的副露步骤把它飞向碰/吃走它的玩家。
+                CleanupPendingSourceCard();
+                _pendingSourceCard = fly.Rect;
+                yield break;
+            }
+
+            if (fly != null) Destroy(fly.gameObject);
+        }
+
+        private IEnumerator RunMeldStep(ActionStep step, List<PopInRequest> popIns)
+        {
+            if (step == null || step.Room == null || step.Meld == null) yield break;
+            var room = step.Room;
+            var meld = step.Meld;
+            int epoch = _actionEpoch;
+
+            int ownerSeat = step.Seat;
+            int viewCount = meldRoots != null && meldRoots.Length > 0 ? meldRoots.Length : 3;
+            int view = SeatToViewIndex(ownerSeat, FindSelfSeat(room), viewCount);
+            if (view < 0 || view >= _meldRevealPending.Length) yield break;
+
+            _meldRevealPending[view] = true;
+
+            string announce = MeldAnnounce(room, ownerSeat, meld);
+            _lastActionText = (SeatName(room, ownerSeat) + " " + announce).Trim();
+            ShowSeatSoundText(room, ownerSeat, announce);
+
+            // 被碰/吃/招的那张牌先从牌河（或翻牌位）飞向副露区，再播特效。
+            if (meld.FromSeat >= 0)
+            {
+                if (_pendingSourceCard != null)
+                    yield return StartCoroutine(MovePendingSourceToMeld(view, epoch));
+                else
+                    yield return StartCoroutine(MoveRiverCardToMeld(room, ownerSeat, meld, epoch));
+            }
+
+            yield return StartCoroutine(SeatEffectRoutine(view, MeldEffectKey(meld.Kind), Mathf.Max(0.2f, seatEffectSeconds)));
+            if (meldRevealDelaySeconds > 0f)
+            {
+                float wait = 0f;
+                while (wait < meldRevealDelaySeconds)
+                {
+                    if (_actionEpoch != epoch) break;
+                    wait += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
+
+            _meldRevealPending[view] = false;
+            if (_actionEpoch != epoch) yield break;
+
+            switch ((Api.MeldKind)meld.Kind)
+            {
+                case Api.MeldKind.MeldLong: GameAudio.PlayGang(true); break;
+                case Api.MeldKind.MeldZhao: GameAudio.PlayGang(); break;
+                case Api.MeldKind.MeldPeng: GameAudio.PlayPeng(); break;
+                case Api.MeldKind.MeldChi: GameAudio.PlayChi(); break;
+            }
+
+            PopInRequest request = null;
+            for (int i = 0; i < popIns.Count; i++)
+            {
+                if (popIns[i].View == view) { request = popIns[i]; break; }
+            }
+            if (request == null)
+            {
+                request = new PopInRequest
+                {
+                    View = view,
+                    FromColumn = step.MeldColumn >= 0 ? step.MeldColumn : 0,
+                    Total = step.MeldTotal,
+                };
+                popIns.Add(request);
+            }
+            else
+            {
+                if (step.MeldColumn >= 0 && (request.FromColumn < 0 || step.MeldColumn < request.FromColumn))
+                    request.FromColumn = step.MeldColumn;
+                request.Total = Mathf.Max(request.Total, step.MeldTotal);
+            }
+        }
+
+        private IEnumerator MovePendingSourceToMeld(int meldView, int epoch)
+        {
+            if (_pendingSourceCard == null) yield break;
+            if (meldRoots == null || meldView < 0 || meldView >= meldRoots.Length) yield break;
+            var toRoot = meldRoots[meldView];
+            if (toRoot == null) yield break;
+
+            var rect = _pendingSourceCard;
+            Vector3 from = rect.position;
+            Vector3 to = toRoot.position;
+            float baseScale = rect.localScale.x;
+            float endScale = baseScale * 0.75f;
+            float duration = Mathf.Max(0.05f, SourceCardFlightSeconds);
+            float t = 0f;
+            while (t < duration)
+            {
+                if (rect == null || _actionEpoch != epoch) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / duration);
+                float ease = 1f - (1f - k) * (1f - k);
+                rect.position = Vector3.LerpUnclamped(from, to, ease);
+                float s = Mathf.Lerp(baseScale, endScale, ease);
+                rect.localScale = new Vector3(s, s, 1f);
+                yield return null;
+            }
+
+            if (rect != null)
+            {
+                rect.position = to;
+                rect.localScale = new Vector3(endScale, endScale, 1f);
+            }
+        }
+
+        private IEnumerator RunDrawStep(ActionStep step)
+        {
+            if (step == null || step.Room == null) yield break;
+            var room = step.Room;
+
+            string announce = step.Face != null ? "翻牌 " + CardText(step.Face) : "摸牌";
+            _lastActionText = (SeatName(room, step.Seat) + " " + announce).Trim();
+            ShowSeatSoundText(room, step.Seat, announce);
+            GameAudio.PlayDraw();
+
+            yield return StartCoroutine(DrawStepRoutine(room, step.Seat, step.Face, _actionEpoch,
+                step.TakenAway && step.Face != null));
+        }
+
+        /// <summary>摸牌动画：一张牌从牌堆飞到摸牌者的手牌区/翻牌位；翻牌可停留在翻牌位交给下一步取走。</summary>
+        private IEnumerator DrawStepRoutine(RoomState room, int seat, CardInfo face, int epoch, bool keepAsPending)
+        {
+            var deck = DeckRoot;
+            var target = HandTargetOf(room, seat);
+            if (cardPrefab == null || deck == null || target == null) yield break;
+
+            var clone = Instantiate(cardPrefab, transform);
+            clone.name = "_drawRevealTemp";
+            var rect = clone.Rect;
+            float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
+            float baseScale = MinCardWidth / prefabWidth;
+            rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
+            clone.SetFaceSize(CardView.FaceSize.Min);
+            clone.Bind(face);
+            // 普通摸牌对别人是不可见的，只给翻牌看牌面。
+            if (face == null) clone.SetFaceUp(false);
+            DisableInteraction(clone);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+
+            Vector3 from = deck.position;
+            // 翻牌落在中央翻牌位，普通摸牌落到摸牌者手牌区。
+            Vector3 to = face != null && lastDiscardRoot != null ? lastDiscardRoot.position : HandCardPoint(target);
+            rect.position = from;
+            rect.localScale = Vector3.one * (baseScale * 1.2f);
+
+            float duration = Mathf.Max(0.05f, drawRevealSeconds);
+            float t = 0f;
+            while (t < duration)
+            {
+                if (clone == null || _actionEpoch != epoch) break;
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / duration);
+                float ease = 1f - (1f - k) * (1f - k);
+                var pos = Vector3.LerpUnclamped(from, to, ease);
+                pos.y += Mathf.Sin(k * Mathf.PI) * 26f;
+                rect.position = pos;
+                float scale = baseScale * Mathf.Lerp(1.2f, 0.92f, ease);
+                rect.localScale = new Vector3(scale, scale, 1f);
+                rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(k * Mathf.PI) * -10f);
+                yield return null;
+            }
+
+            if (clone == null) yield break;
+            rect.localRotation = Quaternion.identity;
+            if (_actionEpoch != epoch)
+            {
+                Destroy(clone.gameObject);
+                yield break;
+            }
+
+            if (keepAsPending)
+            {
+                float hold = Mathf.Max(0.4f, drawRevealSeconds * 0.8f);
+                yield return StartCoroutine(WaitHold(hold, epoch));
+                if (clone == null) yield break;
+                if (_actionEpoch != epoch)
+                {
+                    Destroy(clone.gameObject);
+                    yield break;
+                }
+                CleanupPendingSourceCard();
+                _pendingSourceCard = rect;
+                yield break;
+            }
+
+            Destroy(clone.gameObject);
+        }
+
+        private IEnumerator RunSelfDiscard(SelfDiscardCommand cmd)
+        {
+            if (cmd == null || cmd.Room == null || cmd.Card == null) yield break;
+            var room = cmd.Room;
+            var card = cmd.Card;
+            int epoch = _actionEpoch;
+            int version = _selfDiscardVersion;
+
+            _presentedDiscardIds.Clear();
+            _presentedDiscardCards.Clear();
+            _presentedDiscardSeat = FindSelfSeat(room);
+
+            // 点推荐出牌不会经过 HandView 的拖拽流程，这里同步把手牌里的这张牌移除。
+            if (!cmd.HandAlreadyRemoved && handView != null)
+            {
+                var hand = new List<CardInfo>(room.MyCards);
+                hand.RemoveAll(c => c.Id == card.Id);
+                handView.ApplyCards(hand);
+            }
+
+            int voice = 0;
+            if (ChangPaiCard.TryFrom(card, out var model))
+                voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
+
+            string announce = "打出 " + CardText(card);
+            _lastActionText = (SeatName(room, _presentedDiscardSeat) + " " + announce).Trim();
+
+            // 拖牌出牌时 HandView 已经把牌送到出牌区；只有点「打牌」按钮出牌才要补一段飞进牌河的动画。
+            float flight = cmd.HandAlreadyRemoved ? 0f : Mathf.Max(0.05f, discardFlySeconds);
+            float hold = Mathf.Max(discardPresentSeconds, GameAudio.DiscardVoiceSeconds(voice) + 0.15f);
+
+            if (flight > 0f)
+            {
+                var handRoot = HandTargetOf(room, _presentedDiscardSeat);
+                Vector3 from = handRoot != null ? HandCardPoint(handRoot) : transform.position;
+                Vector3 to = lastDiscardRoot != null ? lastDiscardRoot.position : from;
+                var fly = SpawnFlyCard(card);
+                if (fly != null)
+                {
+                    var rect = fly.Rect;
+                    float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
+                    float endScale = MinCardWidth / prefabWidth;
+                    rect.position = from;
+                    rect.localScale = Vector3.one;
+                    yield return StartCoroutine(MoveFlyCard(fly, from, to, flight, 1f, endScale, epoch));
+                    if (fly != null) Destroy(fly.gameObject);
+                    if (_actionEpoch != epoch || version != _selfDiscardVersion) yield break;
+                }
+            }
+
+            if (version != _selfDiscardVersion) yield break;
+
+            ShowSeatSoundText(room, _presentedDiscardSeat, announce);
+            GameAudio.PlayDiscard(voice);
+
+            // 先把牌摆进牌河/待响应区，让人看到「打出」；报牌停留结束后才轮到后续快照的被碰/吃走。
+            if (!_presentedDiscardIds.Contains(card.Id)) _presentedDiscardIds.Add(card.Id);
+            if (!_presentedDiscardCards.Contains(card)) _presentedDiscardCards.Add(card);
+            RenderPlayAreas(room);
+
+            yield return StartCoroutine(WaitHold(hold, epoch, version));
+        }
+
+        /// <summary>
+        /// 复制一份只用于展示的牌局快照。ProtoMapper 每次推送都会原地改写同一个 RoomState，
+        /// 队列里的动作必须保留推送时的状态，所以这里按引用复制牌面对象、按新实例复制集合。
+        /// </summary>
+        private static RoomState SnapshotRoom(RoomState src)
+        {
+            if (src == null) return null;
+
+            var copy = new RoomState
+            {
+                RoomId = src.RoomId,
+                OwnerId = src.OwnerId,
+                CompetitionId = src.CompetitionId,
+                BaseScore = src.BaseScore,
+                RoundIndex = src.RoundIndex,
+                TotalRounds = src.TotalRounds,
+                State = src.State,
+                Matchmaking = src.Matchmaking,
+                Training = src.Training,
+                CurrentSeat = src.CurrentSeat,
+                CountdownMs = src.CountdownMs,
+                WaitDeadlineMs = src.WaitDeadlineMs,
+                Pot = src.Pot,
+                Phase = src.Phase,
+                WallRemain = src.WallRemain,
+                DealerSeat = src.DealerSeat,
+                LastDiscardSeat = src.LastDiscardSeat,
+                LastCardIsDraw = src.LastCardIsDraw,
+                RulesText = src.RulesText,
+                LocationConfirmPending = src.LocationConfirmPending,
+                Declaring = src.Declaring,
+                SelfCanDeclareBao = src.SelfCanDeclareBao,
+                SelfCanSpecialWin = src.SelfCanSpecialWin,
+                DeclareDeadlineMs = src.DeclareDeadlineMs,
+                DeadlineAtMs = src.DeadlineAtMs,
+                ClaimOptions = src.ClaimOptions,
+                Recommendation = src.Recommendation,
+                DrawAckRequired = src.DrawAckRequired,
+                ResultSeq = src.ResultSeq,
+                DissolveVote = src.DissolveVote,
+                KickVote = src.KickVote,
+                VoteCooldownUntilMs = src.VoteCooldownUntilMs,
+            };
+
+            foreach (var seat in src.Seats)
+            {
+                var target = new SeatInfo
+                {
+                    Seat = seat.Seat,
+                    PlayerId = seat.PlayerId,
+                    Nickname = seat.Nickname,
+                    AvatarUrl = seat.AvatarUrl,
+                    Gold = seat.Gold,
+                    Score = seat.Score,
+                    Ready = seat.Ready,
+                    Online = seat.Online,
+                    CardCount = seat.CardCount,
+                    IsDealer = seat.IsDealer,
+                    Out = seat.Out,
+                    ZhaoCount = seat.ZhaoCount,
+                    Latitude = seat.Latitude,
+                    Longitude = seat.Longitude,
+                    UserId = seat.UserId,
+                    LocationConfirmed = seat.LocationConfirmed,
+                    Bao = seat.Bao,
+                    DeclareResponded = seat.DeclareResponded,
+                    Trustee = seat.Trustee,
+                    Left = seat.Left,
+                };
+                target.Melds.AddRange(seat.Melds);
+                target.Hand.AddRange(seat.Hand);
+                copy.Seats.Add(target);
+            }
+
+            copy.MyCards.AddRange(src.MyCards);
+            copy.TableCards.AddRange(src.TableCards);
+            foreach (var pair in src.TableCardFlips) copy.TableCardFlips[pair.Key] = pair.Value;
+            copy.LastDiscard.AddRange(src.LastDiscard);
+            copy.SelfQuadCards.AddRange(src.SelfQuadCards);
+            copy.LocationConflicts.AddRange(src.LocationConflicts);
+            copy.ConflictLocations.AddRange(src.ConflictLocations);
+            copy.Locations.AddRange(src.Locations);
+
+            // 牌河归属映射挂在 RoomState 实例上，必须一并搬到快照里。
+            var played = src.GetPlayedSeatMap();
+            if (played != null)
+            {
+                var copyMap = copy.GetPlayedSeatMap();
+                foreach (var pair in played) copyMap[pair.Key] = pair.Value;
+            }
+
+            return copy;
         }
 
         private void ApplyRoomRender(RoomState room)
         {
-            _deferredRoom = null;
-            _presentDiscardUntil = 0f;
             _presentedDiscardIds.Clear();
+            _presentedDiscardCards.Clear();
             _presentedDiscardSeat = -1;
             RenderRoomInternal(room);
         }
@@ -534,9 +1517,6 @@ namespace ChangPai.Game
             if (handView != null) handView.ApplyCards(room.MyCards);
             ApplyRecommendation(room);
 
-            if (stateText != null)
-                stateText.text = AppendRecommendation(room, BuildStateText(room));
-
             RefreshReadyButton(room);
             RefreshLastSessionButton(room);
             RefreshInviteButton(room);
@@ -554,7 +1534,15 @@ namespace ChangPai.Game
             RenderRevealedHands(room);
             RenderLastDiscard(room);
             UpdateAudioStateDiff(room);
-            CaptureDrawRevealSnapshot(room);
+
+            // 状态行放在动作识别之后：先拿到「这一手是谁做了什么」，再拼上当前该做什么。
+            if (stateText != null)
+            {
+                string state = AppendRecommendation(room, BuildStateText(room));
+                if (!string.IsNullOrEmpty(_lastActionText) && _gameStarted && room.State == 2)
+                    state = "【" + _lastActionText + "】" + state;
+                stateText.text = state;
+            }
         }
 
         // ============================== 动作音效 ==============================
@@ -577,8 +1565,7 @@ namespace ChangPai.Game
                 _audioRoomId = room.RoomId;
                 _audioRoundIndex = room.RoundIndex;
                 _audioSnapshotReady = true;
-                HideSeatSoundTexts();
-                ResetMeldRevealState();
+                _pendingTurnSound = false;
                 CaptureAudioSnapshot(room);
                 return;
             }
@@ -590,117 +1577,23 @@ namespace ChangPai.Game
 
             if (inGame)
             {
-                if (!suppressDiff)
+                bool forceTurn = suppressDiff && room.Phase == "playing";
+                if (_pendingTurnSound)
                 {
-                    PlayDrawIfNeeded(room);
-                    if (room.TableCards.Count > _audioPrevTableCount)
-                    {
-                        // 出牌预演时已经播过这张牌的报牌，同一张牌不再重复。
-                        if (_suppressDiscardAudioOnce) _suppressDiscardAudioOnce = false;
-                        else PlayDiscardAudio(room);
-                    }
-                    PlayMeldSounds(room);
+                    _pendingTurnSound = false;
+                    forceTurn = true;
                 }
-
-                PlayTurnIfNeeded(room, suppressDiff && room.Phase == "playing");
+                PlayTurnIfNeeded(room, forceTurn);
                 if (suppressDiff && roundPhase) _suppressAudioUntilPlaying = false;
             }
 
             CaptureAudioSnapshot(room);
-            _suppressDiscardAudioOnce = false;
         }
 
         private void CaptureAudioSnapshot(RoomState room)
         {
             _audioPrevPhase = room.Phase ?? string.Empty;
             _audioPrevCurrentSeat = room.CurrentSeat;
-            _audioPrevTableCount = room.TableCards.Count;
-            _audioPrevMyCards = room.MyCards.Count;
-
-            _audioPrevHandCounts.Clear();
-            _audioPrevMeldCounts.Clear();
-            foreach (var seat in room.Seats)
-            {
-                _audioPrevHandCounts[seat.Seat] = seat.CardCount;
-                _audioPrevMeldCounts[seat.Seat] = seat.Melds.Count;
-            }
-        }
-
-        private void PlayDrawIfNeeded(RoomState room)
-        {
-            int selfSeat = FindSelfSeat(room);
-            bool drew = room.MyCards.Count > _audioPrevMyCards;
-            if (drew) ShowSeatSoundText(room, selfSeat, "摸牌");
-            foreach (var seat in room.Seats)
-            {
-                if (_audioPrevHandCounts.TryGetValue(seat.Seat, out int previous) && seat.CardCount > previous)
-                {
-                    drew = true;
-                    if (seat.Seat != selfSeat) ShowSeatSoundText(room, seat.Seat, "摸牌");
-                }
-            }
-            if (drew) GameAudio.PlayDraw();
-        }
-
-        /// <summary>出牌音效 + 报牌语音：报牌下标 1~10 为小一~小十、11~20 为大一~大十。</summary>
-        private void PlayDiscardAudio(RoomState room)
-        {
-            int voice = 0;
-            string cardText = null;
-            if (room.TableCards.Count > 0)
-            {
-                var card = ChangPaiCard.GetById(room.TableCards[room.TableCards.Count - 1]);
-                if (card != null && ChangPaiCard.TryFrom(card, out var model))
-                {
-                    voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
-                    cardText = (model.Case == ChangPaiCase.Large ? "打大" : "打小") + model.Text;
-                }
-            }
-            if (cardText != null) ShowSeatSoundText(room, room.LastDiscardSeat, cardText);
-            GameAudio.PlayDiscard(voice);
-        }
-
-        /// <summary>本回合新增的副露：垅/招/碰/吃分别播放。</summary>
-        private void PlayMeldSounds(RoomState room)
-        {
-            bool zhao = false;
-            bool longKan = false;
-            bool peng = false;
-            bool chi = false;
-
-            foreach (var seat in room.Seats)
-            {
-                int previous = _audioPrevMeldCounts.TryGetValue(seat.Seat, out int count) ? count : 0;
-                if (seat.Melds.Count <= previous) continue;
-
-                for (int i = previous; i < seat.Melds.Count; i++)
-                {
-                    switch ((Api.MeldKind)seat.Melds[i].Kind)
-                    {
-                        case Api.MeldKind.MeldZhao:
-                            zhao = true;
-                            ShowSeatSoundText(room, seat.Seat, "招");
-                            break;
-                        case Api.MeldKind.MeldLong:
-                            longKan = true;
-                            ShowSeatSoundText(room, seat.Seat, "垅");
-                            break;
-                        case Api.MeldKind.MeldPeng:
-                            peng = true;
-                            ShowSeatSoundText(room, seat.Seat, "碰");
-                            break;
-                        case Api.MeldKind.MeldChi:
-                            chi = true;
-                            ShowSeatSoundText(room, seat.Seat, "吃");
-                            break;
-                    }
-                }
-            }
-
-            if (longKan) GameAudio.PlayGang(true);
-            else if (zhao) GameAudio.PlayGang();
-            else if (peng) GameAudio.PlayPeng();
-            else if (chi) GameAudio.PlayChi();
         }
 
         /// <summary>行牌阶段轮到自己时播放提示音；force 用于开局后的第一份快照。</summary>
@@ -712,7 +1605,7 @@ namespace ChangPai.Game
             if (entered) GameAudio.PlayTurn();
         }
 
-        /// <summary>在座位旁浮出音效文字，方便自测时确认是哪一家在播报。</summary>
+        /// <summary>在座位旁显示该座位最近一次动作的播报文字：常驻显示，直到该座位下一次动作或换局。</summary>
         private void ShowSeatSoundText(RoomState room, int seat, string text)
         {
             if (room == null || seat < 0 || string.IsNullOrEmpty(text)) return;
@@ -724,34 +1617,14 @@ namespace ChangPai.Game
             var label = seatSoundTexts[view];
             if (label == null) return;
 
-            EnsureSeatSoundHideAt();
             label.text = text;
             label.gameObject.SetActive(true);
-            _seatSoundHideAt[view] = Time.unscaledTime + Mathf.Max(0.1f, seatSoundTextSeconds);
-        }
-
-        /// <summary>浮字到时后隐藏。</summary>
-        private void TickSeatSoundTexts()
-        {
-            if (seatSoundTexts == null) return;
-            EnsureSeatSoundHideAt();
-
-            float now = Time.unscaledTime;
-            for (int i = 0; i < seatSoundTexts.Length; i++)
-            {
-                var label = seatSoundTexts[i];
-                if (label == null || !label.gameObject.activeSelf) continue;
-                if (now < _seatSoundHideAt[i]) continue;
-                label.text = string.Empty;
-                label.gameObject.SetActive(false);
-            }
         }
 
         /// <summary>换房间/换局时清空浮字，避免上一局的文字残留。</summary>
         private void HideSeatSoundTexts()
         {
             if (seatSoundTexts == null) return;
-            EnsureSeatSoundHideAt();
 
             for (int i = 0; i < seatSoundTexts.Length; i++)
             {
@@ -759,14 +1632,7 @@ namespace ChangPai.Game
                 if (label == null) continue;
                 label.text = string.Empty;
                 label.gameObject.SetActive(false);
-                _seatSoundHideAt[i] = 0f;
             }
-        }
-
-        private void EnsureSeatSoundHideAt()
-        {
-            if (_seatSoundHideAt == null || _seatSoundHideAt.Length != seatSoundTexts.Length)
-                _seatSoundHideAt = new float[seatSoundTexts.Length];
         }
 
         /// <summary>副露动作对应的特效贴图名。</summary>
@@ -875,8 +1741,7 @@ namespace ChangPai.Game
             _meldShownCount[view] = total;
             _meldRevealPending[view] = false;
 
-            var current = TableManager.Room;
-            if (current != null) RenderMelds(current);
+            if (room != null) RenderMelds(room);
             yield return StartCoroutine(PopInMeldColumns(view, from));
         }
 
@@ -976,20 +1841,30 @@ namespace ChangPai.Game
             if (phase == "claiming")
             {
                 var opts = room.ClaimOptions;
-                if (opts != null && opts.MustClaim) return "必须响应：胡/碰/招";
-                if (opts != null && opts.Any) return "轮到你响应：胡/碰/招/吃/过";
-                return "等待其他玩家响应";
+                string face = PendingCardText(room);
+                if (opts != null && opts.MustClaim) return "必碰/必招" + face + "：请点「碰」或「招」";
+                if (opts != null && opts.Any) return "轮到你响应" + face + "：胡/碰/招/吃/过";
+                return "等待其他玩家响应" + face;
             }
             if (room.DrawAckRequired)
             {
                 var opts = room.ClaimOptions;
-                if (opts != null && opts.MustClaim) return "必须响应：胡/碰/招";
-                if (opts != null && opts.Any) return "翻牌可操作：胡/碰/招/吃/过";
-                return "翻牌后请选择操作";
+                string face = PendingCardText(room);
+                if (opts != null && opts.MustClaim) return "翻牌必碰" + face + "：请点「碰」或「招」，不能过";
+                if (opts != null && opts.Any) return "翻牌可操作" + face + "：胡/碰/招/吃/过";
+                return "翻牌后请选择操作" + face;
             }
             if (phase == "finished") return "本局结束";
 
             return room.CurrentSeat == FindSelfSeat(room) ? "轮到你出牌" : "等待其他玩家出牌";
+        }
+
+        /// <summary>当前待响应的牌面（「大五」形式），用于状态提示里点明是哪张牌要操作。</summary>
+        private static string PendingCardText(RoomState room)
+        {
+            if (room == null || room.LastDiscard.Count == 0) return string.Empty;
+            string text = CardText(room.LastDiscard[room.LastDiscard.Count - 1]);
+            return string.IsNullOrEmpty(text) || text == "?" ? string.Empty : "「" + text + "」";
         }
 
         private static int FindSelfSeat(RoomState room)
@@ -1055,8 +1930,8 @@ namespace ChangPai.Game
 
             ClearCards(playAreaRoots);
 
-            var bySeat = new List<int>[playAreaRoots.Length];
-            for (int i = 0; i < bySeat.Length; i++) bySeat[i] = new List<int>();
+            var bySeat = new List<CardInfo>[playAreaRoots.Length];
+            for (int i = 0; i < bySeat.Length; i++) bySeat[i] = new List<CardInfo>();
 
             int selfSeat = FindSelfSeat(room);
             foreach (var cardId in room.TableCards)
@@ -1065,15 +1940,16 @@ namespace ChangPai.Game
                 if (room.GetPlayedSeatMap().TryGetValue(cardId, out int seat))
                 {
                     int view = SeatToViewIndex(seat, selfSeat, bySeat.Length);
-                    if (view >= 0 && view < bySeat.Length) bySeat[view].Add(cardId);
+                    var info = ChangPaiCard.GetById(cardId);
+                    if (info != null && view >= 0 && view < bySeat.Length) bySeat[view].Add(info);
                 }
             }
 
-            // 本地预演中的出牌：服务器快照还没应用，先把刚打出的牌放进自己的牌河。
-            if (_presentedDiscardIds.Count > 0)
+            // 本地预演中的出牌：服务器快照还没应用，先把刚打出的牌放进对应牌河。
+            if (_presentedDiscardCards.Count > 0)
             {
                 int view = SeatToViewIndex(_presentedDiscardSeat, selfSeat, bySeat.Length);
-                if (view >= 0 && view < bySeat.Length) bySeat[view].AddRange(_presentedDiscardIds);
+                if (view >= 0 && view < bySeat.Length) bySeat[view].AddRange(_presentedDiscardCards);
             }
 
             for (int seat = 0; seat < playAreaRoots.Length; seat++)
@@ -1092,11 +1968,12 @@ namespace ChangPai.Game
 
                 for (int i = 0; i < count; i++)
                 {
-                    var info = ChangPaiCard.GetById(ids[i]);
+                    var info = ids[i];
                     if (info == null) continue;
 
                     var clone = Instantiate(cardPrefab, root);
-                    clone.name = $"PlayedCard_{info.Id}";
+                    // 名字带上牌面，副露/碰吃时按牌面找到牌河里那张牌做「被取走」动画。
+                    clone.name = $"PlayedCard_{info.Rank}_{info.Suit}";
 
                     var rect = clone.Rect;
                     float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
@@ -1106,6 +1983,12 @@ namespace ChangPai.Game
                     clone.SetFaceSize(CardView.FaceSize.Min);
                     clone.Bind(info);
                     DisableInteraction(clone);
+
+                    // 牌河角标：翻 = 系统自动过的翻牌，打 = 玩家主动打出（与 H5 一致）。
+                    bool isFlip = room.TableCardFlips != null && room.TableCardFlips.ContainsKey(info.Id);
+                    clone.SetCorner(isFlip ? "翻" : "打",
+                        isFlip ? FlipCornerColor : DiscardCornerColor,
+                        cardScale * parentScale);
 
                     rect.pivot = new Vector2(0.5f, 0.5f);
                     rect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -1122,6 +2005,12 @@ namespace ChangPai.Game
         private const float MeldRowStep = 30f;
         /// <summary>多个副露之间的横向间距。</summary>
         private const float MeldColumnStep = 36f;
+
+        /// <summary>牌面角标配色：出牌/翻牌/副露类型/来源。</summary>
+        private static readonly Color DiscardCornerColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
+        private static readonly Color FlipCornerColor = new Color32(0x6F, 0xD3, 0xFF, 0xFF);
+        private static readonly Color MeldCornerColor = new Color32(0xFF, 0xD8, 0x6B, 0xFF);
+        private static readonly Color SourceCornerColor = new Color32(0xFF, 0x8A, 0x4C, 0xFF);
 
         /// <summary>
         /// 渲染每个座位已亮出的副露：竖着摆，每个副露一列、列内自上而下叠牌，多列从左往右。
@@ -1181,6 +2070,9 @@ namespace ChangPai.Game
                     var meld = columns[column];
                     // 垅是暗四张：只亮最上面那张，其余盖牌背。
                     bool concealed = meld.Kind == (int)Api.MeldKind.MeldLong;
+                    // 来源牌固定放在该副露最后一张（服务端组装约定）：碰/吃/招才能标出来源。
+                    int sourceIndex = meld.FromSeat >= 0 ? meld.Cards.Count - 1 : -1;
+                    float meldScale = MeldCardWidth / Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x);
 
                     for (int row = 0; row < meld.Cards.Count; row++)
                     {
@@ -1202,6 +2094,17 @@ namespace ChangPai.Game
                         rect.localScale = Vector3.one * (MeldCardWidth / prefabWidth);
 
                         if (concealed && row > 0) clone.SetFaceUp(false);
+
+                        // 角标：第一张标副露类型（碰/吃/招/垅/坎/比），来源牌标「源 / 翻」。
+                        if (row == 0)
+                        {
+                            clone.SetCorner(MeldKindLabel(meld), MeldCornerColor, meldScale);
+                        }
+                        else if (row == sourceIndex)
+                        {
+                            bool selfFlip = meld.FromSeat == seatInfo.Seat;
+                            clone.SetCorner(selfFlip ? "翻" : "源", SourceCornerColor, meldScale);
+                        }
                     }
                 }
             }
@@ -1306,10 +2209,17 @@ namespace ChangPai.Game
                 }
                 else
                 {
+                    // 谁、做了什么、什么牌：翻牌（摸出来的）与主动打出分开标注。
                     var player = room.Seats.Find(s => s.Seat == room.LastDiscardSeat);
-                    lastDiscardText.text = player != null
-                        ? $"最后出牌 · {player.Nickname}"
-                        : "最后出牌";
+                    string who = player != null ? player.Nickname : SeatName(room, room.LastDiscardSeat);
+                    var last = cards[cards.Count - 1];
+                    // 翻牌自动过入牌河后 last_card_is_draw 会变 false，这里按牌河角标再兜一次。
+                    bool isFlip = room.LastCardIsDraw || RiverCardIsFlip(room, last);
+                    string action = isFlip ? "翻牌" : "打出";
+                    string face = CardText(last);
+                    lastDiscardText.text = string.IsNullOrEmpty(who)
+                        ? $"{action} {face}"
+                        : $"{who} {action} {face}";
                 }
             }
             if (cards == null || cards.Count == 0) return;
@@ -1361,207 +2271,133 @@ namespace ChangPai.Game
             return room.LastDiscard[room.LastDiscard.Count - 1];
         }
 
-        /// <summary>
-        /// 找出这份快照里「谁刚摸了一张牌」，用于在出牌前先播摸牌动画：
-        /// 1) 翻牌：last_discard 是刚摸出的那张牌（牌面可见）；
-        /// 2) 手牌数增加：自己或对手摸牌；
-        /// 3) 对手牌河多了一张牌：出牌前一定先摸牌，补一次摸牌动作。
-        /// </summary>
-        private bool TryTakeDrawEvent(RoomState room, out int seat, out CardInfo face)
-        {
-            seat = -1;
-            face = null;
-            if (room == null || !_gameStarted || room.State != 2) return false;
-            if (!_drawRevealSnapshotReady) return false;
-            if (cardPrefab == null || DeckRoot == null) return false;
 
-            // 1) 翻牌：同一张牌的后续快照（响应、碰吃结算）不再重复播。
-            if (room.LastCardIsDraw)
+        /// <summary>副露类型标签（与 H5 一致：吃牌整列无来源时显示「比」）。</summary>
+        private static string MeldKindLabel(MeldInfo meld)
+        {
+            if (meld == null) return string.Empty;
+            if (meld.Kind == (int)Api.MeldKind.MeldChi && meld.FromSeat < 0) return "比";
+
+            switch ((Api.MeldKind)meld.Kind)
             {
-                var card = LastDiscardCard(room);
-                if (card != null && card.Id != 0 && card.Id != _drawRevealPrevLastDiscardId &&
-                    !_presentedDiscardIds.Contains(card.Id))
+                case Api.MeldKind.MeldPeng: return "碰";
+                case Api.MeldKind.MeldKan: return "坎";
+                case Api.MeldKind.MeldZhao: return "招";
+                case Api.MeldKind.MeldLong: return "垅";
+                case Api.MeldKind.MeldChi: return "吃";
+                default: return "?";
+            }
+        }
+
+        /// <summary>副露来源描述：自己翻牌 / 下家张三 / 上家李四。</summary>
+        private static string MeldSourceLabel(RoomState room, int ownerSeat, int fromSeat)
+        {
+            if (fromSeat < 0) return string.Empty;
+            if (fromSeat == ownerSeat) return "自己翻牌";
+
+            var player = room != null ? room.Seats.Find(s => s.Seat == fromSeat) : null;
+            string name = player != null ? player.Nickname : string.Empty;
+            int selfSeat = room != null ? FindSelfSeat(room) : 0;
+            int view = SeatToViewIndex(fromSeat, selfSeat, 3);
+            string side = view == 1 ? "下家" : "上家";
+            return string.IsNullOrEmpty(name) ? side : side + name;
+        }
+
+        /// <summary>副露播报，例如「碰 ← 下家张三 的大五」；来源牌固定是该副露的最后一张。</summary>
+        private static string MeldAnnounce(RoomState room, int ownerSeat, MeldInfo meld)
+        {
+            if (meld == null) return string.Empty;
+
+            string label = MeldKindLabel(meld);
+            string card = meld.Cards.Count > 0 ? CardText(meld.Cards[meld.Cards.Count - 1]) : string.Empty;
+            string source = MeldSourceLabel(room, ownerSeat, meld.FromSeat);
+            if (string.IsNullOrEmpty(source))
+                return string.IsNullOrEmpty(card) ? label : label + " " + card;
+            return string.IsNullOrEmpty(card)
+                ? $"{label} ← {source}"
+                : $"{label} ← {source} 的{card}";
+        }
+
+        /// <summary>
+        /// 牌河里被碰/吃走的那张牌飞向碰牌者的副露区：先看到「这张牌被取走」，
+        /// 再播碰/吃特效和来源播报，最后副露上桌。
+        /// </summary>
+        private IEnumerator MoveRiverCardToMeld(RoomState room, int ownerSeat, MeldInfo meld, int epoch)
+        {
+            if (room == null || meld == null || meld.Cards.Count == 0) yield break;
+            if (playAreaRoots == null || playAreaRoots.Length == 0) yield break;
+            if (meldRoots == null || meldRoots.Length == 0) yield break;
+
+            // 服务端组装约定：来源牌是该副露的最后一张。
+            var source = meld.Cards[meld.Cards.Count - 1];
+            int selfSeat = FindSelfSeat(room);
+            int sourceView = SeatToViewIndex(meld.FromSeat, selfSeat, playAreaRoots.Length);
+            if (sourceView < 0 || sourceView >= playAreaRoots.Length) yield break;
+
+            var fromRoot = playAreaRoots[sourceView];
+            if (fromRoot == null) yield break;
+
+            string prefix = $"PlayedCard_{source.Rank}_{source.Suit}";
+            Transform found = null;
+            for (int i = fromRoot.childCount - 1; i >= 0; i--)
+            {
+                var child = fromRoot.GetChild(i);
+                if (child.name.StartsWith(prefix)) { found = child; break; }
+            }
+
+            // 还没进牌河（待响应区里的那张）：直接从待响应区飞过去。
+            if (found == null && lastDiscardRoot != null)
+            {
+                for (int i = lastDiscardRoot.childCount - 1; i >= 0; i--)
                 {
-                    int drawSeat = room.LastDiscardSeat >= 0 ? room.LastDiscardSeat : room.CurrentSeat;
-                    if (HandTargetOf(room, drawSeat) != null)
+                    var child = lastDiscardRoot.GetChild(i);
+                    var cardView = child.GetComponent<CardView>();
+                    if (cardView == null || cardView.Data == null) continue;
+                    if (cardView.Data.Rank == source.Rank && cardView.Data.Suit == source.Suit)
                     {
-                        seat = drawSeat;
-                        face = card;
-                        _drawCreditedSeat = drawSeat;
-                        return true;
+                        found = child;
+                        break;
                     }
                 }
             }
+            if (found == null) yield break;
 
-            // 2) 手牌数增加：摸牌（自己摸牌后也要先看到牌进手牌，再出牌）。
-            foreach (var s in room.Seats)
-            {
-                if (!_drawRevealPrevHandCounts.TryGetValue(s.Seat, out int previous)) continue;
-                if (s.CardCount <= previous) continue;
-                if (HandTargetOf(room, s.Seat) == null) continue;
-                seat = s.Seat;
-                _drawCreditedSeat = s.Seat;
-                return true;
-            }
+            int ownerView = SeatToViewIndex(ownerSeat, selfSeat, meldRoots.Length);
+            var toRoot = ownerView >= 0 && ownerView < meldRoots.Length ? meldRoots[ownerView] : null;
+            Vector3 to = toRoot != null ? toRoot.position : transform.position;
 
-            // 3) 对手又打出一张牌：自己的出牌另有出牌预演，这里只补对手的摸牌动作。
-            int selfSeat = FindSelfSeat(room);
-            var counts = new int[3];
-            CountSeatDiscards(room, counts);
-            for (int i = 0; i < counts.Length; i++)
-            {
-                if (i == selfSeat) continue;
-                if (counts[i] <= _drawRevealPrevDiscards[i]) continue;
-                // 这张牌是刚播过摸牌的那次摸出来的，不再重复播摸牌。
-                if (i == _drawCreditedSeat)
-                {
-                    _drawCreditedSeat = -1;
-                    continue;
-                }
-                if (HandTargetOf(room, i) == null) continue;
-                seat = i;
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// 别人刚打出的牌在同一份快照里就被碰/吃/招走了（牌已经不在牌河里）：
-        /// 先把这张牌打到牌桌上、播报牌语音，再应用快照让它被取走。
-        /// </summary>
-        private bool TryPresentTakenDiscard(RoomState room)
-        {
-            if (room == null || !_gameStarted || room.State != 2) return false;
-            if (!_drawRevealSnapshotReady || cardPrefab == null) return false;
-
-            var card = LastDiscardCard(room);
-            if (card == null || card.Id == 0) return false;
-            // 这张牌此前已经展示过（普通出牌、翻牌或已预演），不重复。
-            if (card.Id == _drawRevealPrevLastDiscardId) return false;
-            // 已经预演过（比如预演期间又收到同一份快照），不重复播。
-            if (_presentedDiscardIds.Contains(card.Id)) return false;
-            // 还在牌河里：正常渲染即可，等它被取走时再处理。
-            if (room.TableCards.Contains(card.Id)) return false;
-
-            int seat = room.LastDiscardSeat >= 0 ? room.LastDiscardSeat : room.CurrentSeat;
-            // 自己的出牌另有本地预演，这里只补别人的。
-            if (seat == FindSelfSeat(room)) return false;
-            if (HandTargetOf(room, seat) == null) return false;
-            if (playAreaRoots == null || playAreaRoots.Length == 0) return false;
-
-            var index = SeatToViewIndex(seat, FindSelfSeat(room), playAreaRoots.Length);
-            if (index < 0 || index >= playAreaRoots.Length || playAreaRoots[index] == null) return false;
-
-            _deferredRoom = room;
-            PresentOpponentDiscard(room, seat, card);
-            return true;
-        }
-
-        /// <summary>按座位统计牌河里的出牌数量。</summary>
-        private static void CountSeatDiscards(RoomState room, int[] counts)
-        {
-            for (int i = 0; i < counts.Length; i++) counts[i] = 0;
-            if (room == null) return;
-
-            var map = room.GetPlayedSeatMap();
-            foreach (var id in room.TableCards)
-            {
-                if (id <= 0) continue;
-                if (map.TryGetValue(id, out int seat) && seat >= 0 && seat < counts.Length) counts[seat]++;
-            }
-        }
-
-        /// <summary>记录已应用快照的摸牌状态，用作下一次比较的基线。</summary>
-        private void CaptureDrawRevealSnapshot(RoomState room)
-        {
-            var card = LastDiscardCard(room);
-            _drawRevealSnapshotReady = room != null;
-            _drawRevealPrevLastDiscardId = card != null ? card.Id : 0;
-
-            _drawRevealPrevHandCounts.Clear();
-            if (room != null)
-            {
-                foreach (var seat in room.Seats)
-                    _drawRevealPrevHandCounts[seat.Seat] = seat.CardCount;
-            }
-
-            CountSeatDiscards(room, _drawRevealPrevDiscards);
-        }
-
-        private void StartDrawReveal(RoomState room, int seat, CardInfo face)
-        {
-            // 先把这份快照记为已处理：快照要等动画播完才应用，不推进基线的话
-            // 每帧都会判定成「又摸牌了」，导致动画一直重播。
-            CaptureDrawRevealSnapshot(room);
-
-            _drawRevealVersion++;
-            _drawRevealPlaying = true;
-            StartCoroutine(DrawRevealRoutine(room, seat, face, _drawRevealVersion));
-        }
-
-        /// <summary>摸牌动画：一张牌从牌堆飞到摸牌者的手牌区，播完由 Update 应用挂起的快照。</summary>
-        private IEnumerator DrawRevealRoutine(RoomState room, int seat, CardInfo face, int version)
-        {
-            var deck = DeckRoot;
-            var target = HandTargetOf(room, seat);
-
-            CardView clone = null;
-            float baseScale = 1f;
-            if (cardPrefab != null && deck != null && target != null)
-            {
-                clone = Instantiate(cardPrefab, transform);
-                clone.name = "_drawRevealTemp";
-                var rect = clone.Rect;
-                float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
-                baseScale = MinCardWidth / prefabWidth;
-                rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
-                clone.SetFaceSize(CardView.FaceSize.Min);
-                clone.Bind(face);
-                // 普通摸牌对别人是不可见的，只给翻牌看牌面。
-                if (face == null) clone.SetFaceUp(false);
-                DisableInteraction(clone);
-
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchorMin = new Vector2(0.5f, 0.5f);
-                rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.position = deck.position;
-                rect.localScale = Vector3.one * (baseScale * 1.2f);
-            }
-
-            if (clone == null)
-            {
-                // 动画没播出来也要把基线推进，否则这份快照会一直被挂起。
-                CaptureDrawRevealSnapshot(room);
-                if (_drawRevealVersion == version) _drawRevealPlaying = false;
-                yield break;
-            }
-
-            Vector3 from = deck.position;
-            Vector3 to = HandCardPoint(target);
-            float duration = Mathf.Max(0.05f, drawRevealSeconds);
+            var rect = (RectTransform)found;
+            Vector3 from = rect.position;
+            float baseScale = rect.localScale.x;
+            float duration = Mathf.Max(0.05f, SourceCardFlightSeconds);
             float t = 0f;
-            while (t < duration)
+            found.SetAsLastSibling();
+            while (t < duration && found != null)
             {
+                if (_actionEpoch != epoch) yield break;
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / duration);
-                if (_drawRevealVersion != version) break;
-
                 float ease = 1f - (1f - k) * (1f - k);
-                var pos = Vector3.LerpUnclamped(from, to, ease);
-                // 中途略微抬起，像真的从桌面摸起来
-                pos.y += Mathf.Sin(k * Mathf.PI) * 26f;
-
-                var rect = clone.Rect;
-                rect.position = pos;
-                float scale = baseScale * Mathf.Lerp(1.2f, 0.92f, ease);
-                rect.localScale = new Vector3(scale, scale, 1f);
-                rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(k * Mathf.PI) * -10f);
+                rect.position = Vector3.LerpUnclamped(from, to, ease);
+                float s = Mathf.Lerp(baseScale, baseScale * 0.75f, ease);
+                rect.localScale = new Vector3(s, s, 1f);
                 yield return null;
             }
+        }
 
-            if (clone != null) Destroy(clone.gameObject);
-            if (_drawRevealVersion == version) _drawRevealPlaying = false;
+        /// <summary>牌河里同一张牌是否被标成了翻牌（系统自动过的翻牌）。</summary>
+        private static bool RiverCardIsFlip(RoomState room, CardInfo card)
+        {
+            if (room == null || card == null) return false;
+            if (room.TableCardFlips == null || room.TableCardFlips.Count == 0) return false;
+
+            foreach (var pair in room.TableCardFlips)
+            {
+                if (!pair.Value) continue;
+                var river = ChangPaiCard.GetById(pair.Key);
+                if (river != null && river.Rank == card.Rank && river.Suit == card.Suit) return true;
+            }
+            return false;
         }
 
         /// <summary>翻牌落点：自己用自己的手牌区，其他人用对应座位的摊牌区。</summary>
@@ -2592,137 +3428,24 @@ namespace ChangPai.Game
         /// <summary>
         /// 自己出牌时先在本地把牌摆进牌河并播报牌语音：服务端「有碰必碰」会在同一次结算里
         /// 直接把舍牌取走并推送碰牌结果，不预演的话玩家看不到「出牌 → 被碰走」的过程。
-        /// 动画与报牌语音都播完之后，才允许后续的被碰/吃快照生效。
+        /// 出牌同样进入动作消息队列，排完「飞到牌河 + 报牌停留」才处理后续被碰/吃/招的快照。
         /// </summary>
         private void PresentSelfDiscard(RoomState room, IList<int> ids, bool handAlreadyRemoved)
         {
             if (room == null || cardPrefab == null) return;
+            if (ids == null || ids.Count == 0) return;
 
             var card = room.MyCards.Find(c => c.Id == ids[0]);
             if (card == null) return;
 
-            _deferredRoom = null;
-            _presentedDiscardIds.Clear();
-            _presentedDiscardSeat = FindSelfSeat(room);
-            _presentedRoomId = room.RoomId;
-            _presentedRoundIndex = room.RoundIndex;
-
-            // 点推荐出牌不会经过 HandView 的拖拽流程，这里同步把手牌里的这张牌移除。
-            if (!handAlreadyRemoved && handView != null)
+            EnqueueCommand(new SelfDiscardCommand
             {
-                var hand = new List<CardInfo>(room.MyCards);
-                hand.RemoveAll(c => c.Id == card.Id);
-                handView.ApplyCards(hand);
-            }
-
-            int voice = 0;
-            string text = null;
-            if (ChangPaiCard.TryFrom(card, out var model))
-            {
-                voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
-                text = (model.Case == ChangPaiCase.Large ? "打大" : "打小") + model.Text;
-            }
-
-            // 拖牌出牌时 HandView 已经把牌送到出牌区；只有点「打牌」按钮出牌才要补一段飞进牌河的动画。
-            float flight = handAlreadyRemoved ? 0f : Mathf.Max(0.05f, discardFlySeconds);
-            // 报牌语音比动画长时以语音为准，保证被碰/吃走的快照不会盖住报牌。
-            float hold = Mathf.Max(discardPresentSeconds, GameAudio.DiscardVoiceSeconds(voice) + 0.15f);
-            _presentDiscardUntil = Time.unscaledTime + flight + hold;
-
-            if (!string.IsNullOrEmpty(text)) ShowSeatSoundText(room, _presentedDiscardSeat, text);
-            GameAudio.PlayDiscard(voice);
-            _suppressDiscardAudioOnce = true;
-
-            if (flight <= 0f)
-            {
-                // 拖拽出牌：牌已经在出牌区，直接摆进牌河。
-                _presentedDiscardIds.Add(card.Id);
-                RenderPlayAreas(room);
-                return;
-            }
-
-            StartCoroutine(PresentDiscardFlight(room, card, _presentedDiscardSeat, flight, -1));
+                Room = SnapshotRoom(room),
+                Card = card,
+                HandAlreadyRemoved = handAlreadyRemoved,
+            });
         }
 
-        /// <summary>
-        /// 别人的牌被打出后立刻被碰/吃/招走时，服务端一份快照里就直接给了副露：
-        /// 这里先把这张牌「打」到那个座位的牌河、播报牌语音，停一会儿再让快照生效（牌被取走）。
-        /// </summary>
-        private void PresentOpponentDiscard(RoomState room, int seat, CardInfo card)
-        {
-            _presentedDiscardIds.Clear();
-            _presentedDiscardSeat = seat;
-            _presentedRoomId = room.RoomId;
-            _presentedRoundIndex = room.RoundIndex;
-            // 这张牌已经用出牌预演展示过，快照应用后也不会被当成「新出的牌」重复预演。
-            _drawRevealPrevLastDiscardId = card.Id;
-            // 这次摸牌已经用出牌展示代替，不再单独补摸牌动作。
-            _drawCreditedSeat = seat;
-
-            int voice = 0;
-            if (ChangPaiCard.TryFrom(card, out var model))
-                voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
-
-            float flight = Mathf.Max(0.05f, discardFlySeconds);
-            float hold = Mathf.Max(discardPresentSeconds, GameAudio.DiscardVoiceSeconds(voice) + 0.15f);
-            _presentDiscardUntil = Time.unscaledTime + flight + hold;
-
-            StartCoroutine(PresentDiscardFlight(room, card, seat, flight, voice));
-        }
-
-        /// <summary>一张牌从该座位手牌区飞向牌河对应位置，落位后才算「打到桌上」。</summary>
-        private IEnumerator PresentDiscardFlight(RoomState room, CardInfo card, int seat, float flight, int voiceOnLand)
-        {
-            var fly = Instantiate(cardPrefab, transform);
-            fly.name = "_discardFlightTemp";
-            var rect = fly.Rect;
-            float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
-            fly.SetFaceSize(CardView.FaceSize.Mid);
-            fly.Bind(card);
-            DisableInteraction(fly);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-
-            var handRoot = HandTargetOf(room, seat);
-            Vector3 from = handRoot != null ? HandCardPoint(handRoot) : transform.position;
-            int view = SeatToViewIndex(seat, FindSelfSeat(room), playAreaRoots != null && playAreaRoots.Length > 0 ? playAreaRoots.Length : 3);
-            Vector3 to = PlayAreaSlotPoint(room, view);
-            rect.position = from;
-            rect.localScale = Vector3.one;
-
-            float t = 0f;
-            while (t < flight)
-            {
-                t += Time.unscaledDeltaTime;
-                float k = Mathf.Clamp01(t / flight);
-                float ease = 1f - (1f - k) * (1f - k);
-
-                var pos = Vector3.LerpUnclamped(from, to, ease);
-                pos.y += Mathf.Sin(k * Mathf.PI) * 16f;
-                rect.position = pos;
-
-                float scale = Mathf.Lerp(1f, MinCardWidth / prefabWidth, ease);
-                rect.localScale = new Vector3(scale, scale, 1f);
-                yield return null;
-            }
-
-            if (fly != null) Destroy(fly.gameObject);
-
-            // 落位后才把牌摆进牌河：这之后才允许被后续的碰/吃快照取走。
-            if (!_presentedDiscardIds.Contains(card.Id)) _presentedDiscardIds.Add(card.Id);
-            var current = TableManager.Room != null ? TableManager.Room : room;
-            RenderPlayAreas(current);
-
-            // 别人的报牌在牌落到桌面后播，保证「打出 → 报牌 → 被碰走」的顺序。
-            if (voiceOnLand >= 0)
-            {
-                if (ChangPaiCard.TryFrom(card, out var model))
-                    ShowSeatSoundText(room, seat, (model.Case == ChangPaiCase.Large ? "打大" : "打小") + model.Text);
-                GameAudio.PlayDiscard(voiceOnLand);
-                _suppressDiscardAudioOnce = true;
-            }
-        }
 
         /// <summary>牌河里该座位第 index 张牌的世界位置（与 RenderPlayAreas 的排布公式一致）。</summary>
         private Vector3 PlayAreaSlotPoint(RoomState room, int view)
@@ -3620,13 +4343,24 @@ namespace ChangPai.Game
                 RenderRoom(TableManager.Room);
         }
 
-        /// <summary>撤掉出牌预演，并应用挂起的服务器快照。</summary>
+        /// <summary>撤掉本地出牌预演（出牌被服务端拒绝时调用）。</summary>
         private void CancelDiscardPresentation()
         {
-            _presentDiscardUntil = 0f;
+            _selfDiscardVersion++;
             _presentedDiscardIds.Clear();
+            _presentedDiscardCards.Clear();
             _presentedDiscardSeat = -1;
-            _suppressDiscardAudioOnce = false;
+
+            // 移除队列里还没开始播的自演出牌，正在播的由 _selfDiscardVersion 作废。
+            if (_actionQueue.Count == 0) return;
+            var remaining = new Queue<RoomCommand>();
+            while (_actionQueue.Count > 0)
+            {
+                var command = _actionQueue.Dequeue();
+                if (command is SelfDiscardCommand) continue;
+                remaining.Enqueue(command);
+            }
+            while (remaining.Count > 0) _actionQueue.Enqueue(remaining.Dequeue());
         }
 
         private void BackToLobby()

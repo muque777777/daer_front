@@ -430,7 +430,7 @@ namespace ChangPai.Net
                 {
                     foreach (var meld in tableSeat.Melds)
                     {
-                        var info = new MeldInfo { Kind = (int)meld.Kind };
+                        var info = new MeldInfo { Kind = (int)meld.Kind, FromSeat = meld.FromSeat };
                         foreach (var card in meld.Cards)
                         {
                             var cardInfo = ToDomainCard(card);
@@ -541,6 +541,7 @@ namespace ChangPai.Net
         private static void ApplyTableCards(Daer.Api.GameState src, RoomState target)
         {
             target.TableCards.Clear();
+            target.TableCardFlips.Clear();
             var seatMap = target.GetPlayedSeatMap();
             seatMap?.Clear();
 
@@ -550,13 +551,17 @@ namespace ChangPai.Net
 
             foreach (var tableSeat in src.Table.Seats)
             {
-                foreach (var card in tableSeat.Discards)
-                    AddTableCard(card, tableSeat.Seat, target, seatMap, copies);
+                for (int i = 0; i < tableSeat.Discards.Count; i++)
+                {
+                    // 与 H5 一致：discard_tags=flip 表示翻牌被系统自动过入牌河，其余为主动打出。
+                    bool isFlip = i < tableSeat.DiscardTags.Count && tableSeat.DiscardTags[i] == "flip";
+                    AddTableCard(tableSeat.Discards[i], tableSeat.Seat, target, seatMap, copies, isFlip);
+                }
             }
         }
 
         private static void AddTableCard(Daer.Api.Card card, int seat, RoomState target,
-            Dictionary<int, int> seatMap, Dictionary<int, int> copies)
+            Dictionary<int, int> seatMap, Dictionary<int, int> copies, bool isFlip)
         {
             int faceKey = ((int)card.Suit * 16) + card.Rank;
             copies.TryGetValue(faceKey, out int copy);
@@ -566,6 +571,7 @@ namespace ChangPai.Net
             if (id <= 0) return;
 
             target.TableCards.Add(id);
+            if (isFlip) target.TableCardFlips[id] = true;
             if (seatMap != null) seatMap[id] = seat;
         }
 

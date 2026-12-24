@@ -260,7 +260,7 @@ namespace ChangPai.Game
             /// <summary>碰/吃/招/垅：副露进座位，被吃碰的那张牌从出牌者牌河取走。</summary>
             private void ShowMeld(int seat, Api.GameHistoryAction action, Api.MeldKind kind, string label, out string note)
             {
-                var meld = new MeldInfo { Kind = (int)kind };
+                var meld = new MeldInfo { Kind = (int)kind, FromSeat = action.SourceSeat };
                 meld.Cards.AddRange(Convert(action.Cards));
                 if (meld.Cards.Count > 0) SeatOf(seat).Melds.Add(meld);
 
@@ -381,7 +381,7 @@ namespace ChangPai.Game
 
                     foreach (var meld in seat.Melds)
                     {
-                        var clone = new MeldInfo { Kind = meld.Kind };
+                        var clone = new MeldInfo { Kind = meld.Kind, FromSeat = meld.FromSeat };
                         clone.Cards.AddRange(meld.Cards);
                         info.Melds.Add(clone);
                     }

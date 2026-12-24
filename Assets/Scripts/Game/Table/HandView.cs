@@ -139,6 +139,9 @@ namespace ChangPai.Game
             if (Root == null || cardPrefab == null) return;
             if (cards == null) cards = Array.Empty<CardInfo>();
 
+            // 牌节点按 Id 复用，重排手牌时先去掉上一局留下的胡牌张红框。
+            foreach (var view in _views) if (view != null) view.SetWinFrame(false);
+
             // 标记要保留的牌
             var incoming = new Dictionary<int, CardInfo>();
             foreach (var info in cards) if (info != null) incoming[info.Id] = info;
@@ -562,6 +565,7 @@ namespace ChangPai.Game
             if (Root == null || cardPrefab == null) return;
             if (cards == null) cards = Array.Empty<CardInfo>();
 
+            ClearRevealLabels();
             bool same = cards.Count == _views.Count;
             if (same)
             {
@@ -603,6 +607,194 @@ namespace ChangPai.Game
                 if (view == null) continue;
                 view.Rect.anchoredPosition += new Vector2(0f, bottomFix);
             }
+        }
+
+        // ================================================================
+        // 结算摊牌：按拆好的列展示
+        // ================================================================
+
+        /// <summary>列内相邻两张错开的高度（占牌高比例）：保证每张牌的字都露出来。</summary>
+        private const float RevealStackRatio = 0.6f;
+        /// <summary>列底胡数标签的高度。</summary>
+        private const float RevealLabelHeight = 20f;
+        /// <summary>胡牌张不在列底时，与下方那张牌之间额外留出的空隙。</summary>
+        private const float RevealWinGap = 10f;
+
+        private readonly List<GameObject> _revealLabels = new List<GameObject>();
+        private readonly List<int> _revealWinIndex = new List<int>();
+
+        /// <summary>
+        /// 结算摊牌：按拆好的列竖排展示，每列底下标出胡数，胡牌张加红框并错开显示。
+        /// 传 null 即清空。
+        /// </summary>
+        public void ShowRevealed(IList<RevealColumn> columns)
+        {
+            if (Root == null || cardPrefab == null) return;
+
+            ClearRevealLabels();
+            for (int i = _views.Count - 1; i >= 0; i--)
+            {
+                var view = _views[i];
+                _views.RemoveAt(i);
+                if (view != null) Destroy(view.gameObject);
+            }
+            _activeSlots.Clear();
+            _cardSlot.Clear();
+            _dragging.Clear();
+            _revealWinIndex.Clear();
+
+            if (columns != null)
+            {
+                foreach (var column in columns)
+                {
+                    if (column == null || column.Cards.Count == 0) continue;
+
+                    var slot = new List<CardView>();
+                    CardView winView = null;
+                    for (int i = 0; i < column.Cards.Count; i++)
+                    {
+                        var info = column.Cards[i];
+                        if (info == null) continue;
+                        var view = CreateView(info);
+                        _views.Add(view);
+                        slot.Add(view);
+                        if (i == column.WinIndex) winView = view;
+                    }
+                    if (slot.Count == 0) continue;
+
+                    _activeSlots.Add(slot);
+                    _revealWinIndex.Add(winView != null ? slot.IndexOf(winView) : -1);
+                    if (winView != null) winView.SetWinFrame(true);
+                    _revealLabels.Add(column.Hu >= 0 ? CreateRevealLabel(column.Hu + "胡", column.Hu > 0) : null);
+                }
+            }
+
+            LayoutRevealed();
+        }
+
+        private void LayoutRevealed()
+        {
+            if (_activeSlots.Count == 0)
+            {
+                Root.localScale = Vector3.one;
+                return;
+            }
+
+            var first = _activeSlots[0][0];
+            float cardH = first.Rect.sizeDelta.y * first.BaseScale;
+            float step = cardH * RevealStackRatio;
+
+            // 列多到超出容器宽度时整体等比缩小。
+            float totalWidth = (_activeSlots.Count - 1) * slotSpacing + cardWidth;
+            float avail = Root.rect.width > 0f ? Root.rect.width : totalWidth;
+            float scale = totalWidth > avail ? avail / totalWidth : 1f;
+            Root.localScale = new Vector3(scale, scale, 1f);
+
+            // 整手牌横向留在牌桌范围内，超出一侧时整体往里挪。
+            float shift = RevealHorizontalShift(totalWidth * 0.5f);
+
+            for (int s = 0; s < _activeSlots.Count; s++)
+            {
+                var list = _activeSlots[s];
+                float x = SlotX(s) + shift;
+                int win = s < _revealWinIndex.Count ? _revealWinIndex[s] : -1;
+
+                // 从下往上摆：牌节点的 pivot 在牌底，anchoredPosition.y 就是牌的下边缘。
+                float y = avatarBottomY + RevealLabelHeight;
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    var view = list[i];
+                    if (view != null) view.SetLayout(new Vector2(x, y), 0f, true);
+                    y += step;
+                    if (i - 1 == win) y += RevealWinGap;
+                }
+
+                var label = s < _revealLabels.Count ? _revealLabels[s] : null;
+                if (label != null)
+                {
+                    var labelRect = label.transform as RectTransform;
+                    labelRect.pivot = new Vector2(0.5f, 0f);
+                    labelRect.sizeDelta = new Vector2(slotSpacing, RevealLabelHeight);
+                    labelRect.anchoredPosition = new Vector2(x, avatarBottomY);
+                }
+            }
+
+            RecomputeSiblingIndices();
+
+            // 胡牌张画在同一列最上面，不被下方的牌盖住。
+            for (int s = 0; s < _activeSlots.Count; s++)
+            {
+                int win = _revealWinIndex[s];
+                if (win >= 0 && win < _activeSlots[s].Count && _activeSlots[s][win] != null)
+                    _activeSlots[s][win].transform.SetAsLastSibling();
+            }
+        }
+
+        /// <summary>
+        /// 摊牌列整体需要的横向平移量（根节点本地坐标）。
+        /// 牌桌是按 9:16 居中的区域，屏幕比它宽时两侧手牌容易伸到牌桌外，这里把整手牌限制在牌桌内。
+        /// </summary>
+        private float RevealHorizontalShift(float halfWidth)
+        {
+            var canvasTransform = Root != null ? Root.GetComponentInParent<Canvas>()?.transform as RectTransform : null;
+            if (canvasTransform == null) return 0f;
+
+            Rect canvas = canvasTransform.rect;
+            const float margin = 8f;
+            float safeWidth = Mathf.Min(canvas.width, canvas.height * 9f / 16f) - margin * 2f;
+            float centre = canvas.center.x;
+            float left = Root.InverseTransformPoint(canvasTransform.TransformPoint(new Vector3(centre - safeWidth * 0.5f, 0f, 0f))).x;
+            float right = Root.InverseTransformPoint(canvasTransform.TransformPoint(new Vector3(centre + safeWidth * 0.5f, 0f, 0f))).x;
+
+            if (left + halfWidth > 0f) return left + halfWidth;
+            if (right - halfWidth < 0f) return right - halfWidth;
+            return 0f;
+        }
+
+        /// <summary>
+        /// 自己胡牌时在自己的手牌里标出胡牌张：手牌布局不变，只给同牌面的第一张加红框。
+        /// 传 null 即清除。
+        /// </summary>
+        public void SetWinCard(CardInfo winCard)
+        {
+            bool marked = false;
+            foreach (var view in _views)
+            {
+                if (view == null) continue;
+                bool hit = !marked && winCard != null && view.Data != null
+                    && view.Data.Rank == winCard.Rank && view.Data.Suit == winCard.Suit;
+                view.SetWinFrame(hit);
+                if (hit) marked = true;
+            }
+        }
+
+        private GameObject CreateRevealLabel(string text, bool scored)
+        {
+            var go = new GameObject("RevealHu", typeof(RectTransform), typeof(Text));
+            go.layer = Root.gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(Root, false);
+            // 和牌节点一样以容器底边为基准，标签才会贴在每列的正下方。
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            var label = go.GetComponent<Text>();
+            label.font = ChangPai.UI.UiFont.Default;
+            label.fontSize = 15;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.supportRichText = false;
+            label.raycastTarget = false;
+            label.text = text;
+            label.color = scored ? new Color(1f, 0.84f, 0.3f, 1f) : new Color(0.8f, 0.8f, 0.8f, 1f);
+            return go;
+        }
+
+        private void ClearRevealLabels()
+        {
+            foreach (var label in _revealLabels)
+                if (label != null) Destroy(label);
+            _revealLabels.Clear();
         }
 
         // ================================================================

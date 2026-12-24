@@ -224,6 +224,35 @@ namespace ChangPai.Game
             if (_cornerText != null) _cornerText.gameObject.SetActive(false);
         }
 
+        private RectTransform _winFrame;
+
+        /// <summary>
+        /// 胡牌张标记：在牌底垫一张比牌面大一圈的红底，画在牌面图下面，露出一圈红边。
+        /// </summary>
+        public void SetWinFrame(bool on)
+        {
+            if (!on)
+            {
+                if (_winFrame != null) Destroy(_winFrame.gameObject);
+                _winFrame = null;
+                return;
+            }
+
+            if (_winFrame != null) return;
+            var go = new GameObject("WinFrame", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(-3f, -3f);
+            rect.offsetMax = new Vector2(3f, 3f);
+            var image = go.GetComponent<Image>();
+            image.color = new Color(0.95f, 0.2f, 0.2f, 1f);
+            image.raycastTarget = false;
+            rect.SetSiblingIndex(0);
+            _winFrame = rect;
+        }
+
 
         /// <summary>服务端推荐打的牌：绿色高亮（选中时以选中色优先）。</summary>
         public void SetRecommended(bool recommended)

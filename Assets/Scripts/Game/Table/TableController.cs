@@ -134,6 +134,9 @@ namespace ChangPai.Game
         private int _selfDiscardVersion;
         private RectTransform _pendingSourceCard;
         private string _lastActionText = string.Empty;
+        // 每个座位各自保留最近几步操作（最多 SeatActionLogMax 条），座位旁浮字按人回看。
+        private const int SeatActionLogMax = 3;
+        private readonly Dictionary<int, List<string>> _seatActionLogs = new Dictionary<int, List<string>>();
         private readonly Dictionary<int, int> _prevMeldCounts = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _prevHandCounts = new Dictionary<int, int>();
         private readonly int[] _prevRiverCounts = new int[3 * 64];
@@ -437,6 +440,7 @@ namespace ChangPai.Game
                 _presentedDiscardCards.Clear();
                 _presentedDiscardSeat = -1;
                 _lastActionText = string.Empty;
+                _seatActionLogs.Clear();
                 HideSeatSoundTexts();
                 ResetMeldRevealState();
                 CaptureActionBaseline(room);
@@ -1025,7 +1029,7 @@ namespace ChangPai.Game
                 voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
 
             string announce = (step.IsFlip ? "翻牌过 " : "打出 ") + CardText(step.Card);
-            _lastActionText = (SeatName(room, step.Seat) + " " + announce).Trim();
+            RecordAction(room, step.Seat, announce);
 
             // 上一步（翻牌）留下的牌直接接着飞，避免同一张牌出现两份。
             RectTransform pending = _pendingSourceCard;
@@ -1124,7 +1128,7 @@ namespace ChangPai.Game
             _meldRevealPending[view] = true;
 
             string announce = MeldAnnounce(room, ownerSeat, meld);
-            _lastActionText = (SeatName(room, ownerSeat) + " " + announce).Trim();
+            RecordAction(room, ownerSeat, announce);
             ShowSeatSoundText(room, ownerSeat, announce);
 
             // 被碰/吃/招的那张牌先从牌河（或翻牌位）飞向副露区，再播特效。
@@ -1221,7 +1225,7 @@ namespace ChangPai.Game
             var room = step.Room;
 
             string announce = step.Face != null ? "翻牌 " + CardText(step.Face) : "摸牌";
-            _lastActionText = (SeatName(room, step.Seat) + " " + announce).Trim();
+            RecordAction(room, step.Seat, announce);
             ShowSeatSoundText(room, step.Seat, announce);
             GameAudio.PlayDraw();
 
@@ -1325,7 +1329,7 @@ namespace ChangPai.Game
                 voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
 
             string announce = "打出 " + CardText(card);
-            _lastActionText = (SeatName(room, _presentedDiscardSeat) + " " + announce).Trim();
+            RecordAction(room, _presentedDiscardSeat, announce);
 
             // 拖牌出牌时 HandView 已经把牌送到出牌区；只有点「打牌」按钮出牌才要补一段飞进牌河的动画。
             float flight = cmd.HandAlreadyRemoved ? 0f : Mathf.Max(0.05f, discardFlySeconds);
@@ -1535,14 +1539,26 @@ namespace ChangPai.Game
             RenderLastDiscard(room);
             UpdateAudioStateDiff(room);
 
-            // 状态行放在动作识别之后：先拿到「这一手是谁做了什么」，再拼上当前该做什么。
-            if (stateText != null)
-            {
-                string state = AppendRecommendation(room, BuildStateText(room));
-                if (!string.IsNullOrEmpty(_lastActionText) && _gameStarted && room.State == 2)
-                    state = "【" + _lastActionText + "】" + state;
-                stateText.text = state;
-            }
+            RefreshStateText(room);
+        }
+
+        /// <summary>记录一步操作：更新最近动作文字并刷新中间状态区；该座位自己的历史记录由 ShowSeatSoundText 追加。</summary>
+        private void RecordAction(RoomState room, int seat, string announce)
+        {
+            if (room == null || string.IsNullOrEmpty(announce)) return;
+            _lastActionText = (SeatName(room, seat) + " " + announce).Trim();
+            RefreshStateText(room);
+        }
+
+        /// <summary>中间状态文字：最近一手操作 + 当前该做什么 + 推荐。</summary>
+        private void RefreshStateText(RoomState room)
+        {
+            if (stateText == null || room == null) return;
+
+            string state = AppendRecommendation(room, BuildStateText(room));
+            if (!string.IsNullOrEmpty(_lastActionText) && _gameStarted && room.State == 2)
+                state = "【" + _lastActionText + "】" + state;
+            stateText.text = state;
         }
 
         // ============================== 动作音效 ==============================
@@ -1605,7 +1621,7 @@ namespace ChangPai.Game
             if (entered) GameAudio.PlayTurn();
         }
 
-        /// <summary>在座位旁显示该座位最近一次动作的播报文字：常驻显示，直到该座位下一次动作或换局。</summary>
+        /// <summary>在座位旁显示该座位最近几步动作（每人各自保留最近 3 步）：常驻显示，直到换局。</summary>
         private void ShowSeatSoundText(RoomState room, int seat, string text)
         {
             if (room == null || seat < 0 || string.IsNullOrEmpty(text)) return;
@@ -1617,13 +1633,22 @@ namespace ChangPai.Game
             var label = seatSoundTexts[view];
             if (label == null) return;
 
-            label.text = text;
+            if (!_seatActionLogs.TryGetValue(seat, out var log))
+            {
+                log = new List<string>();
+                _seatActionLogs[seat] = log;
+            }
+            log.Add(text);
+            while (log.Count > SeatActionLogMax) log.RemoveAt(0);
+
+            label.text = string.Join("\n", log);
             label.gameObject.SetActive(true);
         }
 
-        /// <summary>换房间/换局时清空浮字，避免上一局的文字残留。</summary>
+        /// <summary>换房间/换局时清空浮字与各座位的动作记录，避免上一局的文字残留。</summary>
         private void HideSeatSoundTexts()
         {
+            _seatActionLogs.Clear();
             if (seatSoundTexts == null) return;
 
             for (int i = 0; i < seatSoundTexts.Length; i++)
@@ -3293,12 +3318,14 @@ namespace ChangPai.Game
                 {
                     GameAudio.PlayZimo();
                     ShowSeatSoundText(room, result.WinnerSeat, "自摸");
+                    RecordAction(room, result.WinnerSeat, "自摸");
                     PlaySeatEffect(room, result.WinnerSeat, "hu");
                 }
                 else
                 {
                     GameAudio.PlayHu();
                     ShowSeatSoundText(room, result.WinnerSeat, "胡");
+                    RecordAction(room, result.WinnerSeat, "胡");
                     PlaySeatEffect(room, result.WinnerSeat, "hu");
                 }
             }
@@ -3486,7 +3513,12 @@ namespace ChangPai.Game
             HideActionBarUntilNextState();
             GameAudio.PlayPass();
             var passRoom = TableManager.Room;
-            if (passRoom != null) ShowSeatSoundText(passRoom, FindSelfSeat(passRoom), "过");
+            if (passRoom != null)
+            {
+                int selfSeat = FindSelfSeat(passRoom);
+                ShowSeatSoundText(passRoom, selfSeat, "过");
+                RecordAction(passRoom, selfSeat, "过");
+            }
             AppBootstrap.ShowToast("已过牌");
         }
 

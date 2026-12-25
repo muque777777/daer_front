@@ -16,6 +16,12 @@ namespace ChangPai.Game
 
         /// <summary>中间展示牌的标题（摸牌 / 打牌 / 碰…）；空表示沿用牌桌默认的「最后出牌」。</summary>
         public string Note = string.Empty;
+
+        /// <summary>本帧对应的胡牌者座位（-1 表示不是胡牌帧）；用于结算摊牌标出胡牌张。</summary>
+        public int WinnerSeat = -1;
+
+        /// <summary>胡牌张（点炮的舍牌 / 自摸摸到的牌）；无法还原时为 null。</summary>
+        public CardInfo WinCard;
     }
 
     /// <summary>回放数据入口：由战绩详情写入，牌桌在回放模式下读取。</summary>
@@ -130,6 +136,7 @@ namespace ChangPai.Game
             private readonly int _round;
             private readonly int _rounds;
             private readonly int _dealerSeat;
+            private readonly int _mySeat;
             private readonly List<FrameSeat> _seats = new List<FrameSeat>(SeatCount);
             private readonly CardPool _pool = new CardPool();
 
@@ -137,9 +144,12 @@ namespace ChangPai.Game
             private readonly Dictionary<int, int> _playedSeat = new Dictionary<int, int>();
             private readonly List<CardInfo> _lastCards = new List<CardInfo>();
             private int _lastSeat = -1;
+            private bool _lastIsDraw;
 
             private int _currentSeat;
             private string _phase = "playing";
+            private int _frameWinner = -1;
+            private CardInfo _frameWinCard;
 
             public FrameBuilder(Api.GameHistoryGetResponse response)
             {
@@ -150,6 +160,7 @@ namespace ChangPai.Game
                 _dealerSeat = response.DealerSeat;
 
                 int mySeat = summary != null ? summary.MySeat : -1;
+                _mySeat = mySeat;
                 long myPlayerId = PlayerData.PlayerId;
                 if (myPlayerId == 0 && PlayerData.Info != null) myPlayerId = PlayerData.Info.PlayerId;
 
@@ -176,7 +187,14 @@ namespace ChangPai.Game
             public ReplayFrame Append(Api.GameHistoryAction action)
             {
                 Apply(action, out string note, out string text);
-                return new ReplayFrame { Room = Snapshot(), Note = note, Text = text };
+                return new ReplayFrame
+                {
+                    Room = Snapshot(),
+                    Note = note,
+                    Text = text,
+                    WinnerSeat = _frameWinner,
+                    WinCard = _frameWinCard,
+                };
             }
 
             private void Apply(Api.GameHistoryAction action, out string note, out string text)
@@ -193,11 +211,15 @@ namespace ChangPai.Game
                 {
                     case "start":
                         _phase = "playing";
+                        _lastIsDraw = false;
                         ClearLast();
                         break;
 
                     case "draw":
+                        // 摸出来的牌亮在桌面上等其他人响应，和牌局内一致。
                         ShowLastCards(seat, Convert(action.Cards), "摸牌", out note);
+                        _lastIsDraw = true;
+                        _phase = "claiming";
                         break;
 
                     case "discard":
@@ -210,6 +232,8 @@ namespace ChangPai.Game
                             if (seat >= 0) _playedSeat[card.Id] = seat;
                         }
                         ShowLastCards(seat, played, "打牌", out note);
+                        _lastIsDraw = false;
+                        _phase = "claiming";
                         break;
                     }
 
@@ -232,19 +256,30 @@ namespace ChangPai.Game
 
                     case "pass":
                         // 翻牌过：桌面中间展示被翻出的那张牌；普通过牌清空中间。
-                        if (action.Cards.Count > 0) ShowLastOf(seat, action.Cards, "过牌", out note);
+                        if (action.Cards.Count > 0)
+                        {
+                            ShowLastCards(seat, Convert(action.Cards), "过牌", out note);
+                            _lastIsDraw = false;
+                        }
                         else { ClearLast(); note = "过牌"; }
+                        _phase = "playing";
                         break;
 
                     case "hu":
+                        // 胡牌前桌面上最后那张牌就是胡牌张（点炮的舍牌 / 自摸摸到的牌 / 翻牌），
+                        // 与正常结算快照里 last_discard 的含义一致；结算帧保留在 last_discard 里。
+                        _frameWinner = seat;
+                        _frameWinCard = _lastCards.Count > 0 ? _lastCards[_lastCards.Count - 1] : null;
                         RevealWinnerHand(seat, action.Cards);
                         _phase = "finished";
-                        ClearLast();
                         note = "胡牌";
                         break;
 
                     case "draw_result":
                         _phase = "finished";
+                        _lastIsDraw = false;
+                        _frameWinner = -1;
+                        _frameWinCard = null;
                         ClearLast();
                         note = "黄庄";
                         break;
@@ -266,7 +301,23 @@ namespace ChangPai.Game
 
                 if (action.SourceSeat >= 0) RemoveFromRiver(action.SourceSeat, meld.Cards);
 
-                ShowLastCards(seat, meld.Cards, label, out note);
+                // 和牌局内一致：被取走的那张来源牌留在桌面中间（来源出牌位），由副露动画飞走；
+                // 拿不到来源牌时桌面中间清空。
+                if (action.SourceSeat >= 0 && meld.Cards.Count > 0)
+                {
+                    _lastCards.Clear();
+                    _lastCards.Add(meld.Cards[meld.Cards.Count - 1]);
+                    _lastSeat = action.SourceSeat;
+                }
+                else
+                {
+                    ClearLast();
+                    _lastIsDraw = false;
+                }
+                _phase = "playing";
+
+                string who = seat >= 0 && seat < _seats.Count ? _seats[seat].Nickname : string.Empty;
+                note = string.IsNullOrEmpty(who) ? label : label + " · " + who;
             }
 
             /// <summary>胡牌时摊开赢家整手牌：流水里是「手牌 + 副露」拼接，这里按副露张数剥掉尾巴。</summary>
@@ -304,11 +355,6 @@ namespace ChangPai.Game
                         return;
                     }
                 }
-            }
-
-            private void ShowLastOf(int seat, IList<Api.Card> cards, string label, out string note)
-            {
-                ShowLastCards(seat, Convert(cards), label, out note);
             }
 
             private void ShowLastCards(int seat, List<CardInfo> cards, string label, out string note)
@@ -359,6 +405,7 @@ namespace ChangPai.Game
                     DealerSeat = _dealerSeat,
                     CurrentSeat = _currentSeat,
                     LastDiscardSeat = _lastSeat,
+                    LastCardIsDraw = _lastIsDraw,
                 };
 
                 room.TableCards.AddRange(_tableIds);
@@ -389,6 +436,10 @@ namespace ChangPai.Game
                     info.Hand.AddRange(seat.Hand);
                     room.Seats.Add(info);
                 }
+
+                // 自己那一摊牌和牌局内一样放在 MyCards 里（回放只有胡牌帧才有整手牌）。
+                if (_mySeat >= 0 && _mySeat < _seats.Count)
+                    room.MyCards.AddRange(_seats[_mySeat].Hand);
 
                 room.LastDiscard.AddRange(_lastCards);
                 return room;

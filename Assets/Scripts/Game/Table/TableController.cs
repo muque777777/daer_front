@@ -1529,6 +1529,37 @@ namespace ChangPai.Game
             return Mathf.Clamp(fit, 0.3f, 1f);
         }
 
+        /// <summary>
+        /// 三个座位的副露区统一用同一套牌大小：取所有座位里能放下的最小缩放，三个座位共用。
+        /// </summary>
+        private float ComputeMeldFitAll(RoomState room, int selfSeat)
+        {
+            float fit = 1f;
+            if (room == null || meldRoots == null) return fit;
+
+            for (int view = 0; view < meldRoots.Length; view++)
+            {
+                var root = meldRoots[view];
+                if (root == null) continue;
+
+                var seatInfo = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, meldRoots.Length) == view);
+                if (seatInfo == null) continue;
+
+                int columns = 0;
+                int maxRows = 0;
+                foreach (var m in seatInfo.Melds)
+                {
+                    if (m == null || m.Cards == null || m.Cards.Count == 0) continue;
+                    columns++;
+                    if (m.Cards.Count > maxRows) maxRows = m.Cards.Count;
+                }
+                if (columns == 0) continue;
+
+                fit = Mathf.Min(fit, ComputeMeldFit(root, MeldFromRight(root), columns, maxRows));
+            }
+            return fit;
+        }
+
         /// <summary>副露区里第 column 列（rows 张牌）的中心世界坐标，与 RenderMelds 的摆放一致。</summary>
         private Vector3 MeldColumnCenter(int view, int column, int rows, bool fromRight, float fit)
         {
@@ -1749,29 +1780,10 @@ namespace ChangPai.Game
             if (_actionEpoch != epoch) yield break;
 
             // 整列飞进副露区并缩小；落位后由 RenderMelds 画出正式的副露牌。
-            // 目标位置要和 RenderMelds 的正式摆放一致：按这手副露加进来之后的列数/最大张数算缩放和排布方向。
-            int columnsCount = column + 1;
-            int maxRows = rows;
-            if (room != null && room.Seats != null)
-            {
-                int selfSeat = FindSelfSeat(room);
-                int viewCount = meldRoots != null && meldRoots.Length > 0 ? meldRoots.Length : 3;
-                var seatInfo = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, viewCount) == view);
-                if (seatInfo != null)
-                {
-                    int visible = 0;
-                    foreach (var m in seatInfo.Melds)
-                    {
-                        if (m.Cards == null || m.Cards.Count == 0) continue;
-                        visible++;
-                        if (m.Cards.Count > maxRows) maxRows = m.Cards.Count;
-                    }
-                    if (visible > columnsCount) columnsCount = visible;
-                }
-            }
+            // 目标位置要和 RenderMelds 的正式摆放一致：三个副露区共用同一套大小，按这一手之后各座位的副露算缩放。
             var meldRoot = meldRoots != null && view >= 0 && view < meldRoots.Length ? meldRoots[view] : null;
             bool fromRight = MeldFromRight(meldRoot);
-            float fit = ComputeMeldFit(meldRoot, fromRight, columnsCount, maxRows);
+            float fit = ComputeMeldFitAll(room, FindSelfSeat(room));
             float meldCardH = MeldCardWidth * cardH / TableCardWidth * fit;
             float meldH = meldCardH + (rows - 1) * MeldRowStep * fit;
             Vector3 target = MeldColumnCenter(view, column, rows, fromRight, fit);
@@ -1994,6 +2006,13 @@ namespace ChangPai.Game
 
         private void RenderRoomInternal(RoomState room)
         {
+            // 回放帧复用牌局内的牌桌表现，跳过房间/按钮等联网控件刷新。
+            if (ReplaySession.Active)
+            {
+                RenderReplayRoom(room);
+                return;
+            }
+
             Debug.Log($"[Table] render state={room.State} gameStarted={_gameStarted} phase={room.Phase} hand={room.MyCards.Count} seats={room.Seats.Count} handView={(handView != null)}");
             // 行牌阶段必须已收到 GameStartEvent；等待/局间则重置，下一局重新等待服务器推送
             if (room.State != 2) _gameStarted = false;
@@ -2475,87 +2494,11 @@ namespace ChangPai.Game
         /// <summary>min 档牌面的高宽比，按它反推牌节点高度，图片不会被拉伸。</summary>
         private const float MinCardAspect = MinCardHeight / MinCardWidth;
 
-        /// <summary>渲染 3 个座位的牌河：清空重绘，按 TableCards + PlayedSeatMap 分组。</summary>
+        /// <summary>牌局内不铺常驻牌河：桌面同一时刻只在出牌位留一张牌（见 RunDrawStep / RunDiscardStep），回放保持一致。</summary>
         private void RenderPlayAreas(RoomState room)
         {
             if (room == null || cardPrefab == null) return;
-
-            if (!ReplaySession.Active)
-            {
-                // 实时牌桌不再铺常驻牌河：桌面同一时刻只在出牌位留一张牌（见 RunDrawStep / RunDiscardStep）。
-                ClearCards(playAreaRoots);
-                return;
-            }
-
             ClearCards(playAreaRoots);
-
-            var bySeat = new List<CardInfo>[playAreaRoots.Length];
-            for (int i = 0; i < bySeat.Length; i++) bySeat[i] = new List<CardInfo>();
-
-            int selfSeat = FindSelfSeat(room);
-            foreach (var cardId in room.TableCards)
-            {
-                if (cardId <= 0) continue;
-                if (room.GetPlayedSeatMap().TryGetValue(cardId, out int seat))
-                {
-                    int view = SeatToViewIndex(seat, selfSeat, bySeat.Length);
-                    var info = ChangPaiCard.GetById(cardId);
-                    if (info != null && view >= 0 && view < bySeat.Length) bySeat[view].Add(info);
-                }
-            }
-
-            // 本地预演中的出牌：服务器快照还没应用，先把刚打出的牌放进对应牌河。
-            if (_presentedDiscardCards.Count > 0)
-            {
-                int view = SeatToViewIndex(_presentedDiscardSeat, selfSeat, bySeat.Length);
-                if (view >= 0 && view < bySeat.Length) bySeat[view].AddRange(_presentedDiscardCards);
-            }
-
-            for (int seat = 0; seat < playAreaRoots.Length; seat++)
-            {
-                var root = playAreaRoots[seat];
-                if (root == null) continue;
-                var ids = bySeat[seat];
-                if (ids.Count == 0) continue;
-
-                int count = ids.Count;
-                float containerWidth = root.rect.width > 10f ? root.rect.width : 260f;
-                float spacing = count <= 1 ? 0f : Mathf.Min(PlayAreaCardMaxSpacing, (containerWidth - MinCardWidth) / (count - 1f));
-                float center = (count - 1) * 0.5f;
-                // 补偿牌河节点的父级缩放，左右两侧牌面保持完全一致。
-                float parentScale = Mathf.Max(0.0001f, Mathf.Abs(root.lossyScale.x));
-
-                for (int i = 0; i < count; i++)
-                {
-                    var info = ids[i];
-                    if (info == null) continue;
-
-                    var clone = Instantiate(cardPrefab, root);
-                    // 名字带上牌面，副露/碰吃时按牌面找到牌河里那张牌做「被取走」动画。
-                    clone.name = $"PlayedCard_{info.Rank}_{info.Suit}";
-
-                    var rect = clone.Rect;
-                    float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
-                    rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
-                    float cardScale = MinCardWidth / prefabWidth / parentScale;
-
-                    clone.SetFaceSize(CardView.FaceSize.Min);
-                    clone.Bind(info);
-                    DisableInteraction(clone);
-
-                    // 牌河角标：翻 = 系统自动过的翻牌，打 = 玩家主动打出（与 H5 一致）。
-                    bool isFlip = room.TableCardFlips != null && room.TableCardFlips.ContainsKey(info.Id);
-                    clone.SetCorner(isFlip ? "翻" : "打",
-                        isFlip ? FlipCornerColor : DiscardCornerColor,
-                        cardScale * parentScale);
-
-                    rect.pivot = new Vector2(0.5f, 0.5f);
-                    rect.anchorMin = new Vector2(0.5f, 0.5f);
-                    rect.anchorMax = new Vector2(0.5f, 0.5f);
-                    rect.anchoredPosition = new Vector2((i - center) * spacing, 0f);
-                    rect.localScale = new Vector3(cardScale, cardScale, 1f);
-                }
-            }
         }
 
         /// <summary>副露牌宽：比桌面牌小，靠边摆成一列列的竖列。</summary>
@@ -2588,6 +2531,7 @@ namespace ChangPai.Game
             }
 
             int selfSeat = FindSelfSeat(room);
+            float sharedFit = ComputeMeldFitAll(room, selfSeat);
 
             // 进入牌桌/新一局后的第一帧记一次基线（这时通常还没有副露），
             // 之后的每一次副露都算新增，都会播特效；中途进桌则不会补播已有副露。
@@ -2636,21 +2580,11 @@ namespace ChangPai.Game
                 // 靠屏幕右边的座位（副露区在画面右半）改成贴着副露区右上角从右往左排，避免排到屏幕右边被裁掉。
                 bool fromRight = MeldFromRight(root);
 
-                // 副露区大小有限：列数或张数多时整体等比缩小，避免排到屏幕外被裁掉。
+                // 副露牌大小：三个座位统一用同一套大小（放不下时统一缩小），避免各座位大小不一。
                 float prefabW = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x);
                 float prefabH = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.y);
                 float meldCardH = MeldCardWidth * prefabH / prefabW;
-                float fit = 1f;
-                if (shown > 0)
-                {
-                    int maxRows = 0;
-                    for (int c = 0; c < shown; c++)
-                    {
-                        int rows = columns[c].Cards != null ? columns[c].Cards.Count : 0;
-                        if (rows > maxRows) maxRows = rows;
-                    }
-                    fit = ComputeMeldFit(root, fromRight, shown, maxRows);
-                }
+                float fit = sharedFit;
 
                 for (int column = 0; column < shown; column++)
                 {
@@ -5007,9 +4941,11 @@ namespace ChangPai.Game
         private const float ReplayFrameSeconds = 1f;
 
         private List<ReplayFrame> _replayFrames;
+        private ReplayFrame _replayFrame;
         private int _replayIndex = -1;
         private bool _replayPlaying;
         private float _replayTimer;
+        private bool _replayHuEffectPlayed;
 
         /// <summary>回放是否正在播放；播放中「播放」键不可点。</summary>
         public bool ReplayPlaying => _replayPlaying;
@@ -5025,7 +4961,20 @@ namespace ChangPai.Game
         {
             _replayFrames = ReplaySession.Frames;
 
+            // 回放走和牌局内同一套动作队列/动画：先复位动作识别基线与动画状态。
+            _gameStarted = true;
+            _suppressAudioUntilPlaying = false;
+            _snapshotBaselineReady = false;
+            _replayFrame = null;
+            _replayHuEffectPlayed = false;
+            _actionEpoch++;
+            _actionQueue.Clear();
+            ClearTableCard();
+            HideSeatSoundTexts();
+            ResetMeldRevealState();
+
             HideReplayControls();
+            BuildSpecialCardDisplay();
 
             if (roomInfoText != null) roomInfoText.text = ReplaySession.Title;
             if (stateText != null) stateText.text = string.Empty;
@@ -5053,10 +5002,13 @@ namespace ChangPai.Game
             if (hud == null) Debug.LogError("[Table] 未找到回放控制条预制件：UI/Panel_ReplayHud");
         }
 
-        /// <summary>回放推进：按固定间隔切到下一帧，播完停在最后一帧。</summary>
+        /// <summary>回放推进：上一帧的动作动画播完后按间隔切到下一帧，播完停在最后一帧。</summary>
         private void TickReplay()
         {
             if (!_replayPlaying || _replayFrames == null || _replayFrames.Count == 0) return;
+
+            // 上一帧还在播动画/报牌时先不推进，等牌桌上的动作做完再进下一帧。
+            if (_actionRunning || _actionQueue.Count > 0) return;
 
             _replayTimer -= Time.unscaledDeltaTime;
             if (_replayTimer > 0f) return;
@@ -5152,15 +5104,16 @@ namespace ChangPai.Game
             if (_replayFrames == null || index < 0 || index >= _replayFrames.Count) return;
 
             _replayIndex = index;
-            RenderReplayFrame(_replayFrames[index]);
+            _replayFrame = _replayFrames[index];
+            if (_replayFrame == null || _replayFrame.Room == null) return;
+
+            // 和牌局内收到推送一样进动作队列：摸牌/出牌/吃碰招的飞牌、文字、音效、特效全部复用牌局内表现。
+            RenderRoom(_replayFrame.Room);
         }
 
-        /// <summary>按回放帧重绘牌桌：座位、牌河、副露、中间展示的牌和说明文字。</summary>
-        private void RenderReplayFrame(ReplayFrame frame)
+        /// <summary>回放帧的牌桌渲染：和牌局内同一套表现（座位、手牌、副露、摊牌、桌面牌、状态文字），只跳过联网相关控件刷新。</summary>
+        private void RenderReplayRoom(RoomState room)
         {
-            if (frame == null || frame.Room == null) return;
-
-            var room = frame.Room;
             int selfSeat = FindSelfSeat(room);
 
             for (int view = 0; view < seatViews.Length; view++)
@@ -5180,41 +5133,59 @@ namespace ChangPai.Game
                 }
             }
 
-            // 起手 20 张没有记录，只有胡牌那一帧带赢家整手牌。
-            if (handView != null) handView.ShowStatic(ReplayHand(room, selfSeat));
+            if (roomInfoText != null) roomInfoText.text = ReplaySession.Title;
 
-            int viewCount = playAreaRoots != null
-                ? playAreaRoots.Length
-                : (opponentHandViews != null ? opponentHandViews.Length + 1 : 1);
-            if (opponentHandViews != null)
-            {
-                for (int i = 0; i < opponentHandViews.Length; i++)
-                {
-                    var view = opponentHandViews[i];
-                    if (view == null) continue;
+            // 自己的手牌（回放只有胡牌帧带整手牌）：静态摆好，不播发牌动画、不响应拖拽。
+            if (handView != null) handView.ShowStatic(room.MyCards);
 
-                    var seat = room.Seats.Find(s => SeatToViewIndex(s.Seat, selfSeat, viewCount) == i + 1);
-                    var cards = seat != null ? ReplayHand(room, seat.Seat) : null;
-                    if (cards != null && cards.Count > 1)
-                        cards.Sort((a, b) => a.Suit != b.Suit ? a.Suit - b.Suit : a.Rank - b.Rank);
-                    view.ShowStatic(cards);
-                }
-            }
+            // 结算摊牌沿用正常牌局逻辑：用这一帧的胡牌者与胡牌张。
+            _resultWinnerSeat = _replayFrame != null ? _replayFrame.WinnerSeat : -1;
+            _resultNoWinner = room.Phase == "finished" && _resultWinnerSeat < 0;
 
             RenderPlayAreas(room);
             RenderMelds(room);
-            RenderLastDiscard(room);
+            RenderRevealedHands(room);
+            ApplyReplayTableCard(room);
+            RefreshStateText(room);
 
-            if (lastDiscardText != null && !string.IsNullOrEmpty(frame.Note))
-                lastDiscardText.text = frame.Note;
-            if (stateText != null) stateText.text = frame.Text;
+            // 胡牌帧和牌局内一样在赢家位置播一次胡牌特效。
+            if (room.Phase == "finished" && _resultWinnerSeat >= 0 && !_replayHuEffectPlayed)
+            {
+                _replayHuEffectPlayed = true;
+                PlaySeatEffect(room, _resultWinnerSeat, "hu");
+            }
         }
 
-        /// <summary>取该座位当前展示的手牌；未摊牌时返回空集合。</summary>
-        private static List<CardInfo> ReplayHand(RoomState room, int seat)
+        /// <summary>回放每个帧把桌面牌对齐到这一帧的待响应牌：和牌局内一样放在出牌位并带「打 / 摸」徽标。</summary>
+        private void ApplyReplayTableCard(RoomState room)
         {
-            var info = room.Seats.Find(s => s.Seat == seat);
-            return info != null ? new List<CardInfo>(info.Hand) : new List<CardInfo>();
+            if (lastDiscardText != null) lastDiscardText.text = string.Empty;
+
+            if (room.State != 2 || room.Phase == "finished")
+            {
+                if (TableCardShown) ClearTableCard();
+                return;
+            }
+
+            var cards = room.LastDiscard;
+            bool waiting = cards != null && cards.Count > 0 && (room.Phase == "claiming" || room.DrawAckRequired);
+            if (!waiting || cardPrefab == null)
+            {
+                if (TableCardShown) ClearTableCard();
+                return;
+            }
+
+            var last = cards[cards.Count - 1];
+            int seat = room.LastDiscardSeat >= 0 ? room.LastDiscardSeat : room.CurrentSeat;
+            bool same = TableCardShown && _tableSeat == seat && _tableColumnFaces.Count == 1 &&
+                        SameFace(_tableColumnFaces[0], last) && _tableIsDraw == room.LastCardIsDraw;
+            if (!same)
+            {
+                ShowTableColumn(room, seat, new List<CardInfo> { last }, room.LastCardIsDraw);
+                bool isDraw = room.LastCardIsDraw;
+                PresentTableBadge(isDraw ? "摸" : "打", isDraw ? DrawBadgeColor : DiscardBadgeColor, false);
+            }
+            PlaceCountdown(-1);
         }
     }
 }

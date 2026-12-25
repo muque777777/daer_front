@@ -120,6 +120,8 @@ namespace ChangPai.Game
         // 音效状态对比：只用于轮到自己提示音；摸牌/出牌/碰吃招的播报由动作队列按步骤播放。
         private bool _audioSnapshotReady;
         private bool _suppressAudioUntilPlaying;
+        // 开局发牌的第一份带手牌快照只建立动作基线，不把起手发牌当成「摸牌」播动画。
+        private bool _initialDealBaselineDone;
         private bool _pendingTurnSound;
         private long _audioRoomId;
         private int _audioRoundIndex = -1;
@@ -452,8 +454,13 @@ namespace ChangPai.Game
                 _seatActionLogs.Clear();
                 HideSeatSoundTexts();
                 ResetMeldRevealState();
+                _initialDealBaselineDone = false;
                 CaptureActionBaseline(room);
             }
+
+            // 出牌权限按服务器最新状态立即同步：状态文字/吃碰动画可能先于队列渲染完成，
+            // 若等 RenderRoomInternal 才更新，轮到自己出牌时拖牌会被上一状态的开关挡住。
+            if (handView != null) handView.SetDragPlayEnabled(CanSelfDiscard(room));
 
             // 每份快照都按到达顺序进队列，由唯一的执行协程播完当前动作再处理下一份（不丢消息、不跳步）。
             EnqueueCommand(new SnapshotCommand { Room = room });
@@ -624,6 +631,30 @@ namespace ChangPai.Game
             bool inGame = room.State == 2 && _gameStarted && room.Phase != "finished";
             if (!inGame || !_snapshotBaselineReady)
             {
+                CaptureActionBaseline(room);
+                return steps;
+            }
+
+            // 开局发牌：第一份带手牌的行牌快照只建立基线，不把起手发牌当成「摸牌」播动画。
+            if (!_initialDealBaselineDone)
+            {
+                bool hasDealtHand = false;
+                foreach (var seat in room.Seats)
+                {
+                    if (seat.CardCount > 0)
+                    {
+                        hasDealtHand = true;
+                        break;
+                    }
+                }
+                if (!hasDealtHand)
+                {
+                    CaptureActionBaseline(room);
+                    return steps;
+                }
+                _initialDealBaselineDone = true;
+                _suppressAudioUntilPlaying = false;
+                _pendingTurnSound = true;
                 CaptureActionBaseline(room);
                 return steps;
             }
@@ -2089,6 +2120,7 @@ namespace ChangPai.Game
             }
             _selfMeldArrangeBaseline = ownMeldCount;
 
+            if (handView != null) handView.SetDragPlayEnabled(CanSelfDiscard(room));
             if (handView != null) handView.ApplyCards(room.MyCards, handArrangeMode);
             if (handView != null) handView.SetWinCard(OwnWinCard(room));
             ApplyRecommendation(room);
@@ -2487,6 +2519,13 @@ namespace ChangPai.Game
             return 0;
         }
 
+        /// <summary>当前是否轮到自己自由出牌（非声明/响应阶段，且行动座位是自己）。</summary>
+        private static bool CanSelfDiscard(RoomState room)
+        {
+            return room != null && room.State == 2 && room.Phase == "playing" &&
+                   !room.Declaring && room.CurrentSeat == FindSelfSeat(room);
+        }
+
         /// <summary>
         /// 服务端座位号 → 牌桌显示位：自己固定在 0（最下方），其他人按 seat 顺序环绕排布。
         /// 座位视图、牌河、副露都使用同一套映射，保证牌桌随自己视角旋转。
@@ -2510,6 +2549,7 @@ namespace ChangPai.Game
             if (voteButton != null) voteButton.gameObject.SetActive(false);
             // 开局后的第一份行牌快照建立音效基线，避免把发牌当成摸牌。
             _suppressAudioUntilPlaying = true;
+            _initialDealBaselineDone = false;
 
             // 每局只播放一次洗牌/发牌音效（重连重推 GameStartEvent 时不重复播放）。
             if (room != null)
@@ -4007,6 +4047,13 @@ namespace ChangPai.Game
             if (room != null && room.Declaring)
             {
                 ShowInvalidOperation("请先完成爆牌声明");
+                if (handView != null) handView.ApplyCards(room.MyCards);
+                return;
+            }
+            if (!CanSelfDiscard(room))
+            {
+                ShowInvalidOperation("当前不是你的出牌回合");
+                if (handView != null && room != null) handView.ApplyCards(room.MyCards);
                 return;
             }
 
@@ -4163,8 +4210,7 @@ namespace ChangPai.Game
                              opts.ChiOptions.Count > 0);
             bool claimActing = claiming && (hasClaim || (opts != null && opts.MustClaim) || room.DrawAckRequired);
             bool declaring = room != null && room.State == 2 && room.Declaring;
-            bool myTurn = room != null && room.State == 2 && room.Phase == "playing" &&
-                          room.CurrentSeat == FindSelfSeat(room);
+            bool myTurn = CanSelfDiscard(room);
 
             bool visible = claimActing || declaring || myTurn;
             _actionBar.gameObject.SetActive(visible);
@@ -4365,6 +4411,11 @@ namespace ChangPai.Game
         {
             var room = TableManager.Room;
             if (room == null) return;
+            if (!CanSelfDiscard(room))
+            {
+                ShowInvalidOperation("当前不是你的出牌回合");
+                return;
+            }
 
             var rec = room.Recommendation;
             if (rec != null && rec.Action == "discard" && rec.Card != null)
@@ -5002,6 +5053,7 @@ namespace ChangPai.Game
             // 回放走和牌局内同一套动作队列/动画：先复位动作识别基线与动画状态。
             _gameStarted = true;
             _suppressAudioUntilPlaying = false;
+            _initialDealBaselineDone = true;
             _snapshotBaselineReady = false;
             _replayFrame = null;
             _replayHuEffectPlayed = false;

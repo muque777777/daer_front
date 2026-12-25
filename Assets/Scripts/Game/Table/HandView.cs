@@ -108,6 +108,7 @@ namespace ChangPai.Game
         {
             if (handRoot == null) handRoot = transform as RectTransform;
             if (playHint != null) playHint.SetActive(false);
+            if (_playLineImage != null) _playLineImage.gameObject.SetActive(false);
             _huLabelsEnabled = interactive;
         }
 
@@ -595,6 +596,7 @@ namespace ChangPai.Game
 
             ResetArrangementState();
             _huLabelsEnabled = false;
+            SetDragPlayEnabled(false);
             ClearHandHuLabels();
             RebuildSlotsFromScratch();
             LayoutAll(true);
@@ -644,6 +646,7 @@ namespace ChangPai.Game
             _revealWinIndex.Clear();
             ResetArrangementState();
             _huLabelsEnabled = false;
+            SetDragPlayEnabled(false);
             ClearHandHuLabels();
 
             if (columns != null)
@@ -1063,7 +1066,7 @@ namespace ChangPai.Game
             _dragging.Add(card);
             card.SetDragVisual(true, dragScale, 0f);
             card.transform.SetAsLastSibling();
-            ShowPlayHint(true);
+            ShowPlayHint(_dragPlayEnabled);
         }
 
         private void OnDragging(CardView card, PointerEventData eventData)
@@ -1078,9 +1081,9 @@ namespace ChangPai.Game
             card.Rect.anchoredPosition = cursorLocal + new Vector2(0f, dragLiftY);
             card.Rect.localRotation = Quaternion.identity;
 
-            bool above = IsAbovePlayLine(eventData);
+            bool above = _dragPlayEnabled && IsAbovePlayLine(eventData);
             card.SetAboveLine(above);
-            SetPlayLineHighlight(above);
+            if (_dragPlayEnabled) SetPlayLineHighlight(above);
         }
 
         private void OnDragEnded(CardView card, PointerEventData eventData)
@@ -1094,10 +1097,17 @@ namespace ChangPai.Game
             ShowPlayHint(false);
             SetPlayLineHighlight(false);
 
-            // 1. 拖过线 → 出牌
-            if (IsAbovePlayLine(eventData))
+            // 1. 拖过线 → 出牌（只有轮到自己出牌时允许）
+            if (_dragPlayEnabled && IsAbovePlayLine(eventData))
             {
                 StartCoroutine(PlayByDrag(group));
+                return;
+            }
+
+            // 不是自己的出牌回合时，拖到出牌区域松手只回原位，不触发任何操作。
+            if (!_dragPlayEnabled && IsAbovePlayLine(eventData))
+            {
+                LayoutAll(false);
                 return;
             }
 
@@ -1255,6 +1265,22 @@ namespace ChangPai.Game
         private static readonly Color LineHighlightColor = new Color(1f, 0.85f, 0.3f, 1f);
 
         private Image _playLineImage;
+        // 只有轮到自己出牌时才允许拖过基准线出牌；其他时候拖动只用于整理手牌。
+        private bool _dragPlayEnabled;
+
+        public void SetDragPlayEnabled(bool enabled)
+        {
+            _dragPlayEnabled = enabled;
+            if (!enabled)
+            {
+                if (playHint != null) playHint.SetActive(false);
+                if (_playLineImage != null)
+                {
+                    _playLineImage.color = LineNormalColor;
+                    _playLineImage.gameObject.SetActive(false);
+                }
+            }
+        }
         private Image PlayLineImage
         {
             get
@@ -1286,6 +1312,7 @@ namespace ChangPai.Game
 
         private void SetPlayLineHighlight(bool highlight)
         {
+            if (_playLineImage == null && !highlight) return;
             var img = PlayLineImage;
             if (img != null) img.color = highlight ? LineHighlightColor : LineNormalColor;
         }
@@ -1293,6 +1320,20 @@ namespace ChangPai.Game
         private void ShowPlayHint(bool show)
         {
             if (playHint != null) playHint.SetActive(show);
+            if (show)
+            {
+                var img = PlayLineImage;
+                if (img != null)
+                {
+                    img.color = LineNormalColor;
+                    img.gameObject.SetActive(true);
+                }
+            }
+            else if (_playLineImage != null)
+            {
+                _playLineImage.color = LineNormalColor;
+                _playLineImage.gameObject.SetActive(false);
+            }
         }
 
         private Vector2 DeckLocalPosition()

@@ -111,6 +111,12 @@ namespace ChangPai.Game
         private long _lastDealRoomId;
         private int _lastDealRound = -1;
 
+        // 自动理牌：开局发牌后随机理一次；吃碰杠后自动按最优牌型整理。
+        private long _handArrangeRoomId;
+        private int _handArrangeRoundIndex = -1;
+        private bool _dealHandArranged;
+        private int _selfMeldArrangeBaseline = -1;
+
         // 音效状态对比：只用于轮到自己提示音；摸牌/出牌/碰吃招的播报由动作队列按步骤播放。
         private bool _audioSnapshotReady;
         private bool _suppressAudioUntilPlaying;
@@ -2014,6 +2020,14 @@ namespace ChangPai.Game
             }
 
             Debug.Log($"[Table] render state={room.State} gameStarted={_gameStarted} phase={room.Phase} hand={room.MyCards.Count} seats={room.Seats.Count} handView={(handView != null)}");
+            // 换房间/换局时重置自动理牌状态：新一局发牌后再随机理一次。
+            if (room.RoomId != _handArrangeRoomId || room.RoundIndex != _handArrangeRoundIndex)
+            {
+                _handArrangeRoomId = room.RoomId;
+                _handArrangeRoundIndex = room.RoundIndex;
+                _dealHandArranged = false;
+                _selfMeldArrangeBaseline = -1;
+            }
             // 行牌阶段必须已收到 GameStartEvent；等待/局间则重置，下一局重新等待服务器推送
             if (room.State != 2) _gameStarted = false;
 
@@ -2060,7 +2074,22 @@ namespace ChangPai.Game
 
             RefreshProfileText(room);
 
-            if (handView != null) handView.ApplyCards(room.MyCards);
+            // 开局发牌后的第一份手牌随机理一次；自己新增吃/碰/招/垅副露后按最优牌型自动理牌。
+            HandView.ArrangeMode handArrangeMode = HandView.ArrangeMode.None;
+            SeatInfo ownSeatInfo = room.Seats.Find(s => s.Seat == selfSeat);
+            int ownMeldCount = CountSeatMelds(ownSeatInfo);
+            if (!_dealHandArranged && room.State == 2 && room.MyCards.Count > 0)
+            {
+                _dealHandArranged = true;
+                handArrangeMode = HandView.ArrangeMode.Random;
+            }
+            else if (_selfMeldArrangeBaseline >= 0 && ownMeldCount > _selfMeldArrangeBaseline)
+            {
+                handArrangeMode = HandView.ArrangeMode.Best;
+            }
+            _selfMeldArrangeBaseline = ownMeldCount;
+
+            if (handView != null) handView.ApplyCards(room.MyCards, handArrangeMode);
             if (handView != null) handView.SetWinCard(OwnWinCard(room));
             ApplyRecommendation(room);
 
@@ -2436,6 +2465,15 @@ namespace ChangPai.Game
             if (room == null || room.LastDiscard.Count == 0) return string.Empty;
             string text = CardText(room.LastDiscard[room.LastDiscard.Count - 1]);
             return string.IsNullOrEmpty(text) || text == "?" ? string.Empty : "「" + text + "」";
+        }
+
+        private static int CountSeatMelds(SeatInfo seat)
+        {
+            if (seat == null || seat.Melds == null) return 0;
+            int count = 0;
+            foreach (var meld in seat.Melds)
+                if (meld != null && meld.Cards != null && meld.Cards.Count > 0) count++;
+            return count;
         }
 
         private static int FindSelfSeat(RoomState room)
@@ -3956,8 +3994,8 @@ namespace ChangPai.Game
         {
             if (handView == null) return;
 
-            handView.ArrangeRandomly();
-            AppBootstrap.ShowToast("已理牌");
+            string message = handView.ArrangeNext();
+            AppBootstrap.ShowToast(string.IsNullOrEmpty(message) ? "已理牌" : message);
         }
 
         /// <summary>手牌拖到出牌区松手后出牌。</summary>

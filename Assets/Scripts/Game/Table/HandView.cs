@@ -83,6 +83,19 @@ namespace ChangPai.Game
         private readonly Dictionary<CardView, int> _cardSlot = new Dictionary<CardView, int>();
         private readonly HashSet<CardView> _dragging = new HashSet<CardView>();
 
+        // 理牌轮换状态：同一手牌内容只生成一次方案，每次点击切到下一套摆放。
+        private List<HandArrangement> _arrangements;
+        private int _arrangeIndex = -1;
+        private string _arrangementKey = string.Empty;
+
+        // 自己手牌每列底部的胡数标签。
+        private const float HandHuLabelHeight = 24f;
+        private const int HandHuLabelFontSize = 20;
+        private static readonly Color HandHuLabelPositiveColor = new Color(1f, 0.84f, 0.3f, 1f);
+        private static readonly Color HandHuLabelZeroColor = new Color(0.95f, 0.95f, 0.9f, 1f);
+        private readonly List<Text> _handHuLabels = new List<Text>();
+        private bool _huLabelsEnabled = true;
+
         // ================ 事件 ================
 
         public event Action<List<CardInfo>> PlayRequested;
@@ -95,6 +108,7 @@ namespace ChangPai.Game
         {
             if (handRoot == null) handRoot = transform as RectTransform;
             if (playHint != null) playHint.SetActive(false);
+            _huLabelsEnabled = interactive;
         }
 
         // ================================================================
@@ -133,11 +147,23 @@ namespace ChangPai.Game
         // Apply / Sort
         // ================================================================
 
-        public void ApplyCards(IList<CardInfo> cards)
+        /// <summary>手牌变化时自动采用的理牌方式。</summary>
+        public enum ArrangeMode
+        {
+            /// <summary>不指定，由 HandView 按“保持当前摆放 / 自动按最优牌型整理”处理。</summary>
+            None,
+            /// <summary>按最优牌型整理（吃碰杠后使用）。</summary>
+            Best,
+            /// <summary>从多种牌型摆放中随机选一种（开局发牌后使用）。</summary>
+            Random,
+        }
+
+        public void ApplyCards(IList<CardInfo> cards, ArrangeMode arrangeMode = ArrangeMode.None)
         {
             Debug.Log($"[Hand] ApplyCards count={(cards != null ? cards.Count : -1)} root={(Root != null)} prefab={(cardPrefab != null)} views={_views.Count} active={gameObject.activeInHierarchy}");
             if (Root == null || cardPrefab == null) return;
             if (cards == null) cards = Array.Empty<CardInfo>();
+            _huLabelsEnabled = interactive;
 
             // 牌节点按 Id 复用，重排手牌时先去掉上一局留下的胡牌张红框。
             foreach (var view in _views) if (view != null) view.SetWinFrame(false);
@@ -147,11 +173,13 @@ namespace ChangPai.Game
             foreach (var info in cards) if (info != null) incoming[info.Id] = info;
 
             // 移除过期的 CardView
+            bool removedAny = false;
             for (int i = _views.Count - 1; i >= 0; i--)
             {
                 var view = _views[i];
                 if (view != null && view.Data != null && incoming.ContainsKey(view.Data.Id)) continue;
                 _views.RemoveAt(i);
+                removedAny = true;
                 if (view != null) Destroy(view.gameObject);
             }
 
@@ -168,14 +196,74 @@ namespace ChangPai.Game
                 created.Add(view);
             }
 
+            bool handChanged = removedAny || created.Count > 0;
+
+            // 显式自动理牌：开局发牌随机选一种牌型摆放；吃碰杠后选最优牌型摆放。
+            if (arrangeMode != ArrangeMode.None && cards.Count >= 2 && BuildAndApplyArrangement(arrangeMode == ArrangeMode.Random))
+            {
+                StartDealIfCreated(created);
+                return;
+            }
+
+            // 手牌内容没变（例如别家动作触发的状态刷新）时保留当前理牌摆放，避免刚理好的牌被重置。
+            if (!handChanged)
+            {
+                if (_arrangements != null && _arrangeIndex >= 0 && _arrangeIndex < _arrangements.Count)
+                {
+                    ApplyArrangement(_arrangements[_arrangeIndex], true);
+                    return;
+                }
+                RebuildSlotsFromScratch();
+                LayoutAll(true);
+                return;
+            }
+
+            // 只移除牌（如点「打牌」按钮出牌）：沿用当前牌型摆放，只过滤掉打出的牌，避免整手牌散开。
+            if (arrangeMode == ArrangeMode.None && removedAny && created.Count == 0 &&
+                _arrangements != null && _arrangeIndex >= 0 && _arrangeIndex < _arrangements.Count)
+            {
+                ApplyArrangement(_arrangements[_arrangeIndex], true);
+                return;
+            }
+
+            // 其他手牌变化（补牌等）默认按最优牌型自动整理，避免回落到服务器顺序后乱摆。
+            if (cards.Count >= 2 && BuildAndApplyArrangement(false))
+            {
+                StartDealIfCreated(created);
+                return;
+            }
+
+            ResetArrangementState();
             RebuildSlotsFromScratch();
             LayoutAll(true);
-            if (created.Count > 0)
-            {
-                var probe = created[0];
-                Debug.Log($"[Hand] created={created.Count} firstSize={probe.Rect.sizeDelta} baseScale={probe.BaseScale:0.000} pos={probe.Rect.anchoredPosition} rootScale={Root.localScale} rootRect={Root.rect}");
-                StartCoroutine(DealRoutine(created));
-            }
+            StartDealIfCreated(created);
+        }
+
+        private void StartDealIfCreated(List<CardView> created)
+        {
+            if (created == null || created.Count == 0) return;
+            var probe = created[0];
+            Debug.Log($"[Hand] created={created.Count} firstSize={probe.Rect.sizeDelta} baseScale={probe.BaseScale:0.000} pos={probe.Rect.anchoredPosition} rootScale={Root.localScale} rootRect={Root.rect}");
+            StartCoroutine(DealRoutine(created));
+        }
+
+        /// <summary>按当前手牌生成方案并立即应用；random=true 随机选一种，否则取最优牌型。</summary>
+        private bool BuildAndApplyArrangement(bool random)
+        {
+            var cards = new List<CardInfo>(_views.Count);
+            foreach (var view in _views)
+                if (view != null && view.Data != null) cards.Add(view.Data);
+            if (cards.Count < 2) return false;
+
+            var arrangements = HandArranger.Build(cards);
+            if (arrangements == null || arrangements.Count == 0) return false;
+
+            _arrangements = arrangements;
+            _arrangementKey = BuildHandKey(cards);
+            _arrangeIndex = random ? UnityEngine.Random.Range(0, arrangements.Count) : 0;
+            ApplyArrangement(arrangements[_arrangeIndex], true);
+            Debug.Log($"[Hand] 自动理牌 {_arrangeIndex + 1}/{_arrangements.Count}：{arrangements[_arrangeIndex].Title}");
+            return true;
         }
 
         /// <summary>高亮服务端推荐的出牌（按点数/花色匹配，传 null 或空集合清除）。</summary>
@@ -204,222 +292,131 @@ namespace ChangPai.Game
         }
 
         /// <summary>
-        /// 本地理牌：随机选择「按牌型分组」或「按点数排序」重排手牌。
-        /// 只改变 UI 展示顺序，不与服务器交互；保证每次点击后顺序都会变化。
+        /// 点击理牌：按规则在多种牌型摆放之间轮换（同一手牌内容循环切换，不会固定只有一种摆法）。
+        /// 只改变 UI 展示，不与服务器交互。返回给 Toast 展示的文案。
         /// </summary>
-        public void ArrangeRandomly()
+        public string ArrangeNext()
         {
-            if (_views.Count < 2) return;
+            if (_views.Count < 2) return "已理牌";
 
-            var current = new List<CardView>(_views);
-            bool usePattern = UnityEngine.Random.value < 0.5f;
+            var cards = new List<CardInfo>(_views.Count);
+            foreach (var view in _views)
+                if (view != null && view.Data != null) cards.Add(view.Data);
+            if (cards.Count < 2) return "已理牌";
 
-            var ordered = usePattern ? BuildPatternOrder(current) : BuildRankOrder(current);
-            if (SameOrder(current, ordered))
+            string handKey = BuildHandKey(cards);
+            if (handKey != _arrangementKey || _arrangements == null || _arrangements.Count == 0)
             {
-                usePattern = !usePattern;
-                ordered = usePattern ? BuildPatternOrder(current) : BuildRankOrder(current);
+                _arrangementKey = handKey;
+                _arrangements = HandArranger.Build(cards);
+                _arrangeIndex = -1;
+            }
+            if (_arrangements == null || _arrangements.Count == 0) return "已理牌";
+
+            for (int attempt = 0; attempt < _arrangements.Count; attempt++)
+            {
+                _arrangeIndex = (_arrangeIndex + 1) % _arrangements.Count;
+                var arrangement = _arrangements[_arrangeIndex];
+                if (IsCurrentLayout(arrangement)) continue;
+
+                ApplyArrangement(arrangement, false);
+                Debug.Log($"[Hand] 理牌 {_arrangeIndex + 1}/{_arrangements.Count}：{arrangement.Title}");
+                string title = string.IsNullOrEmpty(arrangement.Title) ? "已理牌" : arrangement.Title;
+                return $"已理牌 {_arrangeIndex + 1}/{_arrangements.Count}：{title}";
             }
 
-            // 两种顺序都与当前一致时整体轮转一位，保证界面仍有变化
-            if (SameOrder(current, ordered) && ordered.Count > 1)
+            // 所有方案都与当前布局一致（例如只剩两张同牌）时保持原样。
+            return "已理牌";
+        }
+
+        private static string BuildHandKey(List<CardInfo> cards)
+        {
+            var parts = new List<string>(cards.Count);
+            foreach (var card in cards)
+                parts.Add(card.Id + ":" + card.Suit + ":" + card.Rank);
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join("|", parts);
+        }
+
+        private void ApplyArrangement(HandArrangement arrangement, bool instant)
+        {
+            if (arrangement == null || Root == null) return;
+
+            var byId = new Dictionary<int, CardView>();
+            foreach (var view in _views)
             {
-                var first = ordered[0];
-                ordered.RemoveAt(0);
-                ordered.Add(first);
+                if (view != null && view.Data != null) byId[view.Data.Id] = view;
+            }
+
+            var newSlots = new List<List<CardView>>();
+            var flattened = new List<CardView>();
+            var placed = new HashSet<CardView>();
+
+            foreach (var column in arrangement.Columns)
+            {
+                if (column == null) continue;
+                var slot = new List<CardView>();
+                foreach (var card in column.Cards)
+                {
+                    if (card == null) continue;
+                    if (!byId.TryGetValue(card.Id, out var view) || view == null) continue;
+                    if (!placed.Add(view)) continue;
+                    slot.Add(view);
+                    flattened.Add(view);
+                }
+                if (slot.Count > 0) newSlots.Add(slot);
+            }
+
+            // 兜底：任何没被方案覆盖的牌都保留，避免丢牌。
+            foreach (var view in _views)
+            {
+                if (view == null || placed.Contains(view)) continue;
+                newSlots.Add(new List<CardView> { view });
+                flattened.Add(view);
             }
 
             _views.Clear();
-            _views.AddRange(ordered);
-            RefillSlotsInViewOrder();
-            LayoutAll(false);
-
-            Debug.Log($"[Hand] 理牌方式={(usePattern ? "牌型" : "点数")}");
+            _views.AddRange(flattened);
+            _activeSlots.Clear();
+            _activeSlots.AddRange(newSlots);
+            RebuildCardSlotMapping();
+            LayoutAll(instant);
         }
 
-        private static bool SameOrder(List<CardView> a, List<CardView> b)
+        private bool IsCurrentLayout(HandArrangement arrangement)
         {
-            if (a.Count != b.Count) return false;
-            for (int i = 0; i < a.Count; i++)
-                if (!ReferenceEquals(a[i], b[i])) return false;
+            if (arrangement == null) return true;
+
+            int currentSlots = 0;
+            foreach (var slot in _activeSlots)
+                if (slot.Count > 0) currentSlots++;
+            if (currentSlots != arrangement.Columns.Count) return false;
+
+            int slotIndex = 0;
+            for (int c = 0; c < arrangement.Columns.Count; c++)
+            {
+                while (slotIndex < _activeSlots.Count && _activeSlots[slotIndex].Count == 0) slotIndex++;
+                if (slotIndex >= _activeSlots.Count) return false;
+
+                var slot = _activeSlots[slotIndex++];
+                var column = arrangement.Columns[c];
+                if (column == null || slot.Count != column.Cards.Count) return false;
+                for (int i = 0; i < slot.Count; i++)
+                {
+                    var view = slot[i];
+                    var card = column.Cards[i];
+                    if (view == null || view.Data == null || card == null) return false;
+                    if (view.Data.Rank != card.Rank || view.Data.Suit != card.Suit) return false;
+                }
+            }
             return true;
         }
 
-        private static List<CardView> BuildRankOrder(List<CardView> views)
+        private void ResetArrangementState()
         {
-            var ordered = new List<CardView>(views);
-            ordered.Sort((a, b) =>
-            {
-                if (a?.Data == null || b?.Data == null) return 0;
-                int rankCompare = a.Data.Rank.CompareTo(b.Data.Rank);
-                return rankCompare != 0 ? rankCompare : a.Data.Suit.CompareTo(b.Data.Suit);
-            });
-            return ordered;
-        }
-
-        // 合法相连列：1-2-3 到 8-9-10，以及二七十
-        private static readonly int[][] RunPatterns =
-        {
-            new[] { 1, 2, 3 }, new[] { 2, 3, 4 }, new[] { 3, 4, 5 }, new[] { 4, 5, 6 },
-            new[] { 5, 6, 7 }, new[] { 6, 7, 8 }, new[] { 7, 8, 9 }, new[] { 8, 9, 10 },
-            new[] { 2, 7, 10 },
-        };
-
-        /// <summary>按牌型分组：招/垅 → 碰/坎 → 同点吃 → 顺子 → 对子 → 单张。</summary>
-        private static List<CardView> BuildPatternOrder(List<CardView> views)
-        {
-            var bucket = new List<CardView>[2, 11];
-            for (int suit = 0; suit < 2; suit++)
-                for (int rank = 1; rank <= 10; rank++)
-                    bucket[suit, rank] = new List<CardView>();
-
-            foreach (var view in views)
-            {
-                if (view?.Data == null) continue;
-                int suit = view.Data.Suit == (int)ChangPaiCase.Large ? 1 : 0;
-                int rank = Mathf.Clamp(view.Data.Rank, 1, 10);
-                bucket[suit, rank].Add(view);
-            }
-
-            var groups = new List<List<CardView>>();
-
-            Func<int, int, int, List<CardView>> take = (suit, rank, count) =>
-            {
-                var group = new List<CardView>(count);
-                var list = bucket[suit, rank];
-                for (int i = 0; i < list.Count && group.Count < count; i++)
-                {
-                    if (list[i] == null) continue;
-                    group.Add(list[i]);
-                    list[i] = null;
-                }
-                return group;
-            };
-
-            Func<int, int, int> remain = (suit, rank) =>
-            {
-                int n = 0;
-                foreach (var v in bucket[suit, rank]) if (v != null) n++;
-                return n;
-            };
-
-            // 招 / 垅：4 张相同
-            for (int suit = 0; suit < 2; suit++)
-                for (int rank = 1; rank <= 10; rank++)
-                    while (remain(suit, rank) >= 4)
-                        groups.Add(take(suit, rank, 4));
-
-            // 碰 / 坎：3 张相同
-            for (int suit = 0; suit < 2; suit++)
-                for (int rank = 1; rank <= 10; rank++)
-                    while (remain(suit, rank) >= 3)
-                        groups.Add(take(suit, rank, 3));
-
-            // 同点吃：同点数大小写组合（2 小 1 大 / 1 小 2 大）
-            for (int rank = 1; rank <= 10; rank++)
-            {
-                while (remain(0, rank) >= 2 && remain(1, rank) >= 1)
-                {
-                    var group = take(0, rank, 2);
-                    group.AddRange(take(1, rank, 1));
-                    groups.Add(group);
-                }
-                while (remain(0, rank) >= 1 && remain(1, rank) >= 2)
-                {
-                    var group = take(0, rank, 1);
-                    group.AddRange(take(1, rank, 2));
-                    groups.Add(group);
-                }
-            }
-
-            // 吃：同大小写的顺子（含二七十）
-            for (int suit = 0; suit < 2; suit++)
-            {
-                foreach (var pattern in RunPatterns)
-                {
-                    while (remain(suit, pattern[0]) >= 1 &&
-                           remain(suit, pattern[1]) >= 1 &&
-                           remain(suit, pattern[2]) >= 1)
-                    {
-                        var group = take(suit, pattern[0], 1);
-                        group.AddRange(take(suit, pattern[1], 1));
-                        group.AddRange(take(suit, pattern[2], 1));
-                        groups.Add(group);
-                    }
-                }
-            }
-
-            // 对子
-            for (int suit = 0; suit < 2; suit++)
-                for (int rank = 1; rank <= 10; rank++)
-                    while (remain(suit, rank) >= 2)
-                        groups.Add(take(suit, rank, 2));
-
-            // 单张
-            for (int suit = 0; suit < 2; suit++)
-                for (int rank = 1; rank <= 10; rank++)
-                    foreach (var view in bucket[suit, rank])
-                        if (view != null) groups.Add(new List<CardView> { view });
-
-            var ordered = new List<CardView>(views.Count);
-            foreach (var group in groups)
-            {
-                group.Sort((a, b) =>
-                {
-                    if (a?.Data == null || b?.Data == null) return 0;
-                    int rankCompare = a.Data.Rank.CompareTo(b.Data.Rank);
-                    return rankCompare != 0 ? rankCompare : a.Data.Suit.CompareTo(b.Data.Suit);
-                });
-                ordered.AddRange(group);
-            }
-
-            // 兜底：无数据的视图也要保留，避免从 _views 中丢失
-            foreach (var view in views)
-                if (!ordered.Contains(view)) ordered.Add(view);
-
-            return ordered;
-        }
-
-        /// <summary>
-        /// 按 _views 当前顺序，把牌重新填入现有 _activeSlots（slot 数量不变）。
-        /// 用于理牌：保留用户手动创建的竖排数量和位置，只换竖排里的牌。
-        /// </summary>
-        private void RefillSlotsInViewOrder()
-        {
-            // 记录每个 slot 当前的牌数，保持容量
-            var slotCounts = new int[_activeSlots.Count];
-            for (int i = 0; i < _activeSlots.Count; i++)
-                slotCounts[i] = _activeSlots[i].Count;
-
-            // 清空所有 slot
-            foreach (var list in _activeSlots) list.Clear();
-            _cardSlot.Clear();
-
-            // 按 _views 顺序填入
-            int viewIdx = 0;
-            for (int s = 0; s < _activeSlots.Count; s++)
-            {
-                int count = slotCounts[s];
-                for (int i = 0; i < count && viewIdx < _views.Count; i++, viewIdx++)
-                {
-                    var view = _views[viewIdx];
-                    if (view == null) { i--; continue; }
-                    _activeSlots[s].Add(view);
-                    _cardSlot[view] = s;
-                }
-            }
-
-            // 把剩余的牌（如果有）填到还有空间的 slot
-            for (int s = 0; s < _activeSlots.Count && viewIdx < _views.Count; s++)
-            {
-                while (_activeSlots[s].Count < maxPerSlot && viewIdx < _views.Count)
-                {
-                    var view = _views[viewIdx++];
-                    if (view == null) continue;
-                    _activeSlots[s].Add(view);
-                    _cardSlot[view] = s;
-                }
-            }
+            _arrangements = null;
+            _arrangeIndex = -1;
+            _arrangementKey = string.Empty;
         }
 
         // ================================================================
@@ -596,6 +593,9 @@ namespace ChangPai.Game
                 }
             }
 
+            ResetArrangementState();
+            _huLabelsEnabled = false;
+            ClearHandHuLabels();
             RebuildSlotsFromScratch();
             LayoutAll(true);
 
@@ -642,6 +642,9 @@ namespace ChangPai.Game
             _cardSlot.Clear();
             _dragging.Clear();
             _revealWinIndex.Clear();
+            ResetArrangementState();
+            _huLabelsEnabled = false;
+            ClearHandHuLabels();
 
             if (columns != null)
             {
@@ -823,6 +826,81 @@ namespace ChangPai.Game
 
             RecomputeSiblingIndices();
             ApplyResponsiveScale();
+            UpdateHandHuLabels();
+        }
+
+        /// <summary>在自己手牌每一列底部显示该列胡数（坎/招、一二三、二七十按规则计算，其余 0 胡）。</summary>
+        private void UpdateHandHuLabels()
+        {
+            if (!_huLabelsEnabled || !interactive || Root == null)
+            {
+                ClearHandHuLabels();
+                return;
+            }
+
+            float labelY = avatarBottomY + Mathf.Max(4f, (cardHeight * 0.5f - HandHuLabelHeight) * 0.5f);
+            int labelIndex = 0;
+            for (int s = 0; s < _activeSlots.Count; s++)
+            {
+                var slot = _activeSlots[s];
+                if (slot == null || slot.Count == 0) continue;
+
+                var label = EnsureHandHuLabel(labelIndex++);
+                int hu = EvaluateSlotHu(slot);
+                label.gameObject.SetActive(true);
+                label.text = hu + "胡";
+                label.color = hu > 0 ? HandHuLabelPositiveColor : HandHuLabelZeroColor;
+                label.rectTransform.anchoredPosition = new Vector2(SlotX(s), labelY);
+                label.rectTransform.sizeDelta = new Vector2(slotSpacing, HandHuLabelHeight);
+                label.transform.SetAsLastSibling();
+            }
+
+            for (int i = labelIndex; i < _handHuLabels.Count; i++)
+                if (_handHuLabels[i] != null) _handHuLabels[i].gameObject.SetActive(false);
+        }
+
+        private static int EvaluateSlotHu(List<CardView> slot)
+        {
+            var cards = new List<CardInfo>(slot.Count);
+            for (int i = 0; i < slot.Count; i++)
+            {
+                var view = slot[i];
+                if (view != null && view.Data != null) cards.Add(view.Data);
+            }
+            return HandArranger.EvaluateColumnHu(cards);
+        }
+
+        private Text EnsureHandHuLabel(int index)
+        {
+            while (_handHuLabels.Count <= index)
+            {
+                var go = new GameObject("HandColumnHu", typeof(RectTransform), typeof(Text));
+                go.layer = Root.gameObject.layer;
+                var rect = (RectTransform)go.transform;
+                rect.SetParent(Root, false);
+                // 必须显式设为底部中心锚点：新建 RectTransform 默认是中心锚点，会浮到手牌上方。
+                rect.anchorMin = new Vector2(0.5f, 0f);
+                rect.anchorMax = new Vector2(0.5f, 0f);
+                rect.pivot = new Vector2(0.5f, 0f);
+                rect.sizeDelta = new Vector2(slotSpacing, HandHuLabelHeight);
+                var label = go.GetComponent<Text>();
+                label.font = ChangPai.UI.UiFont.Default;
+                label.fontSize = HandHuLabelFontSize;
+                label.alignment = TextAnchor.MiddleCenter;
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                label.supportRichText = false;
+                label.raycastTarget = false;
+                label.color = HandHuLabelZeroColor;
+                _handHuLabels.Add(label);
+            }
+            return _handHuLabels[index];
+        }
+
+        private void ClearHandHuLabels()
+        {
+            for (int i = 0; i < _handHuLabels.Count; i++)
+                if (_handHuLabels[i] != null) _handHuLabels[i].gameObject.SetActive(false);
         }
 
         /// <summary>

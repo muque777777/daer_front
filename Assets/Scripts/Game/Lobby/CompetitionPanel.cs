@@ -10,11 +10,15 @@ namespace ChangPai.Game
 {
     /// <summary>
     /// 比赛场：列表、创建、申请加入、详情审批、成员管理、结束比赛与排行榜。
-    /// 面板没有预制件，全部由运行时 UI 构建。
+    /// 界面骨架与列表行模板由 Panel_Competition 预制件提供。
     /// </summary>
     public sealed class CompetitionPanel : UIPanel
     {
-        private RectTransform _content;
+        private static readonly Color TextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
+        private static readonly Color MutedColor = new Color32(0x9F, 0xB8, 0xAE, 0xFF);
+        private static readonly Color AccentColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
+        private static readonly Color ButtonColor = new Color32(0x1F, 0x6F, 0x5B, 0xFF);
+
         private RectTransform _headerRoot;
         private RectTransform _actionsRoot;
         private Text _feedback;
@@ -22,15 +26,45 @@ namespace ChangPai.Game
         private ScrollRect _scroll;
         private RectTransform _listContent;
 
+        private RectTransform _textLineTemplate;
+        private Button _actionButtonTemplate;
+        private RectTransform _summaryRowTemplate;
+        private RectTransform _memberRowTemplate;
+        private RectTransform _rankRowTemplate;
+
         private string _currentId;
         private Api.CompetitionDetail _detail;
 
         protected override void Awake()
         {
             base.Awake();
-            RuntimeUi.BuildModal(this, "比赛场", new Vector2(900f, 1420f), out _content);
-            BuildHeader();
-            BuildScroll();
+
+            _headerRoot = this.FindComponent<RectTransform>("Panel/Content/Header");
+            _actionsRoot = this.FindComponent<RectTransform>("Panel/Content/Actions");
+            _feedback = this.FindComponent<Text>("Panel/Content/Header/_txtFeedback");
+            _joinInput = this.FindComponent<InputField>("Panel/Content/Header/_joinInput");
+            _scroll = this.FindComponent<ScrollRect>("Panel/Content/CompetitionScroll");
+            _listContent = this.FindComponent<RectTransform>("Panel/Content/CompetitionScroll/Viewport/Content");
+
+            _textLineTemplate = this.FindComponent<RectTransform>("Templates/TextLine");
+            _actionButtonTemplate = this.FindComponent<Button>("Templates/ActionButton");
+            _summaryRowTemplate = this.FindComponent<RectTransform>("Templates/SummaryRow");
+            _memberRowTemplate = this.FindComponent<RectTransform>("Templates/MemberRow");
+            _rankRowTemplate = this.FindComponent<RectTransform>("Templates/RankRow");
+
+            BindButton("Panel/Content/Header/_btnJoin", OnJoin);
+            BindButton("Panel/Content/Header/_btnCreate", OnCreate);
+            BindButton("Panel/Content/Header/_btnRefresh", ShowList);
+
+            if (_listContent == null || _scroll == null || _textLineTemplate == null || _actionButtonTemplate == null
+                || _summaryRowTemplate == null || _memberRowTemplate == null || _rankRowTemplate == null)
+                Debug.LogError("[CompetitionPanel] 未在 Panel_Competition 预制件中找到所需节点，请检查预制件配置");
+        }
+
+        private void BindButton(string path, UnityEngine.Events.UnityAction action)
+        {
+            var button = this.FindComponent<Button>(path);
+            if (button != null) button.onClick.AddListener(action);
         }
 
         protected override void OnOpen(object args)
@@ -38,42 +72,6 @@ namespace ChangPai.Game
             _currentId = null;
             _detail = null;
             ShowList();
-        }
-
-        private void BuildHeader()
-        {
-            _headerRoot = CreateFill("Header", _content);
-            _actionsRoot = CreateFill("Actions", _content);
-
-            _feedback = RuntimeUi.CreateText("Feedback", _content, string.Empty, 24, RuntimeUi.MutedColor,
-                TextAnchor.MiddleCenter, new Vector2(840f, 44f), new Vector2(0f, 600f));
-
-            _joinInput = RuntimeUi.CreateInputField("JoinInput", _headerRoot, "输入 6 位比赛 ID",
-                new Vector2(250f, 64f), new Vector2(-285f, 530f));
-            _joinInput.characterLimit = 12;
-
-            RuntimeUi.CreateButton("Join", _headerRoot, "加入", 26, new Vector2(150f, 64f),
-                new Vector2(-80f, 530f), OnJoin);
-            RuntimeUi.CreateButton("Create", _headerRoot, "创建比赛", 26, new Vector2(170f, 64f),
-                new Vector2(110f, 530f), OnCreate);
-            RuntimeUi.CreateButton("Refresh", _headerRoot, "刷新", 26, new Vector2(150f, 64f),
-                new Vector2(290f, 530f), ShowList);
-        }
-
-        private static RectTransform CreateFill(string name, Transform parent)
-        {
-            var rect = RuntimeUi.CreateRect(name, parent, Vector2.zero, Vector2.zero);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            return rect;
-        }
-
-        private void BuildScroll()
-        {
-            _scroll = RuntimeUi.CreateScrollView("CompetitionScroll", _content, new Vector2(840f, 1000f),
-                new Vector2(0f, -80f), out _listContent);
         }
 
         // ============================== 列表 ==============================
@@ -90,7 +88,7 @@ namespace ChangPai.Game
                 float y = -20f;
                 if (resp.Competitions.Count == 0)
                 {
-                    AddText("暂无比赛，点击「创建比赛」新建一个", 28, RuntimeUi.MutedColor, ref y);
+                    AddText("暂无比赛，点击「创建比赛」新建一个", 28, MutedColor, ref y);
                 }
                 else
                 {
@@ -103,19 +101,23 @@ namespace ChangPai.Game
 
         private void AddSummaryRow(Api.CompetitionSummary item, ref float y)
         {
-            var row = AddRow("Comp_" + item.CompetitionId, 140f, ref y);
-            AddTextTo(row, $"比赛 {item.CompetitionId}", 30, RuntimeUi.TextColor,
-                TextAnchor.MiddleLeft, new Vector2(460f, 44f), new Vector2(-160f, 34f));
-            AddTextTo(row, $"我的身份：{RoleName(item.MyRole)}    成员 {item.MemberCount}", 24, RuntimeUi.MutedColor,
-                TextAnchor.MiddleLeft, new Vector2(520f, 38f), new Vector2(-130f, -8f));
-            if (item.PendingCount > 0)
+            var row = InstantiateRow("Comp_" + item.CompetitionId, _summaryRowTemplate, 140f, ref y);
+
+            var title = row.FindComponent<Text>("_txtTitle");
+            if (title != null) title.text = $"比赛 {item.CompetitionId}";
+
+            var meta = row.FindComponent<Text>("_txtMeta");
+            if (meta != null) meta.text = $"我的身份：{RoleName(item.MyRole)}    成员 {item.MemberCount}";
+
+            var pending = row.FindComponent<Text>("_txtPending");
+            if (pending != null)
             {
-                AddTextTo(row, $"待审批 {item.PendingCount}", 24, RuntimeUi.ButtonAccent,
-                    TextAnchor.MiddleLeft, new Vector2(300f, 38f), new Vector2(-240f, -48f));
+                pending.gameObject.SetActive(item.PendingCount > 0);
+                pending.text = $"待审批 {item.PendingCount}";
             }
 
-            RuntimeUi.CreateButton("Open", row.transform, "查看", 24, new Vector2(130f, 58f),
-                new Vector2(300f, 0f), () => OpenDetail(item.CompetitionId));
+            var open = row.FindComponent<Button>("_btnOpen");
+            if (open != null) open.onClick.AddListener(() => OpenDetail(item.CompetitionId));
         }
 
         // ============================== 详情 ==============================
@@ -146,27 +148,27 @@ namespace ChangPai.Game
 
             AddActionButton("返回", new Vector2(-330f, 530f), ShowList);
 
-            AddText($"比赛 {summary.CompetitionId}", 34, RuntimeUi.TextColor, ref y);
+            AddText($"比赛 {summary.CompetitionId}", 34, TextColor, ref y);
             AddText($"我的身份：{RoleName(summary.MyRole)}    成员 {summary.MemberCount}    待审批 {summary.PendingCount}",
-                26, RuntimeUi.MutedColor, ref y);
+                26, MutedColor, ref y);
 
             if (summary.MyRole == "owner")
             {
                 AddActionButton("排行榜", new Vector2(-80f, 530f), ShowLeaderboard);
-                AddActionButton("结束比赛", new Vector2(130f, 530f), OnEndCompetition, RuntimeUi.ButtonAccent);
+                AddActionButton("结束比赛", new Vector2(130f, 530f), OnEndCompetition, AccentColor);
             }
             else if (summary.MyRole == "member")
             {
                 AddActionButton("退出比赛", new Vector2(130f, 530f), OnLeave);
             }
 
-            AddText("成员", 30, RuntimeUi.ButtonAccent, ref y);
+            AddText("成员", 30, AccentColor, ref y);
             foreach (var member in _detail.Members)
                 AddMemberRow(member, true, ref y);
 
             if (_detail.Pending.Count > 0)
             {
-                AddText("待审批申请", 30, RuntimeUi.ButtonAccent, ref y);
+                AddText("待审批申请", 30, AccentColor, ref y);
                 foreach (var member in _detail.Pending)
                     AddMemberRow(member, false, ref y);
             }
@@ -176,25 +178,45 @@ namespace ChangPai.Game
 
         private void AddMemberRow(Api.CompetitionMember member, bool inMembers, ref float y)
         {
-            var row = AddRow("Member_" + member.UserId, 120f, ref y);
-            AddTextTo(row, string.IsNullOrEmpty(member.Nickname) ? member.UserId : member.Nickname,
-                26, RuntimeUi.TextColor, TextAnchor.MiddleLeft, new Vector2(380f, 40f), new Vector2(-200f, 26f));
-            AddTextTo(row, inMembers ? StatusName(member.Status) : "申请中", 24, RuntimeUi.MutedColor,
-                TextAnchor.MiddleLeft, new Vector2(260f, 34f), new Vector2(-260f, -22f));
+            var row = InstantiateRow("Member_" + member.UserId, _memberRowTemplate, 120f, ref y);
+
+            var nameLabel = row.FindComponent<Text>("_txtName");
+            if (nameLabel != null)
+                nameLabel.text = string.IsNullOrEmpty(member.Nickname) ? member.UserId : member.Nickname;
+
+            var statusLabel = row.FindComponent<Text>("_txtStatus");
+            if (statusLabel != null)
+                statusLabel.text = inMembers ? StatusName(member.Status) : "申请中";
+
+            var approve = row.FindComponent<Button>("_btnApprove");
+            var reject = row.FindComponent<Button>("_btnReject");
+            var remove = row.FindComponent<Button>("_btnRemove");
+            if (approve != null) approve.gameObject.SetActive(false);
+            if (reject != null) reject.gameObject.SetActive(false);
+            if (remove != null) remove.gameObject.SetActive(false);
 
             if (_detail == null || _detail.Summary == null || _detail.Summary.MyRole != "owner") return;
             if (inMembers && member.Status != "active") return;
             if (!inMembers)
             {
-                RuntimeUi.CreateButton("Approve", row.transform, "同意", 24, new Vector2(110f, 54f),
-                    new Vector2(250f, 20f), () => Review(member.UserId, true));
-                RuntimeUi.CreateButton("Reject", row.transform, "拒绝", 24, new Vector2(110f, 54f),
-                    new Vector2(250f, -40f), () => Review(member.UserId, false));
+                if (approve != null)
+                {
+                    approve.gameObject.SetActive(true);
+                    approve.onClick.AddListener(() => Review(member.UserId, true));
+                }
+                if (reject != null)
+                {
+                    reject.gameObject.SetActive(true);
+                    reject.onClick.AddListener(() => Review(member.UserId, false));
+                }
                 return;
             }
 
-            RuntimeUi.CreateButton("Remove", row.transform, "移除", 24, new Vector2(120f, 54f),
-                new Vector2(280f, 0f), () => RemoveMember(member.UserId));
+            if (remove != null)
+            {
+                remove.gameObject.SetActive(true);
+                remove.onClick.AddListener(() => RemoveMember(member.UserId));
+            }
         }
 
         // ============================== 排行榜 ==============================
@@ -210,22 +232,22 @@ namespace ChangPai.Game
                 ClearActions();
                 float y = -20f;
                 AddActionButton("返回", new Vector2(-330f, 530f), () => OpenDetail(_currentId));
-                AddText($"排行榜 · 比赛 {_currentId}", 32, RuntimeUi.ButtonAccent, ref y);
+                AddText($"排行榜 · 比赛 {_currentId}", 32, AccentColor, ref y);
 
                 if (resp.Entries.Count == 0)
                 {
-                    AddText("暂无排行数据", 28, RuntimeUi.MutedColor, ref y);
+                    AddText("暂无排行数据", 28, MutedColor, ref y);
                 }
                 else
                 {
                     foreach (var entry in resp.Entries)
                     {
-                        var row = AddRow("Rank_" + entry.Rank, 96f, ref y);
-                        AddTextTo(row, $"{entry.Rank}. {entry.Nickname}", 28, RuntimeUi.TextColor,
-                            TextAnchor.MiddleLeft, new Vector2(380f, 40f), new Vector2(-190f, 0f));
-                        AddTextTo(row, $"局数 {entry.Rounds}  胜 {entry.Wins}  净分 {entry.NetScore}",
-                            24, RuntimeUi.MutedColor, TextAnchor.MiddleRight, new Vector2(380f, 40f),
-                            new Vector2(200f, 0f));
+                        var row = InstantiateRow("Rank_" + entry.Rank, _rankRowTemplate, 96f, ref y);
+                        var rankLabel = row.FindComponent<Text>("_txtRank");
+                        if (rankLabel != null) rankLabel.text = $"{entry.Rank}. {entry.Nickname}";
+                        var metaLabel = row.FindComponent<Text>("_txtMeta");
+                        if (metaLabel != null)
+                            metaLabel.text = $"局数 {entry.Rounds}  胜 {entry.Wins}  净分 {entry.NetScore}";
                     }
                 }
 
@@ -309,7 +331,7 @@ namespace ChangPai.Game
         {
             if (_listContent == null) return;
             for (int i = _listContent.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_listContent.GetChild(i).gameObject);
+                Destroy(_listContent.GetChild(i).gameObject);
         }
 
         private void ResizeList(float y)
@@ -325,15 +347,17 @@ namespace ChangPai.Game
             }
         }
 
-        private RectTransform AddRow(string name, float height, ref float y)
+        private RectTransform InstantiateRow(string name, RectTransform template, float height, ref float y)
         {
-            var row = RuntimeUi.CreateImage(name, _listContent, new Color(1f, 1f, 1f, 0.06f),
-                new Vector2(800f, height), new Vector2(0f, y - height * 0.5f));
-            row.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            row.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            row.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            var row = Instantiate(template, _listContent, false);
+            row.name = name;
+            row.gameObject.SetActive(true);
+            row.anchorMin = new Vector2(0.5f, 1f);
+            row.anchorMax = new Vector2(0.5f, 1f);
+            row.pivot = new Vector2(0.5f, 0.5f);
+            row.anchoredPosition = new Vector2(0f, y - height * 0.5f);
             y -= height + 8f;
-            return row.rectTransform;
+            return row;
         }
 
         private void AddText(string text, int size, Color color, ref float y)
@@ -341,17 +365,24 @@ namespace ChangPai.Game
             // 单行放不下时自动换行，并按行数给足高度，避免长行被遮罩裁掉看不到结尾。
             const float width = 780f;
             float height = EstimateHeight(text, size, width);
-            var label = RuntimeUi.CreateText("Line", _listContent, text, size, color, TextAnchor.MiddleLeft,
-                new Vector2(width, height), new Vector2(0f, y - height * 0.5f), true);
+            var label = Instantiate(_textLineTemplate, _listContent, false);
+            label.name = "Line";
+            label.gameObject.SetActive(true);
+            label.anchorMin = new Vector2(0.5f, 1f);
+            label.anchorMax = new Vector2(0.5f, 1f);
+            label.pivot = new Vector2(0.5f, 0.5f);
+            label.sizeDelta = new Vector2(width, height);
+            label.anchoredPosition = new Vector2(0f, y - height * 0.5f);
 
-            // 关键：必须锚在内容顶部，否则内容变高时文字会随中心点一起下移，最后几行会漂到内容矩形外、滑不到。
-            var rect = label.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 1f);
-            rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, y - height * 0.5f);
+            var textComp = label.GetComponent<Text>();
+            if (textComp != null)
+            {
+                textComp.text = text;
+                textComp.fontSize = size;
+                textComp.color = color;
+                textComp.verticalOverflow = VerticalWrapMode.Overflow;
+            }
 
-            label.verticalOverflow = VerticalWrapMode.Overflow;
             y -= height + 6f;
         }
 
@@ -378,27 +409,28 @@ namespace ChangPai.Game
             return lines * (size + 8f) + 4f;
         }
 
-        private static void AddTextTo(RectTransform row, string text, int size, Color color, TextAnchor anchor,
-            Vector2 sizeDelta, Vector2 position)
-        {
-            var label = RuntimeUi.CreateText("Text", row, text, size, color, anchor, sizeDelta, position);
-            // 固定宽度的单行文本用 Best Fit 自动缩字号，避免文字溢出被裁掉。
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 16;
-            label.resizeTextMaxSize = size;
-        }
-
         private RectTransform AddActionButton(string label, Vector2 position, System.Action action, Color? color = null)
         {
-            return RuntimeUi.CreateButton("Action_" + label, _actionsRoot, label, 26, new Vector2(180f, 60f),
-                position, action, color).GetComponent<RectTransform>();
+            // 操作按钮浮在列表之上，避免被滚动区域视口挡住点击。
+            if (_actionsRoot != null) _actionsRoot.SetAsLastSibling();
+            var button = Instantiate(_actionButtonTemplate, _actionsRoot, false);
+            button.name = "Action_" + label;
+            button.gameObject.SetActive(true);
+            var rect = button.GetComponent<RectTransform>();
+            rect.anchoredPosition = position;
+            var caption = button.FindButtonLabel();
+            if (caption != null) caption.text = label;
+            var image = button.GetComponent<Image>();
+            if (image != null) image.color = color ?? ButtonColor;
+            button.onClick.AddListener(() => action?.Invoke());
+            return rect;
         }
 
         private void ClearActions()
         {
             if (_actionsRoot == null) return;
             for (int i = _actionsRoot.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_actionsRoot.GetChild(i).gameObject);
+                Destroy(_actionsRoot.GetChild(i).gameObject);
         }
 
         private void SetHeaderVisible(bool visible)

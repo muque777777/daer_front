@@ -23,6 +23,8 @@ namespace ChangPai.Game
         //[SerializeField] private Text cornerLabel;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private Image faceImage;
+        [SerializeField] private Text cornerText;
+        [SerializeField] private Image winFrame;
 
         /// <summary>牌面图集档位：自己手牌 Mid、别人手牌 Min、Max 先入库暂不使用。</summary>
         public enum FaceSize
@@ -193,20 +195,17 @@ namespace ChangPai.Game
 
             if (_cornerText == null)
             {
-                var go = new GameObject("Corner", typeof(RectTransform), typeof(Text));
-                var rect = (RectTransform)go.transform;
-                rect.SetParent(transform, false);
-                rect.anchorMin = new Vector2(0f, 1f);
-                rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 1f);
-
-                _cornerText = go.GetComponent<Text>();
-                _cornerText.font = ChangPai.UI.UiFont.Default;
-                _cornerText.alignment = TextAnchor.UpperCenter;
-                _cornerText.horizontalOverflow = HorizontalWrapMode.Overflow;
-                _cornerText.verticalOverflow = VerticalWrapMode.Overflow;
-                _cornerText.supportRichText = false;
-                _cornerText.raycastTarget = false;
+                _cornerText = cornerText;
+                if (_cornerText == null)
+                {
+                    var existing = transform.Find("Corner");
+                    if (existing != null) _cornerText = existing.GetComponent<Text>();
+                }
+                if (_cornerText == null)
+                {
+                    Debug.LogWarning("[CardView] 预制件缺少 Corner 节点");
+                    return;
+                }
             }
 
             float scale = Mathf.Max(0.01f, inverseScale);
@@ -224,33 +223,31 @@ namespace ChangPai.Game
             if (_cornerText != null) _cornerText.gameObject.SetActive(false);
         }
 
-        private RectTransform _winFrame;
-
         /// <summary>
         /// 胡牌张标记：在牌底垫一张比牌面大一圈的红底，画在牌面图下面，露出一圈红边。
+        /// 红底来自 Card 预制件里的 WinFrame 节点，这里只控制显隐。
         /// </summary>
         public void SetWinFrame(bool on)
         {
             if (!on)
             {
-                if (_winFrame != null) Destroy(_winFrame.gameObject);
-                _winFrame = null;
+                if (winFrame != null) winFrame.gameObject.SetActive(false);
                 return;
             }
 
-            if (_winFrame != null) return;
-            var go = new GameObject("WinFrame", typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(transform, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(-3f, -3f);
-            rect.offsetMax = new Vector2(3f, 3f);
-            var image = go.GetComponent<Image>();
-            image.color = new Color(0.95f, 0.2f, 0.2f, 1f);
-            image.raycastTarget = false;
-            rect.SetSiblingIndex(0);
-            _winFrame = rect;
+            if (winFrame == null)
+            {
+                var existing = transform.Find("WinFrame");
+                if (existing != null) winFrame = existing.GetComponent<Image>();
+                if (winFrame == null)
+                {
+                    Debug.LogWarning("[CardView] 预制件缺少 WinFrame 节点");
+                    return;
+                }
+            }
+
+            winFrame.gameObject.SetActive(true);
+            winFrame.rectTransform.SetSiblingIndex(0);
         }
 
 

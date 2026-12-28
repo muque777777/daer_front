@@ -774,26 +774,42 @@ namespace ChangPai.Game
             }
         }
 
+        private Text _revealTemplate;
+        private Text _handHuTemplate;
+        private bool _templatesChecked;
+
+        private void ResolveLabelTemplates()
+        {
+            if (_templatesChecked) return;
+            _templatesChecked = true;
+
+            var root = transform.root;
+            if (root == null) return;
+            var reveal = root.Find("_templates/RevealHu");
+            if (reveal != null) _revealTemplate = reveal.GetComponent<Text>();
+            var handHu = root.Find("_templates/HandHu");
+            if (handHu != null) _handHuTemplate = handHu.GetComponent<Text>();
+            if (_revealTemplate == null || _handHuTemplate == null)
+                Debug.LogWarning("[HandView] 牌桌预制件缺少 _templates/RevealHu 或 _templates/HandHu 文本模板");
+        }
+
         private GameObject CreateRevealLabel(string text, bool scored)
         {
-            var go = new GameObject("RevealHu", typeof(RectTransform), typeof(Text));
-            go.layer = Root.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(Root, false);
+            ResolveLabelTemplates();
+            if (_revealTemplate == null) return null;
+
+            var label = Instantiate(_revealTemplate, Root, false);
+            label.name = "RevealHu";
+            label.gameObject.layer = Root.gameObject.layer;
+            label.gameObject.SetActive(true);
             // 和牌节点一样以容器底边为基准，标签才会贴在每列的正下方。
+            var rect = label.rectTransform;
             rect.anchorMin = new Vector2(0.5f, 0f);
             rect.anchorMax = new Vector2(0.5f, 0f);
-            var label = go.GetComponent<Text>();
-            label.font = ChangPai.UI.UiFont.Default;
             label.fontSize = 15;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.supportRichText = false;
-            label.raycastTarget = false;
             label.text = text;
             label.color = scored ? new Color(1f, 0.84f, 0.3f, 1f) : new Color(0.8f, 0.8f, 0.8f, 1f);
-            return go;
+            return label.gameObject;
         }
 
         private void ClearRevealLabels()
@@ -849,6 +865,7 @@ namespace ChangPai.Game
                 if (slot == null || slot.Count == 0) continue;
 
                 var label = EnsureHandHuLabel(labelIndex++);
+                if (label == null) break;
                 int hu = EvaluateSlotHu(slot);
                 label.gameObject.SetActive(true);
                 label.text = hu + "胡";
@@ -875,25 +892,21 @@ namespace ChangPai.Game
 
         private Text EnsureHandHuLabel(int index)
         {
+            if (_handHuLabels.Count <= index) ResolveLabelTemplates();
             while (_handHuLabels.Count <= index)
             {
-                var go = new GameObject("HandColumnHu", typeof(RectTransform), typeof(Text));
-                go.layer = Root.gameObject.layer;
-                var rect = (RectTransform)go.transform;
-                rect.SetParent(Root, false);
-                // 必须显式设为底部中心锚点：新建 RectTransform 默认是中心锚点，会浮到手牌上方。
+                if (_handHuTemplate == null) return null;
+                var label = Instantiate(_handHuTemplate, Root, false);
+                label.name = "HandColumnHu";
+                label.gameObject.layer = Root.gameObject.layer;
+                label.gameObject.SetActive(true);
+                var rect = label.rectTransform;
+                // 必须显式设为底部中心锚点：避免浮到手牌上方。
                 rect.anchorMin = new Vector2(0.5f, 0f);
                 rect.anchorMax = new Vector2(0.5f, 0f);
                 rect.pivot = new Vector2(0.5f, 0f);
                 rect.sizeDelta = new Vector2(slotSpacing, HandHuLabelHeight);
-                var label = go.GetComponent<Text>();
-                label.font = ChangPai.UI.UiFont.Default;
                 label.fontSize = HandHuLabelFontSize;
-                label.alignment = TextAnchor.MiddleCenter;
-                label.horizontalOverflow = HorizontalWrapMode.Overflow;
-                label.verticalOverflow = VerticalWrapMode.Overflow;
-                label.supportRichText = false;
-                label.raycastTarget = false;
                 label.color = HandHuLabelZeroColor;
                 _handHuLabels.Add(label);
             }
@@ -1293,18 +1306,7 @@ namespace ChangPai.Game
                         if (img != null) { _playLineImage = img; break; }
                     }
                     if (_playLineImage == null)
-                    {
-                        var go = new GameObject("_imgPlayLine", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                        go.transform.SetParent(playLine, false);
-                        var rt = (RectTransform)go.transform;
-                        rt.anchorMin = new Vector2(0, 0.5f);
-                        rt.anchorMax = new Vector2(1, 0.5f);
-                        rt.anchoredPosition = Vector2.zero;
-                        rt.sizeDelta = new Vector2(0, 3f);
-                        _playLineImage = go.GetComponent<Image>();
-                        _playLineImage.color = LineNormalColor;
-                        _playLineImage.raycastTarget = false;
-                    }
+                        Debug.LogWarning("[HandView] 预制件缺少 _trPlayLine/_imgPlayLine 节点");
                 }
                 return _playLineImage;
             }

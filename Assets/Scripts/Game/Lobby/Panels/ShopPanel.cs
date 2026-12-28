@@ -12,19 +12,23 @@ namespace ChangPai.Game
 {
     /// <summary>
     /// 商城弹窗：充值档位与钻石道具两个页签，数据全部来自服务器 shop_* RPC。
-    /// 面板沿用 Panel_Shop 预制件的遮罩与关闭按钮，内部列表在运行时构建，避免改动预制件布局。
+    /// 界面骨架与商品行模板由 Panel_Shop 预制件提供。
     /// </summary>
     public sealed class ShopPanel : UIPanel
     {
+        private static readonly Color ButtonColor = new Color32(0x1F, 0x6F, 0x5B, 0xFF);
+        private static readonly Color ButtonAccent = new Color32(0xD8, 0xB8, 0x65, 0xFF);
+
         private const float RowHeight = 116f;
         private const float RowGap = 8f;
 
-        private RectTransform _content;
         private Text _balanceText;
         private Button _rechargeTab;
         private Button _itemsTab;
         private ScrollRect _scroll;
         private RectTransform _listContent;
+        private Text _emptyText;
+        private RectTransform _rowTemplate;
 
         private readonly List<Api.ShopProduct> _allProducts = new List<Api.ShopProduct>();
         private readonly Dictionary<string, long> _inventory = new Dictionary<string, long>();
@@ -34,36 +38,25 @@ namespace ChangPai.Game
         {
             base.Awake();
 
-            var prefabContent = transform.Find("Panel/Content");
-            if (prefabContent != null) prefabContent.gameObject.SetActive(false);
+            _balanceText = this.FindComponent<Text>("Panel/_txtBalance");
+            _rechargeTab = this.FindComponent<Button>("Panel/TabRecharge");
+            _itemsTab = this.FindComponent<Button>("Panel/TabItems");
+            _scroll = this.FindComponent<ScrollRect>("Panel/ShopScroll");
+            _listContent = this.FindComponent<RectTransform>("Panel/ShopScroll/Viewport/Content");
+            _emptyText = this.FindComponent<Text>("Panel/_txtEmpty");
+            _rowTemplate = this.FindComponent<RectTransform>("Templates/ProductRow");
 
-            BuildUi();
+            if (_rechargeTab != null) _rechargeTab.onClick.AddListener(() => SwitchTab("recharge"));
+            if (_itemsTab != null) _itemsTab.onClick.AddListener(() => SwitchTab("item"));
+
+            if (_listContent == null || _scroll == null || _rowTemplate == null)
+                Debug.LogError("[ShopPanel] 未在 Panel_Shop 预制件中找到所需节点，请检查预制件配置");
         }
 
         protected override void OnOpen(object args)
         {
             _kind = "recharge";
             RefreshAll();
-        }
-
-        private void BuildUi()
-        {
-            var panel = transform.Find("Panel") as RectTransform;
-            if (panel == null) return;
-
-            RuntimeUi.CreateText("RuntimeTitle", panel, "商城", 42, RuntimeUi.ButtonAccent,
-                TextAnchor.MiddleCenter, new Vector2(600f, 60f), new Vector2(0f, 520f));
-
-            _balanceText = RuntimeUi.CreateText("RuntimeBalance", panel, "钻石 0", 30, RuntimeUi.TextColor,
-                TextAnchor.MiddleCenter, new Vector2(760f, 50f), new Vector2(0f, 455f));
-
-            _rechargeTab = RuntimeUi.CreateButton("TabRecharge", panel, "充值套餐", 28,
-                new Vector2(240f, 62f), new Vector2(-130f, 382f), () => SwitchTab("recharge"));
-            _itemsTab = RuntimeUi.CreateButton("TabItems", panel, "钻石道具", 28,
-                new Vector2(240f, 62f), new Vector2(130f, 382f), () => SwitchTab("item"));
-
-            _scroll = RuntimeUi.CreateScrollView("RuntimeScroll", panel, new Vector2(800f, 860f),
-                new Vector2(0f, -82f), out _listContent);
         }
 
         private void RefreshAll()
@@ -111,7 +104,7 @@ namespace ChangPai.Game
         {
             if (button == null) return;
             var image = button.GetComponent<Image>();
-            if (image != null) image.color = active ? RuntimeUi.ButtonAccent : RuntimeUi.ButtonColor;
+            if (image != null) image.color = active ? ButtonAccent : ButtonColor;
         }
 
         private void SetBalance()
@@ -134,7 +127,7 @@ namespace ChangPai.Game
             if (_listContent == null) return;
 
             for (int i = _listContent.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_listContent.GetChild(i).gameObject);
+                Destroy(_listContent.GetChild(i).gameObject);
 
             var visible = new List<Api.ShopProduct>();
             foreach (var product in _allProducts)
@@ -161,51 +154,47 @@ namespace ChangPai.Game
                 CreateRow(product, y - RowHeight * 0.5f);
             }
 
-            if (visible.Count == 0)
+            if (_emptyText != null)
             {
-                RuntimeUi.CreateText("Empty", _listContent,
-                    _kind == "recharge" ? "暂无充值档位" : "暂无道具商品",
-                    30, RuntimeUi.MutedColor, TextAnchor.MiddleCenter,
-                    new Vector2(700f, 80f), new Vector2(0f, -60f));
+                bool empty = visible.Count == 0;
+                _emptyText.gameObject.SetActive(empty);
+                if (empty) _emptyText.text = _kind == "recharge" ? "暂无充值档位" : "暂无道具商品";
             }
         }
 
         private void CreateRow(Api.ShopProduct product, float y)
         {
-            var row = RuntimeUi.CreateImage("Row_" + product.ProductId, _listContent,
-                new Color(1f, 1f, 1f, 0.06f), new Vector2(780f, RowHeight), new Vector2(0f, y));
-            row.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            row.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            row.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            var row = Instantiate(_rowTemplate, _listContent, false);
+            row.name = "Row_" + product.ProductId;
+            row.gameObject.SetActive(true);
+            row.anchorMin = new Vector2(0.5f, 1f);
+            row.anchorMax = new Vector2(0.5f, 1f);
+            row.pivot = new Vector2(0.5f, 0.5f);
+            row.anchoredPosition = new Vector2(0f, y);
 
             string title = product.Name;
             if (product.Kind == "item" && _inventory.TryGetValue(product.ProductId, out long owned) && owned > 0)
                 title += $"  (已拥有 {owned})";
 
-            var nameLabel = RuntimeUi.CreateText("Name", row.transform, title, 30, RuntimeUi.TextColor,
-                TextAnchor.MiddleLeft, new Vector2(430f, 44f), new Vector2(-150f, 26f));
-            // 固定宽度的文本用 Best Fit 自动缩字号，避免文字溢出被裁掉。
-            nameLabel.resizeTextForBestFit = true;
-            nameLabel.resizeTextMinSize = 16;
-            nameLabel.resizeTextMaxSize = 30;
+            var nameLabel = row.FindComponent<Text>("Name");
+            if (nameLabel != null) nameLabel.text = title;
 
-            var descLabel = RuntimeUi.CreateText("Desc", row.transform, product.Description, 22, RuntimeUi.MutedColor,
-                TextAnchor.MiddleLeft, new Vector2(470f, 36f), new Vector2(-130f, -24f), true);
-            descLabel.resizeTextForBestFit = true;
-            descLabel.resizeTextMinSize = 14;
-            descLabel.resizeTextMaxSize = 22;
+            var descLabel = row.FindComponent<Text>("Desc");
+            if (descLabel != null) descLabel.text = product.Description;
 
             string price = product.Kind == "recharge"
                 ? $"¥{product.PriceFen / 100f:0.##}  /  {product.Diamonds + product.BonusDiamonds}钻"
                 : $"{product.Diamonds} 钻";
-            var priceLabel = RuntimeUi.CreateText("Price", row.transform, price, 26, RuntimeUi.ButtonAccent,
-                TextAnchor.MiddleRight, new Vector2(240f, 44f), new Vector2(140f, 26f));
-            priceLabel.resizeTextForBestFit = true;
-            priceLabel.resizeTextMinSize = 14;
-            priceLabel.resizeTextMaxSize = 26;
+            var priceLabel = row.FindComponent<Text>("Price");
+            if (priceLabel != null) priceLabel.text = price;
 
-            RuntimeUi.CreateButton("Buy", row.transform, product.Kind == "recharge" ? "充值" : "购买", 26,
-                new Vector2(150f, 58f), new Vector2(310f, -24f), () => OnBuyClicked(product));
+            var buy = row.FindComponent<Button>("Buy");
+            if (buy != null)
+            {
+                var caption = buy.FindButtonLabel();
+                if (caption != null) caption.text = product.Kind == "recharge" ? "充值" : "购买";
+                buy.onClick.AddListener(() => OnBuyClicked(product));
+            }
         }
 
         private void OnBuyClicked(Api.ShopProduct product)

@@ -17,7 +17,7 @@ namespace ChangPai.Game
         [SerializeField] private Image avatarImage;
         [SerializeField] private GameObject offlineMask;
         [SerializeField] private GameObject infoRoot;
-        [Tooltip("当前操作玩家的呼吸头像框；未配置时运行时自动创建")]
+        [Tooltip("当前操作玩家的呼吸头像框；来自座椅预制件 ActiveFrame 节点")]
         [SerializeField] private Image activeFrame;
 
         private static readonly Color FramePulse = new Color(1f, 0.84f, 0.33f, 0.6f);
@@ -104,38 +104,22 @@ namespace ChangPai.Game
             if (active) activeFrame.color = FramePulse;
         }
 
-        /// <summary>首次需要时在 Avatar 背后创建略大的金色外框（预制件未配置时兜底）。</summary>
+        /// <summary>复用座椅预制件里 Avatar 背后的金色外框，缺失时只做按名字兜底查找。</summary>
         private void EnsureActiveFrame()
         {
             if (activeFrame != null || _frameChecked) return;
             _frameChecked = true;
             if (avatarImage == null) return;
 
-            var avatarRect = avatarImage.rectTransform;
-            var parent = avatarRect.parent;
+            var parent = avatarImage.rectTransform.parent;
             if (parent == null) return;
 
             var existing = parent.Find("ActiveFrame");
             if (existing != null) activeFrame = existing.GetComponent<Image>();
             if (activeFrame == null)
             {
-                var go = new GameObject("ActiveFrame", typeof(RectTransform), typeof(Image));
-                var rect = (RectTransform)go.transform;
-                rect.SetParent(parent, false);
-                rect.anchorMin = avatarRect.anchorMin;
-                rect.anchorMax = avatarRect.anchorMax;
-                rect.pivot = avatarRect.pivot;
-                rect.localScale = Vector3.one;
-
-                Vector2 grow = new Vector2(16f, 16f);
-                rect.sizeDelta = avatarRect.sizeDelta + grow;
-                // 以 Avatar 中心为基准四周外扩，保持边框均匀。
-                rect.anchoredPosition = avatarRect.anchoredPosition
-                    + new Vector2((avatarRect.pivot.x - 0.5f) * grow.x, (avatarRect.pivot.y - 0.5f) * grow.y);
-                rect.SetSiblingIndex(avatarRect.GetSiblingIndex());
-
-                activeFrame = go.GetComponent<Image>();
-                activeFrame.raycastTarget = false;
+                Debug.LogWarning("[SeatView] 预制件缺少 ActiveFrame 节点");
+                return;
             }
 
             activeFrame.color = FramePulse;

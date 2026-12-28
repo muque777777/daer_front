@@ -190,21 +190,8 @@ namespace ChangPai.UI
 
             if (prefab == null)
             {
-                // 兼容旧工程：预制件没挂到面板列表时按约定到 Resources 下找（新预制件统一挂在 panelPrefabs）
-                string typeName = panelType.Name;
-                string shortName = typeName.EndsWith("Panel") ? typeName.Substring(0, typeName.Length - 5) : typeName;
-                prefab = Resources.Load<UIPanel>("UI/Panel_" + shortName);
-            }
-
-            if (prefab == null)
-            {
-                // 代码构建的面板（如创建房间）没有预制件：运行时创建空节点，由面板自行搭建界面
-                var runtimePanel = CreateRuntimePanel(panelType);
-                if (runtimePanel == null) return null;
-
-                ApplyFullScreen(runtimePanel.transform as RectTransform);
-                _cache[panelType] = runtimePanel;
-                return runtimePanel;
+                Debug.LogError($"[UI] panelPrefabs 未找到 {panelType.Name} 的预制件，请检查面板预制件登记");
+                return null;
             }
 
             var instance = Instantiate(prefab, panelRoot);
@@ -214,18 +201,6 @@ namespace ChangPai.UI
 
             _cache[panelType] = instance;
             return instance;
-        }
-
-        private UIPanel CreateRuntimePanel(Type panelType)
-        {
-            var go = new GameObject(panelType.Name, typeof(RectTransform));
-            go.transform.SetParent(panelRoot, false);
-            var panel = go.AddComponent(panelType) as UIPanel;
-            if (panel != null) return panel;
-
-            Debug.LogError($"[UI] 面板类型必须继承 UIPanel: {panelType.Name}");
-            DestroyPanel(go);
-            return null;
         }
 
         private static void ApplyFullScreen(RectTransform rect)

@@ -15,6 +15,7 @@ namespace ChangPai.UI
         [SerializeField] private string uiPrefabPath;
         [SerializeField] private List<GameObject> uiPrefabs = new List<GameObject>();
         [SerializeField] private string loadingTip = "加载中...";
+        [SerializeField] private GameObject loadingOverlayPrefab;
 
         /// <summary>当前场景唯一的界面加载器。</summary>
         public static UISceneBootstrap Instance { get; private set; }
@@ -90,20 +91,6 @@ namespace ChangPai.UI
             var prefab = FindPrefab(prefabPath);
             if (prefab == null)
             {
-                // 兼容旧工程：未在列表里配置时仍尝试从 Resources 读取
-                var request = Resources.LoadAsync<GameObject>(prefabPath);
-                while (!request.isDone)
-                {
-                    // 预留 10% 给实例化阶段，避免进度条卡在 100% 等实例化
-                    UpdateProgress(Mathf.Clamp01(request.progress) * 0.9f);
-                    yield return null;
-                }
-
-                prefab = request.asset as GameObject;
-            }
-
-            if (prefab == null)
-            {
                 Fail($"未找到界面预制件：{prefabPath}（请把预制件加入 UISceneBootstrap.uiPrefabs）");
                 yield break;
             }
@@ -137,11 +124,11 @@ namespace ChangPai.UI
             _switchRoutine = null;
         }
 
-        /// <summary>是否已有可用的界面预制件（列表配置或 Resources 目录）。</summary>
+        /// <summary>是否已有可用的界面预制件（在 UISceneBootstrap.uiPrefabs 中查找）。</summary>
         public bool HasPrefab(string prefabPath)
         {
             if (string.IsNullOrEmpty(prefabPath)) return false;
-            return FindPrefab(prefabPath) != null || Resources.Load<GameObject>(prefabPath) != null;
+            return FindPrefab(prefabPath) != null;
         }
 
         /// <summary>
@@ -155,7 +142,6 @@ namespace ChangPai.UI
             if (_swapFrame == Time.frameCount) return false;
 
             var prefab = FindPrefab(prefabPath);
-            if (prefab == null) prefab = Resources.Load<GameObject>(prefabPath);
             if (prefab == null)
             {
                 Debug.LogError($"[UI] 未找到界面预制件：{prefabPath}");
@@ -243,85 +229,34 @@ namespace ChangPai.UI
 
         private void CreateLoadingUI()
         {
-            var font = UiFont.Default;
+            if (loadingOverlayPrefab == null)
+            {
+                Debug.LogError("[UI] 未配置加载界面预制件 loadingOverlayPrefab（Assets/Prefabs/UI/Panel_LoadingOverlay.prefab）");
+                return;
+            }
 
-            _overlay = new GameObject("LoadingOverlay", typeof(RectTransform));
-            var overlayRect = (RectTransform)_overlay.transform;
-            overlayRect.SetParent(transform, false);
-            Stretch(overlayRect);
+            _overlay = Instantiate(loadingOverlayPrefab, transform, false);
+            _overlay.name = loadingOverlayPrefab.name;
+            _overlay.transform.localScale = Vector3.one;
 
-            var background = CreateImage(_overlay.transform, "Background", new Color32(0x0D, 0x22, 0x20, 0xFF));
-            Stretch((RectTransform)background.transform);
+            var overlayRect = _overlay.transform as RectTransform;
+            if (overlayRect != null)
+            {
+                overlayRect.anchorMin = Vector2.zero;
+                overlayRect.anchorMax = Vector2.one;
+                overlayRect.offsetMin = Vector2.zero;
+                overlayRect.offsetMax = Vector2.zero;
+                overlayRect.pivot = new Vector2(0.5f, 0.5f);
+            }
 
-            _tipText = CreateText(_overlay.transform, "Tip", string.IsNullOrEmpty(loadingTip) ? "加载中..." : loadingTip,
-                40, new Color32(0xF5, 0xF7, 0xF6, 0xFF), font);
-            Place((RectTransform)_tipText.transform, new Vector2(0f, 70f), new Vector2(700f, 60f));
+            _tipText = _overlay.transform.Find("Tip")?.GetComponent<Text>();
+            if (_tipText != null)
+                _tipText.text = string.IsNullOrEmpty(loadingTip) ? "加载中..." : loadingTip;
 
-            var barBg = CreateImage(_overlay.transform, "ProgressBar", new Color32(0x1B, 0x3A, 0x37, 0xFF));
-            var barRect = (RectTransform)barBg.transform;
-            Place(barRect, new Vector2(0f, -50f), new Vector2(660f, 22f));
-
-            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            var fillRect = (RectTransform)fillGo.transform;
-            fillRect.SetParent(barRect, false);
-            fillRect.anchorMin = new Vector2(0f, 0f);
-            fillRect.anchorMax = new Vector2(1f, 1f);
-            fillRect.offsetMin = Vector2.zero;
-            fillRect.offsetMax = Vector2.zero;
-
-            _progressFill = fillGo.GetComponent<Image>();
-            _progressFill.color = new Color32(0xF2, 0xC1, 0x4C, 0xFF);
-            _progressFill.type = Image.Type.Filled;
-            _progressFill.fillMethod = Image.FillMethod.Horizontal;
-            _progressFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            _progressFill.fillAmount = 0f;
-
-            _progressText = CreateText(_overlay.transform, "Percent", "0%", 30, new Color32(0x8A, 0x9C, 0x97, 0xFF), font);
-            Place((RectTransform)_progressText.transform, new Vector2(0f, -110f), new Vector2(300f, 44f));
+            _progressFill = _overlay.transform.Find("ProgressBar/Fill")?.GetComponent<Image>();
+            _progressText = _overlay.transform.Find("Percent")?.GetComponent<Text>();
 
             _overlay.transform.SetAsLastSibling();
-        }
-
-        private static Image CreateImage(Transform parent, string name, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            var image = go.GetComponent<Image>();
-            image.color = color;
-            return image;
-        }
-
-        private static Text CreateText(Transform parent, string name, string content, int size, Color color, Font font)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            var text = go.GetComponent<Text>();
-            text.font = font;
-            text.fontSize = size;
-            text.color = color;
-            text.text = content;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.raycastTarget = false;
-            return text;
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-        }
-
-        private static void Place(RectTransform rect, Vector2 position, Vector2 size)
-        {
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
         }
     }
 }

@@ -182,8 +182,12 @@ namespace ChangPai.Game
         private Button _btnSelfWin;
         private Button _btnDiscardAction;
         private Button _btnDeclareBao;
+        private Button _quadTemplate;
         private readonly List<Button> _activeActionButtons = new List<Button>();
         private readonly List<Button> _quadButtons = new List<Button>();
+        private static readonly Color ActionTextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
+        private static readonly Color ActionButtonColor = new Color32(0x1F, 0x6F, 0x5B, 0xFF);
+        private static readonly Color ActionAccentColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
 
         private Text _exitButtonText;
 
@@ -1167,57 +1171,40 @@ namespace ChangPai.Game
         private void EnsureTableCard()
         {
             if (_tableCard != null) return;
-            _tableCard = (RectTransform)new GameObject("_tableCard", typeof(RectTransform)).transform;
-            _tableCard.SetParent(transform, false);
+
+            _tableCard = transform.Find("_tableCard") as RectTransform;
+            if (_tableCard == null)
+            {
+                Debug.LogError("[Table] 牌桌预制件缺少 _tableCard 节点");
+                return;
+            }
+
             // 排在弹窗层前面：牌压在牌桌之上、弹窗之下；特效图播放时再临时提到它上面。
             var uiRoot = transform.Find("UI");
             if (uiRoot != null) _tableCard.SetSiblingIndex(uiRoot.GetSiblingIndex());
-            _tableCard.anchorMin = new Vector2(0.5f, 0.5f);
-            _tableCard.anchorMax = new Vector2(0.5f, 0.5f);
-            _tableCard.pivot = new Vector2(0.5f, 0.5f);
-            _tableCard.sizeDelta = Vector2.zero;
 
-            _tableGlow = CreateTableImage("_glow", GlowSprite(), new Vector2(250f, 250f), false);
-            _tableOutline = CreateTableImage("_outline", OutlineSprite(), new Vector2(126f, 186f), true);
-            _tableBadgeRing = CreateTableImage("_badgeRing", RingSprite(), new Vector2(48f, 48f), false);
+            _tableGlow = FindTableImage("_glow");
+            _tableOutline = FindTableImage("_outline");
+            _tableBadgeRing = FindTableImage("_badgeRing");
+            var badge = _tableCard.Find("_badge");
+            _tableBadge = badge != null ? badge.GetComponent<Text>() : null;
 
-            var badge = new GameObject("_badge", typeof(RectTransform), typeof(Text));
-            var badgeRect = (RectTransform)badge.transform;
-            badgeRect.SetParent(_tableCard, false);
-            badgeRect.anchorMin = new Vector2(0.5f, 0.5f);
-            badgeRect.anchorMax = new Vector2(0.5f, 0.5f);
-            badgeRect.pivot = new Vector2(0.5f, 0.5f);
-            badgeRect.sizeDelta = new Vector2(48f, 48f);
-            _tableBadge = badge.GetComponent<Text>();
-            _tableBadge.font = ChangPai.UI.UiFont.Default;
-            _tableBadge.fontSize = 30;
-            _tableBadge.fontStyle = FontStyle.Bold;
-            _tableBadge.alignment = TextAnchor.MiddleCenter;
-            _tableBadge.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _tableBadge.verticalOverflow = VerticalWrapMode.Overflow;
-            _tableBadge.raycastTarget = false;
+            if (_tableGlow != null) _tableGlow.sprite = GlowSprite();
+            if (_tableOutline != null)
+            {
+                _tableOutline.sprite = OutlineSprite();
+                _tableOutline.type = Image.Type.Sliced;
+                _tableOutline.fillCenter = false;
+            }
+            if (_tableBadgeRing != null) _tableBadgeRing.sprite = RingSprite();
 
             _tableCard.gameObject.SetActive(false);
         }
 
-        private Image CreateTableImage(string name, Sprite sprite, Vector2 size, bool sliced)
+        private Image FindTableImage(string name)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(_tableCard, false);
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = size;
-            var image = go.GetComponent<Image>();
-            image.sprite = sprite;
-            image.raycastTarget = false;
-            if (sliced)
-            {
-                image.type = Image.Type.Sliced;
-                image.fillCenter = false;
-            }
-            return image;
+            var child = _tableCard.Find(name);
+            return child != null ? child.GetComponent<Image>() : null;
         }
 
         /// <summary>金色光环：中心亮、四周透明的圆形渐变。</summary>
@@ -3187,49 +3174,34 @@ namespace ChangPai.Game
 
         // ============================== 准备 ==============================
 
-        /// <summary>预制件没有准备按钮时，运行时创建一个（等待开局阶段显示）。</summary>
+        /// <summary>准备按钮来自牌桌预制件的 _btnReady，这里只做绑定与位置调整。</summary>
         private void EnsureReadyButton()
         {
-            if (readyButton != null) return;
+            if (readyButton == null) readyButton = this.FindComponent<Button>("_btnReady");
+            if (readyButton == null)
+            {
+                Debug.LogError("[Table] 牌桌预制件缺少 _btnReady 节点");
+                return;
+            }
 
-            var go = new GameObject("_btnReady", typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(transform, false);
-            // 排到 UI 弹窗层之前，避免准备按钮盖在规则/退出等弹窗上面
-            var uiRoot = transform.Find("UI");
-            if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = inviteButton != null ? new Vector2(175f, -180f) : new Vector2(0f, -180f);
-            rect.sizeDelta = new Vector2(320f, 110f);
+            var rect = readyButton.transform as RectTransform;
+            if (rect != null)
+            {
+                // 排到 UI 弹窗层之前，避免准备按钮盖在规则/退出等弹窗上面
+                var uiRoot = transform.Find("UI");
+                if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
+                rect.anchoredPosition = inviteButton != null ? new Vector2(175f, -180f) : new Vector2(0f, -180f);
+            }
 
-            var image = go.GetComponent<Image>();
-            image.color = new Color32(0xDE, 0xBE, 0x69, 0xFF);
-            image.raycastTarget = true;
+            _readyButtonText = readyButton.GetComponentInChildren<Text>(true);
+            if (_readyButtonText != null)
+            {
+                _readyButtonText.text = "准备";
+                _readyButtonText.fontSize = 40;
+                _readyButtonText.fontStyle = FontStyle.Bold;
+            }
 
-            readyButton = go.AddComponent<Button>();
-            readyButton.targetGraphic = image;
-            readyButton.transition = Selectable.Transition.ColorTint;
-
-            var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
-            var textRect = (RectTransform)textGo.transform;
-            textRect.SetParent(rect, false);
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
-            textRect.offsetMax = Vector2.zero;
-
-            _readyButtonText = textGo.GetComponent<Text>();
-            _readyButtonText.font = UiFont.Default;
-            _readyButtonText.text = "准备";
-            _readyButtonText.fontSize = 40;
-            _readyButtonText.fontStyle = FontStyle.Bold;
-            _readyButtonText.color = new Color32(0x3A, 0x2E, 0x10, 0xFF);
-            _readyButtonText.alignment = TextAnchor.MiddleCenter;
-            _readyButtonText.raycastTarget = false;
-
-            go.SetActive(false);
+            readyButton.gameObject.SetActive(false);
         }
 
         private void RefreshReadyButton(RoomState room)
@@ -3257,22 +3229,29 @@ namespace ChangPai.Game
 
         // ============================== 上场战绩 ==============================
 
-        /// <summary>局间/等待阶段在准备按钮旁显示「上场战绩」，回看最近一场场结算。</summary>
+        /// <summary>局间/等待阶段在准备按钮旁显示「上场战绩」，回看最近一场场结算；按钮来自牌桌预制件。</summary>
         private void EnsureLastSessionButton()
         {
             if (_lastSessionButton != null) return;
 
-            float x = inviteButton != null ? -175f : -300f;
-            var button = RuntimeUi.CreateButton("_btnLastSession", transform, "上场战绩", 28,
-                new Vector2(260f, 110f), new Vector2(x, -180f), OnLastSessionClicked, RuntimeUi.ButtonColor);
+            _lastSessionButton = this.FindComponent<Button>("_btnLastSession");
+            if (_lastSessionButton == null)
+            {
+                Debug.LogError("[Table] 牌桌预制件缺少 _btnLastSession 节点");
+                return;
+            }
 
-            var rect = (RectTransform)button.transform;
-            // 排到 UI 弹窗层之前，避免按钮盖在弹窗上面
-            var uiRoot = transform.Find("UI");
-            if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
+            _lastSessionButton.onClick.AddListener(OnLastSessionClicked);
+            var rect = _lastSessionButton.transform as RectTransform;
+            if (rect != null)
+            {
+                // 排到 UI 弹窗层之前，避免按钮盖在弹窗上面
+                var uiRoot = transform.Find("UI");
+                if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
+                rect.anchoredPosition = new Vector2(inviteButton != null ? -175f : -300f, -180f);
+            }
 
-            button.gameObject.SetActive(false);
-            _lastSessionButton = button;
+            _lastSessionButton.gameObject.SetActive(false);
         }
 
         private void RefreshLastSessionButton(RoomState room)
@@ -4145,20 +4124,16 @@ namespace ChangPai.Game
 
         // ============================== 操作栏（吃/碰/招/胡/提/自摸） ==============================
 
-        /// <summary>预制件没有操作栏时，运行时创建一列上下文按钮（牌桌左侧）。</summary>
+        /// <summary>操作栏及其按钮全部来自牌桌预制件的 _trActionBar，这里只做事件绑定。</summary>
         private void EnsureActionBar()
         {
-            if (actionBar != null)
+            if (actionBar != null) _actionBar = actionBar;
+            else _actionBar = transform.Find("_trActionBar") as RectTransform;
+
+            if (_actionBar == null)
             {
-                _actionBar = actionBar;
-            }
-            else
-            {
-                var go = new GameObject("_trActionBar", typeof(RectTransform));
-                _actionBar = (RectTransform)go.transform;
-                _actionBar.SetParent(transform, false);
-                var uiRoot = transform.Find("UI");
-                if (uiRoot != null) _actionBar.SetSiblingIndex(uiRoot.GetSiblingIndex());
+                Debug.LogError("[Table] 牌桌预制件缺少 _trActionBar 节点");
+                return;
             }
 
             // 操作按钮竖向排列；具体位置由预制件覆盖（横竖屏都贴屏幕最左侧）。
@@ -4168,30 +4143,54 @@ namespace ChangPai.Game
             _actionBar.anchoredPosition = actionBarPosition;
             _actionBar.sizeDelta = actionBarSize;
 
-            _btnClaimHu = CreateActionButton("_btnClaimHu", "胡", OnClaimHuClicked);
-            _btnClaimPeng = CreateActionButton("_btnClaimPeng", "碰", OnClaimPengClicked);
-            _btnClaimZhao = CreateActionButton("_btnClaimZhao", "招", OnClaimZhaoClicked);
-            _btnClaimChi = CreateActionButton("_btnClaimChi", "吃", OnClaimChiClicked);
-            _btnActionPass = CreateActionButton("_btnActionPass", "过", OnPassClicked);
-            _btnSelfWin = CreateActionButton("_btnSelfWin", "自摸", OnSelfDrawWinClicked);
-            _btnDiscardAction = CreateActionButton("_btnDiscardAction", "打牌", OnDiscardActionClicked);
-            _btnDeclareBao = CreateActionButton("_btnDeclareBao", "爆牌", OnDeclareBaoClicked);
+            _btnClaimHu = BindActionButton("_btnClaimHu", "胡", OnClaimHuClicked);
+            _btnClaimPeng = BindActionButton("_btnClaimPeng", "碰", OnClaimPengClicked);
+            _btnClaimZhao = BindActionButton("_btnClaimZhao", "招", OnClaimZhaoClicked);
+            _btnClaimChi = BindActionButton("_btnClaimChi", "吃", OnClaimChiClicked);
+            _btnActionPass = BindActionButton("_btnActionPass", "过", OnPassClicked);
+            _btnSelfWin = BindActionButton("_btnSelfWin", "自摸", OnSelfDrawWinClicked);
+            _btnDiscardAction = BindActionButton("_btnDiscardAction", "打牌", OnDiscardActionClicked);
+            _btnDeclareBao = BindActionButton("_btnDeclareBao", "爆牌", OnDeclareBaoClicked);
 
             _actionBar.gameObject.SetActive(false);
         }
 
+        private Button BindActionButton(string name, string label, Action onClick)
+        {
+            var child = _actionBar.Find(name);
+            var button = child != null ? child.GetComponent<Button>() : null;
+            if (button == null)
+            {
+                Debug.LogError("[Table] 牌桌预制件操作栏缺少 " + name);
+                return null;
+            }
+
+            button.onClick.AddListener(() => onClick?.Invoke());
+            var text = button.GetComponentInChildren<Text>(true);
+            if (text != null) text.text = label;
+            button.gameObject.SetActive(false);
+            return button;
+        }
+
         private Button CreateActionButton(string name, string label, Action onClick)
         {
-            var button = RuntimeUi.CreateButton(name, _actionBar, label, 30,
-                new Vector2(176f, 76f), Vector2.zero, onClick, RuntimeUi.ButtonColor);
-            var text = button.GetComponentInChildren<Text>();
-            if (text != null)
+            if (_quadTemplate == null)
             {
-                text.color = RuntimeUi.TextColor;
-                text.resizeTextForBestFit = true;
-                text.resizeTextMinSize = 16;
-                text.resizeTextMaxSize = 30;
+                var template = transform.Find("_templates/_btnQuad");
+                _quadTemplate = template != null ? template.GetComponent<Button>() : null;
             }
+            if (_quadTemplate == null)
+            {
+                Debug.LogError("[Table] 牌桌预制件缺少 _templates/_btnQuad 模板");
+                return null;
+            }
+
+            var button = Instantiate(_quadTemplate, _actionBar, false);
+            button.name = name;
+            button.gameObject.SetActive(true);
+            button.onClick.AddListener(() => onClick?.Invoke());
+            var text = button.GetComponentInChildren<Text>(true);
+            if (text != null) text.text = label;
             button.gameObject.SetActive(false);
             return button;
         }
@@ -4226,7 +4225,7 @@ namespace ChangPai.Game
             SetButtonActive(_btnDeclareBao, false);
             foreach (var button in _quadButtons)
             {
-                if (button != null) RuntimeUi.Destroy(button.gameObject);
+                if (button != null) Destroy(button.gameObject);
             }
             _quadButtons.Clear();
             _activeActionButtons.Clear();
@@ -4302,11 +4301,11 @@ namespace ChangPai.Game
             if (text != null)
             {
                 text.text = recommended ? label + " ·荐" : label;
-                text.color = recommended ? new Color32(0x3A, 0x2E, 0x10, 0xFF) : RuntimeUi.TextColor;
+                text.color = recommended ? new Color32(0x3A, 0x2E, 0x10, 0xFF) : ActionTextColor;
             }
 
             var image = button.GetComponent<Image>();
-            if (image != null) image.color = recommended ? RuntimeUi.ButtonAccent : RuntimeUi.ButtonColor;
+            if (image != null) image.color = recommended ? ActionAccentColor : ActionButtonColor;
         }
 
         private void LayoutActionButtons()

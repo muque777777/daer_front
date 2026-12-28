@@ -10,10 +10,9 @@ using Api = Daer.Api;
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 创建房间面板：界面节点全部来自 Assets/Prefabs/UI/Panel_CreateRoom.prefab，
+    /// 创建房间面板：界面节点、下拉浮层与列表项模板全部来自 Assets/Prefabs/UI/Panel_CreateRoom.prefab，
     /// 选项、默认值与联动规则与 H5 客户端保持一致：
     ///   地区玩法 / 一场局数 / 所属比赛 / 底分模式 / 底分 / 封顶颗数 / 恰乱档 / 底牌翻开。
-    /// 下拉列表与勾选结果只做临时浮层和状态，不改动预制件结构。
     /// </summary>
     public sealed class CreateRoomPanel : UIPanel
     {
@@ -88,7 +87,7 @@ namespace ChangPai.Game
             public Text Label;
             public Image Box;
             public Image Fill;
-            public Image Mark;
+            public Text Mark;
             public bool Value;
         }
 
@@ -112,10 +111,9 @@ namespace ChangPai.Game
         private SpecialOption[] _specialOptions = LuzhouSpecials;
 
         private Field _openField;
-        private GameObject _dropdownBlocker;
-        private GameObject _dropdownList;
-
-        private static Sprite s_checkMark;
+        private Image _dropdownBlocker;
+        private RectTransform _dropdownList;
+        private RectTransform _dropdownItemTemplate;
 
         protected override void Awake()
         {
@@ -124,6 +122,17 @@ namespace ChangPai.Game
             _rules = new RoomRuleSettings();
             _window = transform.Find("Panel") as RectTransform;
             _baseScoreHint = this.FindComponent<Text>("Panel/Content/BaseScoreHint");
+
+            _dropdownBlocker = this.FindComponent<Image>("Panel/Content/_dropdownBlocker");
+            _dropdownList = this.FindComponent<RectTransform>("Panel/Content/_dropdownList");
+            _dropdownItemTemplate = this.FindComponent<RectTransform>("Templates/DropdownItem");
+            if (_dropdownBlocker != null)
+            {
+                var blockerButton = _dropdownBlocker.GetComponent<Button>();
+                if (blockerButton != null) blockerButton.onClick.AddListener(CloseDropdown);
+            }
+            if (_dropdownBlocker == null || _dropdownList == null || _dropdownItemTemplate == null)
+                Debug.LogError("[创建房间] 未在 Panel_CreateRoom 预制件中找到下拉浮层节点，请检查预制件配置");
 
             BindSelectors();
             BindChecks();
@@ -247,11 +256,10 @@ namespace ChangPai.Game
                 Label = this.FindComponent<Text>("Panel/Content/" + nodeName + "/Label"),
                 Box = this.FindComponent<Image>("Panel/Content/" + nodeName + "/Box"),
                 Fill = this.FindComponent<Image>("Panel/Content/" + nodeName + "/Box/Fill"),
-                Mark = this.FindComponent<Image>("Panel/Content/" + nodeName + "/Box/Mark"),
+                Mark = this.FindComponent<Text>("Panel/Content/" + nodeName + "/Box/Mark"),
                 Value = initial,
             };
 
-            if (item.Mark != null) item.Mark.sprite = CheckMark;
             ApplyCheckVisual(item);
 
             var button = root.GetComponent<Button>();
@@ -483,36 +491,45 @@ namespace ChangPai.Game
         {
             CloseDropdown();
             if (field == null || _window == null || !field.Interactable) return;
+            if (_dropdownBlocker == null || _dropdownList == null || _dropdownItemTemplate == null) return;
 
             _openField = field;
 
-            // 透明挡板覆盖整屏，点空白处先收起下拉；窗口内容仍在挡板下方，列表在挡板上方
-            var blocker = CreateImage("DropdownBlocker", _window, new Color(0f, 0f, 0f, 0f),
-                new Vector2(2400f, 2400f), Vector2.zero);
-            CreateButton(blocker).onClick.AddListener(CloseDropdown);
-            _dropdownBlocker = blocker.gameObject;
+            // 挡板铺满窗口、列表浮在其上，二者都来自预制件。
+            _dropdownBlocker.gameObject.SetActive(true);
+            _dropdownBlocker.transform.SetAsLastSibling();
+            _dropdownList.gameObject.SetActive(true);
+            _dropdownList.SetAsLastSibling();
 
             int count = field.Options.Length;
             float height = count * DropdownItemHeight;
             float y = field.Root.anchoredPosition.y - FieldHeight * 0.5f - 6f - height * 0.5f;
 
-            var list = CreateImage("DropdownList", _window, ListBgColor,
-                new Vector2(ColumnWidth, height), new Vector2(field.Root.anchoredPosition.x, y));
-            _dropdownList = list.gameObject;
+            _dropdownList.sizeDelta = new Vector2(ColumnWidth, height);
+            _dropdownList.anchoredPosition = new Vector2(field.Root.anchoredPosition.x, y);
 
             for (int i = 0; i < count; i++)
             {
                 int index = i;
                 bool selected = i == field.Index;
-                var itemImage = CreateImage("Item" + i, list.transform,
-                    selected ? ListSelectedColor : ListBgColor,
-                    new Vector2(ColumnWidth - 8f, DropdownItemHeight - 2f),
-                    new Vector2(0f, height * 0.5f - DropdownItemHeight * (i + 0.5f)));
-                CreateButton(itemImage).onClick.AddListener(() => SelectOption(index));
+                var item = Instantiate(_dropdownItemTemplate, _dropdownList, false);
+                item.name = "Item" + i;
+                item.gameObject.SetActive(true);
+                item.sizeDelta = new Vector2(ColumnWidth - 8f, DropdownItemHeight - 2f);
+                item.anchoredPosition = new Vector2(0f, height * 0.5f - DropdownItemHeight * (i + 0.5f));
 
-                CreateText("Text", itemImage.transform, field.Options[i], 26,
-                    selected ? Color.white : ListTextColor, TextAnchor.MiddleLeft,
-                    new Vector2(ColumnWidth - 30f, DropdownItemHeight), new Vector2(-8f, 0f));
+                var image = item.GetComponent<Image>();
+                if (image != null) image.color = selected ? ListSelectedColor : ListBgColor;
+
+                var button = item.GetComponent<Button>();
+                if (button != null) button.onClick.AddListener(() => SelectOption(index));
+
+                var text = item.FindComponent<Text>("Text");
+                if (text != null)
+                {
+                    text.text = field.Options[i];
+                    text.color = selected ? Color.white : ListTextColor;
+                }
             }
         }
 
@@ -529,10 +546,13 @@ namespace ChangPai.Game
 
         private void CloseDropdown()
         {
-            if (_dropdownBlocker != null) DestroyObject(_dropdownBlocker);
-            if (_dropdownList != null) DestroyObject(_dropdownList);
-            _dropdownBlocker = null;
-            _dropdownList = null;
+            if (_dropdownBlocker != null) _dropdownBlocker.gameObject.SetActive(false);
+            if (_dropdownList != null)
+            {
+                for (int i = _dropdownList.childCount - 1; i >= 0; i--)
+                    Destroy(_dropdownList.GetChild(i).gameObject);
+                _dropdownList.gameObject.SetActive(false);
+            }
             _openField = null;
         }
 
@@ -560,104 +580,6 @@ namespace ChangPai.Game
             if (field == null) return;
             if (field.Root != null) field.Root.gameObject.SetActive(visible);
             if (field.LabelObject != null) field.LabelObject.SetActive(visible);
-        }
-
-        private static RectTransform CreateRoot(string name, Transform parent, Vector2 size, Vector2 position)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = size;
-            rect.anchoredPosition = position;
-            rect.localScale = Vector3.one;
-            return rect;
-        }
-
-        private static Image CreateImage(string name, Transform parent, Color color, Vector2 size, Vector2 position)
-        {
-            var rect = CreateRoot(name, parent, size, position);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        private static Text CreateText(string name, Transform parent, string content, int fontSize, Color color,
-            TextAnchor anchor, Vector2 size, Vector2 position)
-        {
-            var rect = CreateRoot(name, parent, size, position);
-            var text = rect.gameObject.AddComponent<Text>();
-            text.font = UiFont.Default;
-            text.text = content;
-            text.fontSize = fontSize;
-            text.color = color;
-            text.alignment = anchor;
-            text.supportRichText = false;
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            return text;
-        }
-
-        private static Button CreateButton(Image image)
-        {
-            image.raycastTarget = true;
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            button.transition = Selectable.Transition.ColorTint;
-            return button;
-        }
-
-        private static void DestroyObject(GameObject go)
-        {
-            if (go == null) return;
-            if (Application.isPlaying) UnityEngine.Object.Destroy(go);
-            else UnityEngine.Object.DestroyImmediate(go);
-        }
-
-        private static Sprite CheckMark => s_checkMark != null ? s_checkMark : s_checkMark = CreateCheckMarkSprite();
-
-        private static Sprite CreateCheckMarkSprite()
-        {
-            const int size = 32;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-                name = "UI_CheckMark",
-            };
-
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float distance = Mathf.Min(
-                        DistanceToSegment(x, y, 7f, 17f, 13f, 23f),
-                        DistanceToSegment(x, y, 13f, 23f, 25f, 8f));
-
-                    float alpha = Mathf.Clamp01(2.6f - distance);
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static float DistanceToSegment(float px, float py, float ax, float ay, float bx, float by)
-        {
-            float dx = bx - ax;
-            float dy = by - ay;
-            float lengthSquared = dx * dx + dy * dy;
-            float t = lengthSquared > 0f ? Mathf.Clamp01(((px - ax) * dx + (py - ay) * dy) / lengthSquared) : 0f;
-            float cx = ax + dx * t;
-            float cy = ay + dy * t;
-            return Mathf.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
         }
     }
 }

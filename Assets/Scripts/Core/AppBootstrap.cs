@@ -22,6 +22,9 @@ namespace ChangPai.Core
         private static AppBootstrap s_instance;
         public static AppBootstrap Instance => s_instance;
 
+        [SerializeField] private GameObject appOverlayPrefab;
+        [SerializeField] private GameObject healthSplashPrefab;
+
         private Text _netStatusText;
         private CanvasGroup _netStatusGroup;
         private Text _toastText;
@@ -30,12 +33,6 @@ namespace ChangPai.Core
         private Coroutine _toastRoutine;
         private Coroutine _statusHideRoutine;
         private ConnectionState _lastState = ConnectionState.Disconnected;
-
-        private const string HealthAdviceBody =
-            "抵制不良游戏，拒绝盗版游戏。\n" +
-            "注意自我保护，谨防受骗上当。\n" +
-            "适度游戏益脑，沉迷游戏伤身。\n" +
-            "合理安排时间，享受健康生活。";
 
         private void Awake()
         {
@@ -215,41 +212,36 @@ namespace ChangPai.Core
 
         private void BuildOverlay()
         {
-            var canvasGo = new GameObject("AppOverlayCanvas", typeof(RectTransform), typeof(Canvas),
-                typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 500;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.matchWidthOrHeight = 0.5f;
+            if (appOverlayPrefab == null)
+            {
+                Debug.LogError("[AppBootstrap] 未配置全局提示界面预制件 appOverlayPrefab（Assets/Prefabs/UI/Panel_AppOverlay.prefab）");
+                return;
+            }
 
-            var root = (RectTransform)canvasGo.transform;
+            var instance = Instantiate(appOverlayPrefab, transform);
+            instance.name = appOverlayPrefab.name;
 
             // 顶部网络状态条
-            var statusBg = CreateRect("NetStatus", root, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(0f, 90f));
-            var statusImage = statusBg.gameObject.AddComponent<Image>();
-            statusImage.color = new Color(0.15f, 0.15f, 0.15f, 0.85f);
-            statusImage.raycastTarget = false;
-            _netStatusGroup = statusBg.gameObject.AddComponent<CanvasGroup>();
-            _netStatusGroup.blocksRaycasts = false;
-            _netStatusText = CreateText(statusBg, "Text", "网络连接中...", 34, Color.white);
-            _netStatusGroup.alpha = 0f;
+            var status = instance.transform.Find("NetStatus");
+            if (status != null)
+            {
+                _netStatusGroup = status.GetComponent<CanvasGroup>();
+                var textNode = status.Find("Text");
+                _netStatusText = textNode != null ? textNode.GetComponent<Text>() : null;
+            }
 
             // 屏幕中央提示，出现后向上漂移淡出
-            var toastBg = CreateRect("Toast", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 96f));
-            _toastRect = toastBg;
-            var toastImage = toastBg.gameObject.AddComponent<Image>();
-            toastImage.color = new Color(0f, 0f, 0f, 0.75f);
-            toastImage.raycastTarget = false;
-            _toastGroup = toastBg.gameObject.AddComponent<CanvasGroup>();
-            _toastGroup.alpha = 0f;
-            _toastGroup.blocksRaycasts = false;
-            _toastText = CreateText(toastBg, "Text", string.Empty, 32, Color.white);
+            var toast = instance.transform.Find("Toast");
+            if (toast != null)
+            {
+                _toastRect = toast as RectTransform;
+                _toastGroup = toast.GetComponent<CanvasGroup>();
+                var textNode = toast.Find("Text");
+                _toastText = textNode != null ? textNode.GetComponent<Text>() : null;
+            }
+
+            if (_netStatusGroup != null) _netStatusGroup.alpha = 0f;
+            if (_toastGroup != null) _toastGroup.alpha = 0f;
         }
 
         // ============================== 启动忠告页 ==============================
@@ -257,57 +249,21 @@ namespace ChangPai.Core
         /// <summary>启动闪屏：白底黑字的「健康游戏忠告」，淡入后停留再淡出。</summary>
         private void BuildHealthSplash()
         {
-            var canvasGo = new GameObject("HealthSplashCanvas", typeof(RectTransform), typeof(Canvas),
-                typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.transform.SetParent(transform, false);
+            if (healthSplashPrefab == null)
+            {
+                Debug.LogError("[AppBootstrap] 未配置启动忠告预制件 healthSplashPrefab（Assets/Prefabs/UI/Panel_HealthSplash.prefab）");
+                return;
+            }
 
-            var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 1000;
-
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.matchWidthOrHeight = 0.5f;
-
-            var root = (RectTransform)canvasGo.transform;
-            var bg = canvasGo.AddComponent<Image>();
-            bg.color = Color.white;
-            bg.raycastTarget = true;
-
-            // 居中的标题 + 分割线 + 忠告正文
-            var content = CreateRect("Content", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(900f, 720f));
-
-            var titleRect = CreateRect("Title", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0.5f, 1f), Vector2.zero, new Vector2(900f, 110f));
-            var title = CreateText(titleRect, "TitleText", "健康游戏忠告", 72, Color.black);
-            title.fontStyle = FontStyle.Bold;
-
-            var dividerRect = CreateRect("Divider", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(160f, 4f));
-            var divider = dividerRect.gameObject.AddComponent<Image>();
-            divider.color = new Color(0f, 0f, 0f, 0.85f);
-            divider.raycastTarget = false;
-
-            var bodyRect = CreateRect("Body", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -180f), new Vector2(860f, 420f));
-            var body = CreateText(bodyRect, "BodyText", HealthAdviceBody, 44, Color.black);
-            body.alignment = TextAnchor.UpperCenter;
-            body.lineSpacing = 1.7f;
-
-            // 底部产品名，增强闪屏观感
-            var footerRect = CreateRect("Footer", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(600f, 60f));
-            var footer = CreateText(footerRect, "FooterText", "长牌小游戏", 32, new Color(0.45f, 0.45f, 0.45f));
-            footer.alignment = TextAnchor.MiddleCenter;
-
-            StartCoroutine(PlayHealthSplash(canvasGo));
+            var splash = Instantiate(healthSplashPrefab, transform);
+            splash.name = healthSplashPrefab.name;
+            StartCoroutine(PlayHealthSplash(splash));
         }
 
         private IEnumerator PlayHealthSplash(GameObject canvasGo)
         {
-            var group = canvasGo.AddComponent<CanvasGroup>();
+            var group = canvasGo.GetComponent<CanvasGroup>();
+            if (group == null) group = canvasGo.AddComponent<CanvasGroup>();
             group.alpha = 0f;
 
             const float fadeIn = 0.35f;
@@ -332,40 +288,6 @@ namespace ChangPai.Core
             }
 
             Destroy(canvasGo);
-        }
-
-        private static RectTransform CreateRect(string name, RectTransform parent, Vector2 anchorMin,
-            Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.pivot = pivot;
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-            return rect;
-        }
-
-        private static Text CreateText(RectTransform parent, string name, string content, int size, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            var text = go.GetComponent<Text>();
-            text.font = UiFont.Default;
-            text.fontSize = size;
-            text.color = color;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.raycastTarget = false;
-            text.text = content;
-            return text;
         }
 
         private void ShowStatus(string message)

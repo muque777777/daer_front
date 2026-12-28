@@ -34,6 +34,10 @@ namespace ChangPai.Game
 
         private static readonly Color RecommendedTextColor = new Color32(0x3A, 0x2E, 0x10, 0xFF);
         private static readonly Color RecommendedDetailColor = new Color32(0x4A, 0x3C, 0x16, 0xFF);
+        private static readonly Color ButtonColor = new Color32(0x1F, 0x6F, 0x5B, 0xFF);
+        private static readonly Color ButtonAccent = new Color32(0xD8, 0xB8, 0x65, 0xFF);
+        private static readonly Color TextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
+        private static readonly Color MutedColor = new Color32(0x9F, 0xB8, 0xAE, 0xFF);
 
         private Text _titleText;
         private Text _subtitleText;
@@ -98,7 +102,7 @@ namespace ChangPai.Game
 
                 var background = rect.GetComponent<Image>();
                 if (background != null)
-                    background.color = item.Recommended ? RuntimeUi.ButtonAccent : RuntimeUi.ButtonColor;
+                    background.color = item.Recommended ? ButtonAccent : ButtonColor;
 
                 var button = rect.GetComponent<Button>();
                 if (button != null)
@@ -111,7 +115,7 @@ namespace ChangPai.Game
                 if (nameText != null)
                 {
                     nameText.text = item.Label + (item.Recommended ? " · 推荐" : string.Empty);
-                    nameText.color = item.Recommended ? RecommendedTextColor : RuntimeUi.TextColor;
+                    nameText.color = item.Recommended ? RecommendedTextColor : TextColor;
                     nameText.resizeTextForBestFit = true;
                     nameText.resizeTextMinSize = 16;
                     nameText.resizeTextMaxSize = 28;
@@ -125,7 +129,7 @@ namespace ChangPai.Game
                     if (showDetail)
                     {
                         detailText.text = item.Detail;
-                        detailText.color = item.Recommended ? RecommendedDetailColor : RuntimeUi.MutedColor;
+                        detailText.color = item.Recommended ? RecommendedDetailColor : MutedColor;
                         detailText.resizeTextForBestFit = true;
                         detailText.resizeTextMinSize = 14;
                         detailText.resizeTextMaxSize = 23;

@@ -9,50 +9,53 @@ using Api = Daer.Api;
 
 namespace ChangPai.Game
 {
-    /// <summary>我的战绩：最近 30 天牌局列表与单局详情（行牌流水）。</summary>
+    /// <summary>我的战绩：最近 30 天牌局列表与单局详情（行牌流水）。界面骨架与列表行模板由面板预制件 Panel_History 提供。</summary>
     public sealed class HistoryPanel : UIPanel
     {
         private static readonly string[] LowerRanks = { "", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十" };
         private static readonly string[] UpperRanks = { "", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖", "拾" };
 
-        private RectTransform _content;
+        private static readonly Color TextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
+        private static readonly Color MutedColor = new Color32(0x9F, 0xB8, 0xAE, 0xFF);
+        private static readonly Color AccentColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
+
         private RectTransform _headerRoot;
         private RectTransform _actionsRoot;
         private Text _feedback;
         private ScrollRect _scroll;
         private RectTransform _listContent;
 
+        private RectTransform _textLineTemplate;
+        private RectTransform _roundRowTemplate;
+        private RectTransform _playerRowTemplate;
+        private Button _actionButtonTemplate;
+
         protected override void Awake()
         {
             base.Awake();
-            RuntimeUi.BuildModal(this, "我的战绩", new Vector2(900f, 1420f), out _content);
 
-            _headerRoot = CreateFill("Header", _content);
-            _actionsRoot = CreateFill("Actions", _content);
+            _headerRoot = this.FindComponent<RectTransform>("Panel/Content/Header");
+            _actionsRoot = this.FindComponent<RectTransform>("Panel/Content/Actions");
+            _feedback = this.FindComponent<Text>("Panel/Content/_txtFeedback");
+            _scroll = this.FindComponent<ScrollRect>("Panel/Content/HistoryScroll");
+            _listContent = this.FindComponent<RectTransform>("Panel/Content/HistoryScroll/Viewport/Content");
 
-            _feedback = RuntimeUi.CreateText("Feedback", _content, string.Empty, 24, RuntimeUi.MutedColor,
-                TextAnchor.MiddleCenter, new Vector2(840f, 44f), new Vector2(0f, 600f));
+            _textLineTemplate = this.FindComponent<RectTransform>("Templates/TextLine");
+            _roundRowTemplate = this.FindComponent<RectTransform>("Templates/RoundRow");
+            _playerRowTemplate = this.FindComponent<RectTransform>("Templates/PlayerRow");
+            _actionButtonTemplate = this.FindComponent<Button>("Templates/ActionButton");
 
-            RuntimeUi.CreateButton("Refresh", _headerRoot, "刷新", 26, new Vector2(170f, 62f),
-                new Vector2(320f, 530f), ShowList);
+            var refreshButton = this.FindComponent<Button>("Panel/Content/Header/_btnRefresh");
+            if (refreshButton != null) refreshButton.onClick.AddListener(ShowList);
 
-            _scroll = RuntimeUi.CreateScrollView("HistoryScroll", _content, new Vector2(840f, 1000f),
-                new Vector2(0f, -80f), out _listContent);
+            if (_listContent == null || _scroll == null || _textLineTemplate == null
+                || _roundRowTemplate == null || _playerRowTemplate == null || _actionButtonTemplate == null)
+                Debug.LogError("[HistoryPanel] 未在 Panel_History 预制件中找到所需节点，请检查 UIManager.panelPrefabs 是否已登记 Panel_History");
         }
 
         protected override void OnOpen(object args)
         {
             ShowList();
-        }
-
-        private static RectTransform CreateFill(string name, Transform parent)
-        {
-            var rect = RuntimeUi.CreateRect(name, parent, Vector2.zero, Vector2.zero);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            return rect;
         }
 
         private void ShowList()
@@ -68,7 +71,7 @@ namespace ChangPai.Game
 
                 if (resp.Rounds.Count == 0)
                 {
-                    AddText("最近 30 天暂无牌局记录", 28, RuntimeUi.MutedColor, ref y);
+                    AddText("最近 30 天暂无牌局记录", 28, MutedColor, ref y);
                 }
                 else
                 {
@@ -82,28 +85,33 @@ namespace ChangPai.Game
 
         private void AddRoundRow(Api.GameHistoryRound round, ref float y)
         {
-            var row = AddRow("Round_" + round.RoundId, 122f, ref y);
-            AddTextTo(row, $"房间 {round.RoomId}    第 {round.Round}/{round.Rounds} 局    {ReasonName(round.Reason)}",
-                28, RuntimeUi.TextColor, TextAnchor.MiddleLeft, new Vector2(620f, 40f), new Vector2(-80f, 30f));
-            AddTextTo(row,
-                $"{FormatTime(round.FinishedAt)}    座位 {round.MySeat}    本局 {FormatDelta(round.MyDelta)}    累计 {FormatDelta(round.MyMatchTotal)}",
-                23, RuntimeUi.MutedColor, TextAnchor.MiddleLeft, new Vector2(620f, 34f), new Vector2(-80f, -10f));
+            var row = InstantiateRow("Round_" + round.RoundId, _roundRowTemplate, 122f, ref y);
 
-            if (!string.IsNullOrEmpty(round.CompetitionId))
+            var main = row.FindComponent<Text>("_txtMain");
+            if (main != null)
+                main.text = $"房间 {round.RoomId}    第 {round.Round}/{round.Rounds} 局    {ReasonName(round.Reason)}";
+
+            var sub = row.FindComponent<Text>("_txtSub");
+            if (sub != null)
+                sub.text = $"{FormatTime(round.FinishedAt)}    座位 {round.MySeat}    本局 {FormatDelta(round.MyDelta)}    累计 {FormatDelta(round.MyMatchTotal)}";
+
+            var competition = row.FindComponent<Text>("_txtCompetition");
+            if (competition != null)
             {
-                AddTextTo(row, $"比赛 {round.CompetitionId}", 22, RuntimeUi.ButtonAccent,
-                    TextAnchor.MiddleLeft, new Vector2(300f, 28f), new Vector2(-240f, -42f));
+                bool hasCompetition = !string.IsNullOrEmpty(round.CompetitionId);
+                competition.gameObject.SetActive(hasCompetition);
+                if (hasCompetition) competition.text = $"比赛 {round.CompetitionId}";
             }
 
-            RuntimeUi.CreateButton("Open", row.transform, "详情", 24, new Vector2(120f, 56f),
-                new Vector2(300f, 0f), () => OpenDetail(round.RoundId));
+            var open = row.FindComponent<Button>("_btnOpen");
+            if (open != null) open.onClick.AddListener(() => OpenDetail(round.RoundId));
         }
 
         private void OpenDetail(string roundId)
         {
             if (string.IsNullOrEmpty(roundId)) return;
             SetHeaderVisible(false);
-            ClearActions(); 
+            ClearActions();
             ClearList();
 
             HistoryReq.Get(roundId, resp =>
@@ -138,34 +146,35 @@ namespace ChangPai.Game
             if (summary != null)
             {
                 AddText($"房间 {summary.RoomId}    第 {summary.Round}/{summary.Rounds} 局    {ReasonName(summary.Reason)}",
-                    30, RuntimeUi.ButtonAccent, ref y);
+                    30, AccentColor, ref y);
                 AddText($"{FormatTime(summary.FinishedAt)}    我的座位 {summary.MySeat}    本局 {FormatDelta(summary.MyDelta)}    累计 {FormatDelta(summary.MyMatchTotal)}",
-                    24, RuntimeUi.MutedColor, ref y);
+                    24, MutedColor, ref y);
             }
             else
             {
-                AddText("牌局详情", 30, RuntimeUi.ButtonAccent, ref y);
+                AddText("牌局详情", 30, AccentColor, ref y);
             }
 
             var extra = new StringBuilder();
             extra.Append("庄家座位 ").Append(detail.DealerSeat).Append("    胡数 ").Append(detail.HuShu);
             if (!string.IsNullOrEmpty(detail.Special)) extra.Append("    特殊胡 ").Append(detail.Special);
             if (!string.IsNullOrEmpty(detail.BaoType)) extra.Append("    爆牌 ").Append(detail.BaoType);
-            AddText(extra.ToString(), 24, RuntimeUi.MutedColor, ref y);
+            AddText(extra.ToString(), 24, MutedColor, ref y);
             if (detail.StartedAt > 0)
-                AddText("开始时间 " + FormatTime(detail.StartedAt), 23, RuntimeUi.MutedColor, ref y);
+                AddText("开始时间 " + FormatTime(detail.StartedAt), 23, MutedColor, ref y);
 
-            AddText("玩家得分", 30, RuntimeUi.ButtonAccent, ref y);
+            AddText("玩家得分", 30, AccentColor, ref y);
             foreach (var player in detail.Players)
             {
-                var row = AddRow("P_" + player.Seat, 76f, ref y);
-                AddTextTo(row, $"座位 {player.Seat}  {player.Nickname}", 26, RuntimeUi.TextColor,
-                    TextAnchor.MiddleLeft, new Vector2(400f, 40f), new Vector2(-170f, 0f));
-                AddTextTo(row, $"本局 {FormatDelta(player.Delta)}    累计 {FormatDelta(player.MatchTotal)}",
-                    24, RuntimeUi.MutedColor, TextAnchor.MiddleRight, new Vector2(360f, 40f), new Vector2(200f, 0f));
+                var row = InstantiateRow("P_" + player.Seat, _playerRowTemplate, 76f, ref y);
+                var left = row.FindComponent<Text>("_txtLeft");
+                if (left != null) left.text = $"座位 {player.Seat}  {player.Nickname}";
+                var right = row.FindComponent<Text>("_txtRight");
+                if (right != null)
+                    right.text = $"本局 {FormatDelta(player.Delta)}    累计 {FormatDelta(player.MatchTotal)}";
             }
 
-            AddText("行牌记录", 30, RuntimeUi.ButtonAccent, ref y);
+            AddText("行牌记录", 30, AccentColor, ref y);
             // 行牌记录里用昵称代替座位号，先按座位建昵称表。
             var seatNames = new System.Collections.Generic.Dictionary<int, string>();
             foreach (var player in detail.Players)
@@ -179,7 +188,7 @@ namespace ChangPai.Game
                 if (action.Seat >= 0) line.Append("  ").Append(SeatName(seatNames, action.Seat));
                 if (!string.IsNullOrEmpty(cards)) line.Append("  ").Append(cards);
                 if (!string.IsNullOrEmpty(action.Detail)) line.Append("  ").Append(action.Detail);
-                AddText(line.ToString(), 23, RuntimeUi.TextColor, ref y);
+                AddText(line.ToString(), 23, TextColor, ref y);
             }
 
             ResizeList(y);
@@ -191,7 +200,7 @@ namespace ChangPai.Game
         {
             if (_listContent == null) return;
             for (int i = _listContent.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_listContent.GetChild(i).gameObject);
+                Destroy(_listContent.GetChild(i).gameObject);
         }
 
         private void ResizeList(float y)
@@ -207,15 +216,17 @@ namespace ChangPai.Game
             }
         }
 
-        private RectTransform AddRow(string name, float height, ref float y)
+        private RectTransform InstantiateRow(string name, RectTransform template, float height, ref float y)
         {
-            var row = RuntimeUi.CreateImage(name, _listContent, new Color(1f, 1f, 1f, 0.06f),
-                new Vector2(800f, height), new Vector2(0f, y - height * 0.5f));
-            row.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            row.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            row.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            var row = Instantiate(template, _listContent, false);
+            row.name = name;
+            row.gameObject.SetActive(true);
+            row.anchorMin = new Vector2(0.5f, 1f);
+            row.anchorMax = new Vector2(0.5f, 1f);
+            row.pivot = new Vector2(0.5f, 0.5f);
+            row.anchoredPosition = new Vector2(0f, y - height * 0.5f);
             y -= height + 8f;
-            return row.rectTransform;
+            return row;
         }
 
         private void AddText(string text, int size, Color color, ref float y)
@@ -223,17 +234,24 @@ namespace ChangPai.Game
             // 单行放不下时自动换行，并按行数给足高度，避免长行被遮罩裁掉看不到结尾。
             const float width = 780f;
             float height = EstimateHeight(text, size, width);
-            var label = RuntimeUi.CreateText("Line", _listContent, text, size, color, TextAnchor.MiddleLeft,
-                new Vector2(width, height), new Vector2(0f, y - height * 0.5f), true);
+            var label = Instantiate(_textLineTemplate, _listContent, false);
+            label.name = "Line";
+            label.gameObject.SetActive(true);
+            label.anchorMin = new Vector2(0.5f, 1f);
+            label.anchorMax = new Vector2(0.5f, 1f);
+            label.pivot = new Vector2(0.5f, 0.5f);
+            label.sizeDelta = new Vector2(width, height);
+            label.anchoredPosition = new Vector2(0f, y - height * 0.5f);
 
-            // 关键：必须锚在内容顶部，否则内容变高时文字会随中心点一起下移，最后几行会漂到内容矩形外、滑不到。
-            var rect = label.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 1f);
-            rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, y - height * 0.5f);
+            var textComp = label.GetComponent<Text>();
+            if (textComp != null)
+            {
+                textComp.text = text;
+                textComp.fontSize = size;
+                textComp.color = color;
+                textComp.verticalOverflow = VerticalWrapMode.Overflow;
+            }
 
-            label.verticalOverflow = VerticalWrapMode.Overflow;
             y -= height + 6f;
         }
 
@@ -260,29 +278,24 @@ namespace ChangPai.Game
             return lines * (size + 8f) + 4f;
         }
 
-        private static void AddTextTo(RectTransform row, string text, int size, Color color, TextAnchor anchor,
-            Vector2 sizeDelta, Vector2 position)
-        {
-            var label = RuntimeUi.CreateText("Text", row, text, size, color, anchor, sizeDelta, position);
-            // 固定宽度的单行文本用 Best Fit 自动缩字号，避免文字溢出被裁掉。
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 16;
-            label.resizeTextMaxSize = size;
-        }
-
         private void AddActionButton(string label, Vector2 position, Action action)
         {
             // 操作按钮浮在列表之上，避免被滚动区域视口挡住点击。
             _actionsRoot.SetAsLastSibling();
-            RuntimeUi.CreateButton("Action_" + label, _actionsRoot, label, 26, new Vector2(200f, 60f),
-                position, action);
+            var button = Instantiate(_actionButtonTemplate, _actionsRoot, false);
+            button.name = "Action_" + label;
+            button.gameObject.SetActive(true);
+            button.GetComponent<RectTransform>().anchoredPosition = position;
+            var caption = button.FindButtonLabel();
+            if (caption != null) caption.text = label;
+            button.onClick.AddListener(() => action?.Invoke());
         }
 
         private void ClearActions()
         {
             if (_actionsRoot == null) return;
             for (int i = _actionsRoot.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_actionsRoot.GetChild(i).gameObject);
+                Destroy(_actionsRoot.GetChild(i).gameObject);
         }
 
         private void SetHeaderVisible(bool visible)

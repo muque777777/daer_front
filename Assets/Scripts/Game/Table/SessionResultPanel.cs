@@ -6,15 +6,33 @@ using Api = Daer.Api;
 
 namespace ChangPai.Game
 {
-    /// <summary>本场结算：本场已完成局数与各玩家名次、本场净得分（与 H5 场结算弹窗一致）。</summary>
+    /// <summary>本场结算：本场已完成局数与各玩家名次、本场净得分（界面骨架由 Panel_SessionResult 预制件提供）。</summary>
     public sealed class SessionResultPanel : UIPanel
     {
-        private RectTransform _content;
+        private static readonly Color AccentColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
+        private static readonly Color TextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
+        private static readonly Color PositiveColor = new Color32(0x86, 0xE0, 0xB8, 0xFF);
+        private static readonly Color NegativeColor = new Color32(0xE8, 0x97, 0x8C, 0xFF);
+
+        private Text _subtitle;
+        private Text _empty;
+        private RectTransform _scoreRoot;
+        private RectTransform _rowTemplate;
 
         protected override void Awake()
         {
             base.Awake();
-            RuntimeUi.BuildModal(this, "本场结算", new Vector2(880f, 1200f), out _content);
+
+            _subtitle = this.FindComponent<Text>("Panel/Content/_txtSubtitle");
+            _empty = this.FindComponent<Text>("Panel/Content/_txtEmpty");
+            _scoreRoot = this.FindComponent<RectTransform>("Panel/Content/_scoreRoot");
+            _rowTemplate = this.FindComponent<RectTransform>("Templates/ScoreRow");
+
+            var closeButton = this.FindComponent<Button>("Panel/Content/_btnClose");
+            if (closeButton != null) closeButton.onClick.AddListener(Close);
+
+            if (_scoreRoot == null || _rowTemplate == null)
+                Debug.LogError("[SessionResultPanel] 未在 Panel_SessionResult 预制件中找到列表节点，请检查预制件配置");
         }
 
         protected override void OnOpen(object args)
@@ -24,20 +42,18 @@ namespace ChangPai.Game
 
         private void Render(Api.SessionResult result)
         {
-            for (int i = _content.childCount - 1; i >= 0; i--)
-                RuntimeUi.Destroy(_content.GetChild(i).gameObject);
+            ClearRows();
 
             if (result == null)
             {
-                RuntimeUi.CreateText("Empty", _content, "暂无战绩", 30, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleCenter, new Vector2(700f, 60f), new Vector2(0f, 0f));
+                SetSubtitle(string.Empty);
+                SetEmpty("暂无战绩", true);
                 return;
             }
 
             string subtitle = $"已完成 {result.CompletedRounds}/{result.TotalRounds} 局" +
                               (result.Aborted ? "（本场中断）" : string.Empty);
-            RuntimeUi.CreateText("Subtitle", _content, subtitle, 28, RuntimeUi.MutedColor,
-                TextAnchor.MiddleCenter, new Vector2(760f, 60f), new Vector2(0f, 400f));
+            SetSubtitle(subtitle);
 
             // 与 H5 一致：按名次升序，未参与（名次 0）排最后，再按座位号稳定排序。
             var scores = new List<Api.PlayerScore>();
@@ -62,34 +78,56 @@ namespace ChangPai.Game
                     : score.Nickname;
                 string left = rank > 0 ? $"第 {rank} 名    {name}" : name;
 
-                var row = RuntimeUi.CreateImage("Score_" + score.Seat, _content, new Color(1f, 1f, 1f, 0.07f),
-                    new Vector2(760f, 104f), new Vector2(0f, y));
-                var nameLabel = RuntimeUi.CreateText("Name", row.transform, left, 30,
-                    rank == 1 ? RuntimeUi.ButtonAccent : RuntimeUi.TextColor,
-                    TextAnchor.MiddleLeft, new Vector2(520f, 48f), new Vector2(-100f, 0f));
-                nameLabel.resizeTextForBestFit = true;
-                nameLabel.resizeTextMinSize = 18;
-                nameLabel.resizeTextMaxSize = 30;
+                var row = Instantiate(_rowTemplate, _scoreRoot, false);
+                row.name = "Score_" + score.Seat;
+                row.gameObject.SetActive(true);
+                row.anchoredPosition = new Vector2(0f, y);
 
-                int delta = score.Delta;
-                var deltaLabel = RuntimeUi.CreateText("Delta", row.transform, FormatDelta(delta), 32,
-                    delta >= 0 ? new Color32(0x86, 0xE0, 0xB8, 0xFF) : new Color32(0xE8, 0x97, 0x8C, 0xFF),
-                    TextAnchor.MiddleRight, new Vector2(220f, 48f), new Vector2(270f, 0f));
-                deltaLabel.resizeTextForBestFit = true;
-                deltaLabel.resizeTextMinSize = 18;
-                deltaLabel.resizeTextMaxSize = 32;
+                var nameLabel = row.FindComponent<Text>("Name");
+                if (nameLabel != null)
+                {
+                    nameLabel.text = left;
+                    nameLabel.color = rank == 1 ? AccentColor : TextColor;
+                }
+
+                var deltaLabel = row.FindComponent<Text>("Delta");
+                if (deltaLabel != null)
+                {
+                    int delta = score.Delta;
+                    deltaLabel.text = FormatDelta(delta);
+                    deltaLabel.color = delta >= 0 ? PositiveColor : NegativeColor;
+                }
 
                 y -= 120f;
             }
 
             if (scores.Count == 0)
             {
-                RuntimeUi.CreateText("Empty", _content, "--", 30, RuntimeUi.MutedColor,
-                    TextAnchor.MiddleCenter, new Vector2(700f, 60f), new Vector2(0f, 240f));
+                SetEmpty("--", true);
             }
+            else
+            {
+                SetEmpty(string.Empty, false);
+            }
+        }
 
-            RuntimeUi.CreateButton("Close", _content, "返回准备", 30, new Vector2(300f, 76f),
-                new Vector2(0f, -460f), Close, RuntimeUi.ButtonAccent);
+        private void ClearRows()
+        {
+            if (_scoreRoot == null) return;
+            for (int i = _scoreRoot.childCount - 1; i >= 0; i--)
+                Destroy(_scoreRoot.GetChild(i).gameObject);
+        }
+
+        private void SetSubtitle(string text)
+        {
+            if (_subtitle != null) _subtitle.text = text;
+        }
+
+        private void SetEmpty(string text, bool visible)
+        {
+            if (_empty == null) return;
+            _empty.text = text;
+            _empty.gameObject.SetActive(visible);
         }
 
         private static int RankOf(Api.SessionResult result, int seat)

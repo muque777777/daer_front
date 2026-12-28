@@ -210,8 +210,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   panelRoot: {fileID: 4710576109997453681}
   panelPrefabs:
-  - {fileID: 7518959514989327108, guid: 77fcae9b23096e248acf7916b3b827ec, type: 3}
   - {fileID: 3823785611378877317, guid: a0f044e70d8cd194c8a6a9a73d592a95, type: 3}
+  - {fileID: 7518959514989327108, guid: 77fcae9b23096e248acf7916b3b827ec, type: 3}
   - {fileID: 708355086134943762, guid: 1f4d1e426e79cb741959300269fc54e0, type: 3}
   - {fileID: 2748107436709824853, guid: 96a8394ab88e25c4085829690ebcb8b9, type: 3}
   - {fileID: 8940265399936012469, guid: ceeb1e1d93a1de34c8ff64d2ee33cc44, type: 3}
@@ -220,6 +220,8 @@ MonoBehaviour:
   - {fileID: 7485315790165813471, guid: 050aeb4f6ca4ba34f830a7d4faab98bd, type: 3}
   - {fileID: 5783713161644229525, guid: afaa98ee4815e3f4eabcdb1b8fcc6bc9, type: 3}
   - {fileID: 2883721666389397435, guid: bd5046ee7da938648a3a5376b1afe98c, type: 3}
+  - {fileID: 7600000000000000003, guid: a3f5c7e9b1d2e4f6a8c0b2d4e6f8a1c3, type: 3}
+  - {fileID: 8700000000000000003, guid: b1c2d3e4f5a60718293a4b5c6d7e8f90, type: 3}
 --- !u!1 &418530685020910604
 GameObject:
   m_ObjectHideFlags: 0

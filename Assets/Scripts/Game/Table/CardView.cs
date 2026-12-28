@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using ChangPai.Proto;
+using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -45,6 +46,7 @@ namespace ChangPai.Game
         private bool _recommended;
 
         private Text _cornerText;
+        private Image _cornerTag;
 
         private Vector2 _homePosition;
         private float _homeRotation;
@@ -183,7 +185,8 @@ namespace ChangPai.Game
 
         /// <summary>
         /// 牌面左上角角标：牌河用「打 / 翻」，副露用「碰 / 吃 / 招 / 垅 / 坎 / 比 / 源」。
-        /// 桌面上的牌会整体缩放，传 inverseScale 让角标按屏幕像素大小显示。
+        /// 「打 / 翻」用美术小签图（DiscardTagSmall / FlipTagSmall），其余用文字；
+        /// 桌面上的牌会整体缩放，角标按屏幕像素大小显示。
         /// </summary>
         public void SetCorner(string text, Color color, float inverseScale = 1f)
         {
@@ -192,6 +195,14 @@ namespace ChangPai.Game
                 ClearCorner();
                 return;
             }
+
+            string tagArt = CornerTagArt(text);
+            if (tagArt != null && ShowCornerTag(tagArt))
+            {
+                if (_cornerText != null) _cornerText.gameObject.SetActive(false);
+                return;
+            }
+            if (_cornerTag != null) _cornerTag.gameObject.SetActive(false);
 
             if (_cornerText == null)
             {
@@ -221,6 +232,47 @@ namespace ChangPai.Game
         public void ClearCorner()
         {
             if (_cornerText != null) _cornerText.gameObject.SetActive(false);
+            if (_cornerTag != null) _cornerTag.gameObject.SetActive(false);
+        }
+
+        /// <summary>小角标用图片的牌河标记：打 / 翻；其余角标继续用文字。</summary>
+        private static string CornerTagArt(string text)
+        {
+            switch (text)
+            {
+                case "打": return "DiscardTagSmall";
+                case "翻": return "FlipTagSmall";
+                default: return null;
+            }
+        }
+
+        /// <summary>在左上角显示美术小签（效果图尺寸 43.5×17.4 画布像素），找不到图返回 false 走文字兜底。</summary>
+        private bool ShowCornerTag(string art)
+        {
+            var sprite = GameArt.Load(art);
+            if (sprite == null) return false;
+
+            if (_cornerTag == null)
+            {
+                var go = new GameObject("CornerTag", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(transform, false);
+                var rt = (RectTransform)go.transform;
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = Vector2.zero;
+                var img = go.GetComponent<Image>();
+                img.raycastTarget = false;
+                _cornerTag = img;
+            }
+
+            // 牌整体会被缩放，按实际缩放换算，保证小签在屏幕上大小一致。
+            float cardScale = Mathf.Max(0.01f, Rect.localScale.x);
+            _cornerTag.sprite = sprite;
+            _cornerTag.color = Color.white;
+            _cornerTag.rectTransform.sizeDelta = new Vector2(43.5f / cardScale, 17.4f / cardScale);
+            _cornerTag.gameObject.SetActive(true);
+            return true;
         }
 
         /// <summary>

@@ -185,11 +185,29 @@ namespace ChangPai.Game
         private Button _quadTemplate;
         private readonly List<Button> _activeActionButtons = new List<Button>();
         private readonly List<Button> _quadButtons = new List<Button>();
+        private Button _recommendedActionButton;
+        private Image _btnRecommendTag;
+        // 吃牌提示面板（效果图样式）：吃牌 + 推荐标签 + 组合牌
+        private RectTransform _chiPrompt;
+        private Text _chiPromptTitle;
+        private RectTransform _chiPromptCards;
+        private GameObject _chiPromptRecommend;
         private static readonly Color ActionTextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
         private static readonly Color ActionButtonColor = new Color32(0x1F, 0x6F, 0x5B, 0xFF);
         private static readonly Color ActionAccentColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
+        private static readonly Color ActionGlyphColor = new Color(0.45f, 0.88f, 0.77f, 1f);
+        private static readonly Color PassGlyphColor = new Color(0.86f, 0.87f, 0.86f, 1f);
+        private const float ActionButtonSize = 96f;
+        private const float ActionButtonPitch = 170f;
+        private const float ActionCenterX = 182.6f;
+        private const float ActionCenterY = -128f;
+        private const float TallDiscardWidth = 93f;
 
         private Text _exitButtonText;
+
+        // 顶部牌堆两侧的胡数小徽章文本（左右两位对手）。
+        private Text _txtPotLeft;
+        private Text _txtPotRight;
 
         // 按住说话：按钮与录音浮层均来自预制件，代码只做事件绑定。
         private VoiceRecordHud _voiceHud;
@@ -229,6 +247,9 @@ namespace ChangPai.Game
 
         protected virtual void Awake()
         {
+            // 按效果图统一给牌桌节点赋美术资源与样式。
+            ApplyTableArt();
+
             // 别人的手牌用 Min 档牌面，自己的手牌保持 Mid 档。
             if (opponentHandViews != null)
             {
@@ -271,6 +292,173 @@ namespace ChangPai.Game
             if (readyButton != null) readyButton.onClick.AddListener(OnReadyClicked);
             if (inviteButton != null) inviteButton.onClick.AddListener(OnInviteClicked);
             if (changeTableButton != null) changeTableButton.onClick.AddListener(OnChangeTableClicked);
+            WireSidebar();
+        }
+
+        /// <summary>按效果图给牌桌节点赋图、调色并隐藏旧的纯色占位块。</summary>
+        private void ApplyTableArt()
+        {
+            var bg = transform.Find("_imgBackground");
+            if (bg != null) GameArt.Apply(bg.GetComponent<Image>(), "Background");
+
+            HideNodeByName("_imgGlow");
+            HideNodeByName("_imgTableFelt");
+            HideNodeByName("_imgTableInner");
+            HideNodeByName("_imgRoomBar");
+
+            // 顶部牌堆与两侧胡数徽章
+            ApplyImage("_imgDeck", "DeckIcon", true);
+            ApplyImage("_imgPotLeft", "PotBadge");
+            ApplyImage("_imgPotRight", "PotBadge");
+            var potLeft = transform.Find("_imgPotLeft/_txtPotLeft");
+            if (potLeft != null) _txtPotLeft = potLeft.GetComponent<Text>();
+            var potRight = transform.Find("_imgPotRight/_txtPotRight");
+            if (potRight != null) _txtPotRight = potRight.GetComponent<Text>();
+            StyleText(_txtPotLeft, 28, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            StyleText(_txtPotRight, 28, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+
+            // 中间信息文字（对齐方式沿用预制件：竖屏居中、横屏靠左）
+            if (roomInfoText != null)
+            {
+                roomInfoText.fontSize = 26;
+                roomInfoText.color = new Color32(0x10, 0x54, 0x47, 0xFF);
+                roomInfoText.fontStyle = FontStyle.Normal;
+            }
+            StyleText(potText, 40, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            if (stateText != null) stateText.color = new Color(0.96f, 0.88f, 0.62f, 1f);
+            if (lastDiscardText != null) lastDiscardText.color = new Color(0.72f, 0.80f, 0.76f, 1f);
+
+            // 邀请 / 准备 / 换桌 / 上场战绩
+            GameArt.Apply(inviteButton != null ? inviteButton.GetComponent<Image>() : null, "InviteButton");
+            var inviteLabel = inviteButton != null ? inviteButton.GetComponentInChildren<Text>(true) : null;
+            StyleText(inviteLabel, 38, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            ApplyImage("_btnInvite/_imgInviteWeChat", "WeChat", true);
+
+            GameArt.Apply(changeTableButton != null ? changeTableButton.GetComponent<Image>() : null, "ReadyButton");
+            var changeLabel = changeTableButton != null ? changeTableButton.GetComponentInChildren<Text>(true) : null;
+            if (changeLabel != null)
+            {
+                changeLabel.fontSize = 38;
+                changeLabel.fontStyle = FontStyle.Bold;
+                changeLabel.color = new Color32(0x7A, 0x2E, 0x18, 0xFF);
+            }
+
+            // 侧边栏与功能按钮图标
+            ApplyImage("_btnSidebar", "SidebarTab");
+            ApplyImage("_btnRules", "RulesIcon");
+            ApplyImage("_btnSettings", "SettingsIcon");
+            ApplyImage("_btnSupport", "SupportIcon");
+            ApplyImage("_btnTable", "TableIcon");
+            ApplyImage("_btnExit", "ExitIcon");
+            ApplyImage("_btnHint", "HintIcon");
+            ApplyImage("_btnSort", "SortIcon");
+            ApplyImage("_btnDistance", "DistanceIcon");
+            ApplyImage("_btnVote", "VoteIcon");
+            ApplyImage("_btnSwitch", "SwitchIcon");
+            ApplyImage("_btnHoldTalk", "VoiceIcon");
+            ApplyImage("_btnVoice", "MessageIcon");
+
+            // 圆形图标按钮不显示文字标签（图标自带文字）
+            HideChild("_btnHint", "Label");
+            HideChild("_btnSort", "Label");
+            HideChild("_btnDistance", "Label");
+            HideChild("_btnVote", "Label");
+            HideChild("_btnSwitch", "Label");
+            HideChild("_btnHoldTalk", "Label");
+            HideChild("_btnVoice", "Label");
+
+            // 右侧座位镜像布局：头像在右、信息在左
+            if (seatViews != null && seatViews.Length > 2 && seatViews[2] != null)
+                seatViews[2].SetMirror(true);
+        }
+
+        private void ApplyImage(string path, string artName, bool preserveAspect = false, bool sliced = false)
+        {
+            var node = FindNode(path);
+            if (node == null) return;
+            GameArt.Apply(node.GetComponent<Image>(), artName, preserveAspect, sliced);
+        }
+
+        private void HideChild(string path, string childName)
+        {
+            var node = FindNode(path + "/" + childName);
+            if (node != null) node.gameObject.SetActive(false);
+        }
+
+        /// <summary>按路径查找节点；节点被移入侧边栏等容器后仍可按名字兜底找到。</summary>
+        private Transform FindNode(string path)
+        {
+            var node = transform.Find(path);
+            if (node != null) return node;
+
+            string leaf = path;
+            int slash = path.LastIndexOf('/');
+            if (slash >= 0) leaf = path.Substring(slash + 1);
+            foreach (var t in transform.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == leaf) return t;
+            }
+            return null;
+        }
+
+        private static void StyleText(Text text, int fontSize, Color color, FontStyle style, TextAnchor alignment)
+        {
+            if (text == null) return;
+            text.fontSize = fontSize;
+            text.color = color;
+            text.fontStyle = style;
+            text.alignment = alignment;
+        }
+
+        /// <summary>绑定左侧侧边栏：返回标签切换展开/收起，设置/客服/牌桌三个入口。</summary>
+        private void WireSidebar()
+        {
+            var toggle = transform.Find("_btnSidebar");
+            if (toggle != null)
+            {
+                var btn = toggle.GetComponent<Button>();
+                if (btn != null) btn.onClick.AddListener(ToggleSidebar);
+            }
+
+            var sidebar = transform.Find("_trSidebar");
+            if (sidebar != null) sidebar.gameObject.SetActive(false);
+
+            BindSidebarButton("_btnSettings", OnSettingsClicked);
+            BindSidebarButton("_btnSupport", OnSupportClicked);
+            BindSidebarButton("_btnTable", OnChangeTableClicked);
+        }
+
+        private void BindSidebarButton(string nodeName, UnityEngine.Events.UnityAction action)
+        {
+            var node = transform.Find("_trSidebar/" + nodeName);
+            if (node == null) return;
+            var btn = node.GetComponent<Button>();
+            if (btn != null) btn.onClick.AddListener(action);
+        }
+
+        private void ToggleSidebar()
+        {
+            var sidebar = transform.Find("_trSidebar");
+            if (sidebar != null) sidebar.gameObject.SetActive(!sidebar.gameObject.activeSelf);
+        }
+
+        private void OnSettingsClicked()
+        {
+            if (uiManager == null) return;
+            var panel = uiManager.Show<SettingsPanel>();
+            if (panel == null) return;
+            panel.Logout = () =>
+            {
+                var net = NetworkManager.Instance;
+                net?.Disconnect();
+                net?.ClearSession();
+                SceneFlow.LoadLogin();
+            };
+        }
+
+        private void OnSupportClicked()
+        {
+            AppBootstrap.ShowToast("客服功能暂未开放");
         }
 
         protected virtual void Start()
@@ -1072,6 +1260,9 @@ namespace ChangPai.Game
 
         /// <summary>桌面牌宽（画布像素）：Mid 档牌面按这个宽度显示。</summary>
         private const float TableCardWidth = 112f;
+        /// <summary>桌面牌徽标尺寸（画布像素）：竖长单张牌按效果图放大到 62，多张叠列保持 48。</summary>
+        private const float TallBadgeSize = 62f;
+        private const float NormalBadgeSize = 48f;
         /// <summary>一列里有多张牌时，每张牌露出高度的占比（牌面的大字在牌上部，至少露出七成才能看全）。</summary>
         private const float TableColumnVisible = 0.70f;
         private const float TableCardFlySeconds = 0.25f;
@@ -1092,19 +1283,30 @@ namespace ChangPai.Game
             public float ToScale;
         }
 
-        /// <summary>桌面牌根节点：光环、各张牌、描边、徽标都挂在它下面，整体摆在出牌位。</summary>
-        private RectTransform _tableCard;
-        private readonly List<RectTransform> _tableColumn = new List<RectTransform>();
-        private readonly List<CardInfo> _tableColumnFaces = new List<CardInfo>();
-        private int _tableSeat = -1;
-        private int _tableView = -1;
-        /// <summary>true 表示桌面上的牌是摸/翻出来的（徽标「摸」），false 表示打出的牌（徽标「打」）。</summary>
-        private bool _tableIsDraw;
-        private Image _tableGlow;
-        private Image _tableOutline;
-        private Image _tableBadgeRing;
-        private Text _tableBadge;
-        private Coroutine _tableGlowRoutine;
+        /// <summary>一个出牌位的桌面牌：三个座位各一个，各自保留最近一次「摸/打」的牌。</summary>
+        private sealed class TableSlot
+        {
+            public RectTransform Root;
+            public Image Glow;
+            public Image Outline;
+            public Image BadgeRing;
+            public Text Badge;
+            // 打/摸徽标用美术图（DiscardBadge / DrawBadge），找不到图时退回 BadgeRing + Badge 文字。
+            public Image BadgeImage;
+            public RectTransform Mirror;
+            public CardView MirrorView;
+            public Coroutine GlowRoutine;
+            public readonly List<RectTransform> Column = new List<RectTransform>();
+            public readonly List<CardInfo> Faces = new List<CardInfo>();
+            public int Seat = -1;
+            public int View = -1;
+            /// <summary>true 表示桌面上的牌是摸/翻出来的（徽标「摸」），false 表示打出的牌（徽标「打」）。</summary>
+            public bool IsDraw;
+            public bool Shown => Root != null && Root.gameObject.activeSelf;
+        }
+
+        private readonly TableSlot[] _tableSlots = new TableSlot[3];
+        private bool _tableSlotsReady;
         /// <summary>飞行中的临时牌（副露列、进手前的那张牌背），作废时统一销毁。</summary>
         private readonly List<GameObject> _tempCards = new List<GameObject>();
         private Vector2 _countdownHome;
@@ -1113,9 +1315,6 @@ namespace ChangPai.Game
         private static Sprite _glowSprite;
         private static Sprite _ringSprite;
         private static Sprite _outlineSprite;
-
-        /// <summary>桌面上是否正摆着牌。</summary>
-        private bool TableCardShown => _tableCard != null && _tableCard.gameObject.activeSelf;
 
         private float TableCardScale =>
             TableCardWidth / Mathf.Max(1f, cardPrefab != null ? cardPrefab.Rect.sizeDelta.x : TableCardWidth);
@@ -1133,28 +1332,36 @@ namespace ChangPai.Game
             return playAreaRoots[view].position;
         }
 
-        /// <summary>收走桌面上的牌和所有飞行中的临时牌，倒计时回到预制件位置。</summary>
+        /// <summary>收走所有出牌位的桌面牌和飞行中的临时牌，倒计时回到预制件位置。</summary>
         private void ClearTableCard()
         {
-            _tableSeat = -1;
-            _tableView = -1;
-            _tableIsDraw = false;
-            _tableColumn.Clear();
-            _tableColumnFaces.Clear();
-            if (_tableGlowRoutine != null)
+            for (int i = 0; i < _tableSlots.Length; i++) ClearTableSlot(_tableSlots[i]);
+        }
+
+        /// <summary>收走某一个出牌位的牌。</summary>
+        private void ClearTableSlot(TableSlot slot)
+        {
+            if (slot == null) return;
+            slot.Seat = -1;
+            slot.IsDraw = false;
+            slot.Column.Clear();
+            slot.Faces.Clear();
+            if (slot.GlowRoutine != null)
             {
-                StopCoroutine(_tableGlowRoutine);
-                _tableGlowRoutine = null;
+                StopCoroutine(slot.GlowRoutine);
+                slot.GlowRoutine = null;
             }
-            if (_tableCard != null)
+            if (slot.Root != null)
             {
-                _tableCard.gameObject.SetActive(false);
-                for (int i = _tableCard.childCount - 1; i >= 0; i--)
+                slot.Root.gameObject.SetActive(false);
+                for (int i = slot.Root.childCount - 1; i >= 0; i--)
                 {
-                    var child = _tableCard.GetChild(i);
+                    var child = slot.Root.GetChild(i);
+                    if (child.name == "_tableMirror") continue;
                     if (child.GetComponentInChildren<CardView>() != null) Destroy(child.gameObject);
                 }
             }
+            if (slot.Mirror != null) slot.Mirror.gameObject.SetActive(false);
             DestroyTempCards();
             PlaceCountdown(-1);
         }
@@ -1168,12 +1375,14 @@ namespace ChangPai.Game
             _tempCards.Clear();
         }
 
-        private void EnsureTableCard()
+        /// <summary>按预制件里的 _tableCard 模板给三个出牌位各建一张桌面牌（第一张用原节点，另两张克隆）。</summary>
+        private void EnsureTableSlots()
         {
-            if (_tableCard != null) return;
+            if (_tableSlotsReady) return;
+            _tableSlotsReady = true;
 
-            _tableCard = transform.Find("_tableCard") as RectTransform;
-            if (_tableCard == null)
+            var template = transform.Find("_tableCard") as RectTransform;
+            if (template == null)
             {
                 Debug.LogError("[Table] 牌桌预制件缺少 _tableCard 节点");
                 return;
@@ -1181,30 +1390,84 @@ namespace ChangPai.Game
 
             // 排在弹窗层前面：牌压在牌桌之上、弹窗之下；特效图播放时再临时提到它上面。
             var uiRoot = transform.Find("UI");
-            if (uiRoot != null) _tableCard.SetSiblingIndex(uiRoot.GetSiblingIndex());
+            if (uiRoot != null) template.SetSiblingIndex(uiRoot.GetSiblingIndex());
+            int baseIndex = template.GetSiblingIndex();
 
-            _tableGlow = FindTableImage("_glow");
-            _tableOutline = FindTableImage("_outline");
-            _tableBadgeRing = FindTableImage("_badgeRing");
-            var badge = _tableCard.Find("_badge");
-            _tableBadge = badge != null ? badge.GetComponent<Text>() : null;
+            int count = playAreaRoots != null && playAreaRoots.Length > 0 ? playAreaRoots.Length : 3;
+            if (count > _tableSlots.Length) count = _tableSlots.Length;
 
-            if (_tableGlow != null) _tableGlow.sprite = GlowSprite();
-            if (_tableOutline != null)
+            for (int i = 0; i < count; i++)
             {
-                _tableOutline.sprite = OutlineSprite();
-                _tableOutline.type = Image.Type.Sliced;
-                _tableOutline.fillCenter = false;
-            }
-            if (_tableBadgeRing != null) _tableBadgeRing.sprite = RingSprite();
+                RectTransform root;
+                if (i == 0)
+                {
+                    root = template;
+                }
+                else
+                {
+                    var clone = Instantiate(template.gameObject, template.parent);
+                    clone.name = "_tableCard" + i;
+                    root = clone.transform as RectTransform;
+                    if (root != null) root.SetSiblingIndex(baseIndex + i);
+                }
+                if (root == null) continue;
 
-            _tableCard.gameObject.SetActive(false);
+                var slot = new TableSlot { Root = root, View = i };
+                slot.Glow = FindImage(root, "_glow");
+                slot.Outline = FindImage(root, "_outline");
+                slot.BadgeRing = FindImage(root, "_badgeRing");
+                var badge = root.Find("_badge");
+                slot.Badge = badge != null ? badge.GetComponent<Text>() : null;
+                slot.BadgeImage = FindImage(root, "_badgeImage");
+
+                if (slot.Glow != null) slot.Glow.sprite = GlowSprite();
+                if (slot.Outline != null)
+                {
+                    slot.Outline.sprite = OutlineSprite();
+                    slot.Outline.type = Image.Type.Sliced;
+                    slot.Outline.fillCenter = false;
+                }
+                if (slot.BadgeRing != null) slot.BadgeRing.sprite = RingSprite();
+
+                // 竖长牌的下半张：倒转 180° 的牌面镜像，以牌中心为轴拼在上半张下面。
+                if (cardPrefab != null)
+                {
+                    var mirror = Instantiate(cardPrefab, root);
+                    mirror.name = "_tableMirror";
+                    mirror.SetFaceSize(CardView.FaceSize.Mid);
+                    DisableInteraction(mirror);
+                    mirror.SetFaceUp(true);
+                    var mirrorRect = mirror.Rect;
+                    mirrorRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    mirrorRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    mirrorRect.pivot = new Vector2(0.5f, 0.5f);
+                    mirrorRect.anchoredPosition = Vector2.zero;
+                    mirrorRect.localEulerAngles = Vector3.zero;
+                    slot.Mirror = mirrorRect;
+                    slot.MirrorView = mirror;
+                    mirrorRect.gameObject.SetActive(false);
+                }
+
+                root.gameObject.SetActive(false);
+                _tableSlots[i] = slot;
+            }
         }
 
-        private Image FindTableImage(string name)
+        private static Image FindImage(RectTransform root, string name)
         {
-            var child = _tableCard.Find(name);
+            if (root == null) return null;
+            var child = root.Find(name);
             return child != null ? child.GetComponent<Image>() : null;
+        }
+
+        /// <summary>按座位找到它对应的出牌位桌面牌。</summary>
+        private TableSlot SlotForSeat(RoomState room, int seat)
+        {
+            EnsureTableSlots();
+            int viewCount = playAreaRoots != null && playAreaRoots.Length > 0 ? playAreaRoots.Length : 3;
+            int view = SeatToViewIndex(seat, FindSelfSeat(room), viewCount);
+            if (view < 0 || view >= _tableSlots.Length) return null;
+            return _tableSlots[view];
         }
 
         /// <summary>金色光环：中心亮、四周透明的圆形渐变。</summary>
@@ -1291,32 +1554,31 @@ namespace ChangPai.Game
             return _outlineSprite;
         }
 
-        /// <summary>清掉桌面上的牌，在 seat 的出牌位摆出 faces 这一列牌（自上而下），返回各张牌的节点。</summary>
+        /// <summary>清掉该座位出牌位的旧牌，摆出 faces 这一列牌（自上而下），返回各张牌的节点。</summary>
         private List<RectTransform> ShowTableColumn(RoomState room, int seat, IList<CardInfo> faces, bool isDraw)
         {
-            ClearTableCard();
-            EnsureTableCard();
-            int viewCount = playAreaRoots != null && playAreaRoots.Length > 0 ? playAreaRoots.Length : 3;
-            _tableSeat = seat;
-            _tableView = SeatToViewIndex(seat, FindSelfSeat(room), viewCount);
-            _tableIsDraw = isDraw;
-            _tableCard.position = PlayPosition(_tableView);
-            _tableCard.gameObject.SetActive(true);
-            SetTableBadgeVisible(false);
-            var cards = AppendTableCards(faces);
-            LayoutTableColumn();
+            var slot = SlotForSeat(room, seat);
+            if (slot == null) return new List<RectTransform>();
+            ClearTableSlot(slot);
+            slot.Seat = seat;
+            slot.IsDraw = isDraw;
+            slot.Root.position = PlayPosition(slot.View);
+            slot.Root.gameObject.SetActive(true);
+            SetTableBadgeVisible(slot, false);
+            var cards = AppendTableCards(slot, faces);
+            LayoutTableColumn(slot);
             return cards;
         }
 
         /// <summary>把 faces 追加到桌面牌列的末尾（最下面），返回新加进来的牌。</summary>
-        private List<RectTransform> AppendTableCards(IList<CardInfo> faces)
+        private List<RectTransform> AppendTableCards(TableSlot slot, IList<CardInfo> faces)
         {
             var added = new List<RectTransform>();
-            if (_tableCard == null || faces == null || cardPrefab == null) return added;
+            if (slot == null || slot.Root == null || faces == null || cardPrefab == null) return added;
             for (int i = 0; i < faces.Count; i++)
             {
-                var clone = Instantiate(cardPrefab, _tableCard);
-                clone.name = "_tableCard" + _tableColumn.Count;
+                var clone = Instantiate(cardPrefab, slot.Root);
+                clone.name = "_tableCard" + slot.Column.Count;
                 clone.SetFaceSize(CardView.FaceSize.Mid);
                 clone.Bind(faces[i]);
                 clone.SetFaceUp(true);
@@ -1326,64 +1588,139 @@ namespace ChangPai.Game
                 rect.anchorMin = new Vector2(0.5f, 0.5f);
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.localRotation = Quaternion.identity;
-                _tableColumn.Add(rect);
-                _tableColumnFaces.Add(faces[i]);
+                slot.Column.Add(rect);
+                slot.Faces.Add(faces[i]);
                 added.Add(rect);
             }
             return added;
         }
 
-        /// <summary>整列以出牌位为中心上下居中；描边跟着整列的大小变化。</summary>
-        private void LayoutTableColumn()
+        /// <summary>整列以出牌位为中心上下居中；描边跟着整列的大小变化。单张牌（打出或摸出）显示成竖长双牌面牌。</summary>
+        private void LayoutTableColumn(TableSlot slot)
         {
-            if (_tableCard == null) return;
+            if (slot == null || slot.Root == null) return;
             float cardH = TableCardHeight;
-            float stepY = cardH * TableColumnVisible;
-            float columnH = cardH + Mathf.Max(0, _tableColumn.Count - 1) * stepY;
-            for (int i = 0; i < _tableColumn.Count; i++)
+            bool tall = slot.Column.Count == 1;
+
+            if (tall)
             {
-                var rect = _tableColumn[i];
-                if (rect == null) continue;
-                rect.anchoredPosition = new Vector2(0f, columnH * 0.5f - cardH * 0.5f - i * stepY);
-                rect.localScale = Vector3.one * TableCardScale;
+                // 效果图样式：上下各一张牌面（下面倒转 180°）+ 中间「打/摸」徽标，整张牌竖长约 2 倍牌高。
+                float prefabW = cardPrefab != null ? Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x) : TableCardWidth;
+                float tallScale = TallDiscardWidth / prefabW;
+                float tallCardH = cardH * (TallDiscardWidth / TableCardWidth);
+                float columnH = tallCardH * 2f;
+                var top = slot.Column[0];
+                if (top != null)
+                {
+                    top.anchoredPosition = new Vector2(0f, tallCardH * 0.5f);
+                    top.localScale = Vector3.one * tallScale;
+                    top.localEulerAngles = Vector3.zero;
+                }
+                if (slot.Mirror != null && slot.MirrorView != null)
+                {
+                    bool hasFace = slot.Faces.Count > 0 && slot.Faces[0] != null;
+                    if (slot.Faces.Count > 0) slot.MirrorView.Bind(slot.Faces[0]);
+                    // 别人的摸牌是牌背：下半张也显示牌背，避免露出一张空白牌面。
+                    slot.MirrorView.SetFaceUp(hasFace);
+                    slot.Mirror.anchoredPosition = new Vector2(0f, -tallCardH * 0.5f);
+                    slot.Mirror.localScale = Vector3.one * tallScale;
+                    slot.Mirror.localEulerAngles = new Vector3(0f, 0f, 180f);
+                }
+                if (slot.Outline != null)
+                    slot.Outline.rectTransform.sizeDelta = new Vector2(TallDiscardWidth + 14f, columnH + 14f);
             }
-            if (_tableOutline != null)
-                _tableOutline.rectTransform.sizeDelta = new Vector2(TableCardWidth + 14f, columnH + 14f);
+            else
+            {
+                float stepY = cardH * TableColumnVisible;
+                float columnH = cardH + Mathf.Max(0, slot.Column.Count - 1) * stepY;
+                for (int i = 0; i < slot.Column.Count; i++)
+                {
+                    var rect = slot.Column[i];
+                    if (rect == null) continue;
+                    rect.anchoredPosition = new Vector2(0f, columnH * 0.5f - cardH * 0.5f - i * stepY);
+                    rect.localScale = Vector3.one * TableCardScale;
+                    rect.localEulerAngles = Vector3.zero;
+                }
+                if (slot.Mirror != null) slot.Mirror.gameObject.SetActive(false);
+                if (slot.Outline != null)
+                    slot.Outline.rectTransform.sizeDelta = new Vector2(TableCardWidth + 14f, columnH + 14f);
+            }
+
+            // 描边、徽标环、徽标字/徽标图始终压在牌面之上。
+            if (slot.Outline != null) slot.Outline.transform.SetAsLastSibling();
+            if (slot.BadgeRing != null) slot.BadgeRing.transform.SetAsLastSibling();
+            if (slot.Badge != null) slot.Badge.transform.SetAsLastSibling();
+            if (slot.BadgeImage != null) slot.BadgeImage.transform.SetAsLastSibling();
         }
 
-        private void SetTableBadgeVisible(bool visible)
+        private void SetTableBadgeVisible(TableSlot slot, bool visible)
         {
-            if (_tableBadgeRing != null) _tableBadgeRing.gameObject.SetActive(visible);
-            if (_tableBadge != null) _tableBadge.gameObject.SetActive(visible);
-            if (_tableOutline != null) _tableOutline.gameObject.SetActive(visible);
-            if (!visible && _tableGlow != null) _tableGlow.gameObject.SetActive(false);
+            if (slot == null) return;
+            if (slot.BadgeRing != null) slot.BadgeRing.gameObject.SetActive(visible);
+            if (slot.Badge != null) slot.Badge.gameObject.SetActive(visible);
+            if (slot.BadgeImage != null) slot.BadgeImage.gameObject.SetActive(visible);
+            if (slot.Outline != null) slot.Outline.gameObject.SetActive(visible);
+            if (!visible && slot.Glow != null) slot.Glow.gameObject.SetActive(false);
+            if (!visible && slot.Mirror != null) slot.Mirror.gameObject.SetActive(false);
         }
 
-        /// <summary>给桌面牌盖徽标（摸/打/过）；glow 为 true 时同时转出一圈金色光环。</summary>
-        private void PresentTableBadge(string text, Color color, bool glow)
+        /// <summary>给桌面牌盖徽标（摸/打/过）：打/摸用美术图，其余文字兜底；glow 为 true 时同时转出一圈金色光环。</summary>
+        private void PresentTableBadge(TableSlot slot, string text, Color color, bool glow)
         {
-            if (_tableBadge != null)
+            if (slot == null) return;
+            Sprite badgeSprite = null;
+            if (text == "打") badgeSprite = GameArt.Load("DiscardBadge");
+            else if (text == "摸") badgeSprite = GameArt.Load("DrawBadge");
+            bool useImage = badgeSprite != null && slot.BadgeImage != null;
+
+            SetTableBadgeVisible(slot, true);
+
+            bool tall = slot.Column.Count == 1;
+            if (slot.Mirror != null) slot.Mirror.gameObject.SetActive(tall);
+            if (slot.Outline != null) slot.Outline.color = color;
+
+            float badgeSize = tall ? TallBadgeSize : NormalBadgeSize;
+            if (useImage)
             {
-                _tableBadge.text = text;
-                _tableBadge.color = color;
+                // 美术图自带圆圈和字，不再叠圆环和文字。
+                if (slot.BadgeRing != null) slot.BadgeRing.gameObject.SetActive(false);
+                if (slot.Badge != null) slot.Badge.gameObject.SetActive(false);
+                slot.BadgeImage.gameObject.SetActive(true);
+                slot.BadgeImage.sprite = badgeSprite;
+                slot.BadgeImage.color = Color.white;
+                slot.BadgeImage.rectTransform.sizeDelta = new Vector2(badgeSize, badgeSize);
             }
-            if (_tableBadgeRing != null) _tableBadgeRing.color = color;
-            if (_tableOutline != null) _tableOutline.color = color;
-            SetTableBadgeVisible(true);
-            if (!glow || _tableGlow == null) return;
-            if (_tableGlowRoutine != null) StopCoroutine(_tableGlowRoutine);
-            _tableGlowRoutine = StartCoroutine(TableGlowRoutine());
+            else
+            {
+                if (slot.BadgeImage != null) slot.BadgeImage.gameObject.SetActive(false);
+                if (slot.BadgeRing != null)
+                {
+                    slot.BadgeRing.color = color;
+                    slot.BadgeRing.rectTransform.sizeDelta = new Vector2(badgeSize, badgeSize);
+                }
+                if (slot.Badge != null)
+                {
+                    slot.Badge.text = text;
+                    slot.Badge.color = color;
+                    slot.Badge.rectTransform.sizeDelta = new Vector2(badgeSize, badgeSize);
+                    slot.Badge.fontSize = tall ? 26 : 30;
+                }
+            }
+            if (!glow || slot.Glow == null) return;
+            if (slot.GlowRoutine != null) StopCoroutine(slot.GlowRoutine);
+            slot.GlowRoutine = StartCoroutine(TableGlowRoutine(slot));
         }
 
         /// <summary>摸牌到位后的金色光环：旋转着放大、淡出。</summary>
-        private IEnumerator TableGlowRoutine()
+        private IEnumerator TableGlowRoutine(TableSlot slot)
         {
-            var glow = _tableGlow;
+            var glow = slot != null ? slot.Glow : null;
+            if (glow == null) yield break;
             glow.gameObject.SetActive(true);
             var rect = glow.rectTransform;
             const float duration = 0.7f;
             float t = 0f;
-            while (t < duration && glow != null && _tableCard != null && _tableCard.gameObject.activeSelf)
+            while (t < duration && glow != null && slot.Root != null && slot.Root.gameObject.activeSelf)
             {
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / duration);
@@ -1463,8 +1800,9 @@ namespace ChangPai.Game
         }
 
         /// <summary>刚摆上桌的牌从 from 飞到各自在列里的位置，同时从缩小状态放大到桌面尺寸。</summary>
-        private IEnumerator FlyTableColumnIn(List<RectTransform> cards, Vector3 from, float startScale, float duration, int epoch)
+        private IEnumerator FlyTableColumnIn(TableSlot slot, List<RectTransform> cards, Vector3 from, float startScale, float duration, int epoch)
         {
+            if (slot == null || slot.Root == null) yield break;
             var flights = new List<Flight>();
             float baseScale = TableCardScale;
             for (int i = 0; i < cards.Count; i++)
@@ -1478,26 +1816,30 @@ namespace ChangPai.Game
                 {
                     Rect = rect,
                     From = from,
-                    To = _tableCard.TransformPoint(rect.localPosition),
+                    To = slot.Root.TransformPoint(rect.localPosition),
                     FromScale = s0,
                     ToScale = baseScale,
                 });
             }
             yield return StartCoroutine(RunFlights(flights, duration, epoch));
-            LayoutTableColumn();
+            LayoutTableColumn(slot);
         }
 
-        /// <summary>桌面上的牌正好是 seat 那边的 face 时把它取出来交给副露列继续飞；其余桌面内容清空。</summary>
+        /// <summary>某个出牌位上正好是 seat 打出的 face 时把它取出来交给副露列继续飞，并收走该出牌位的牌。</summary>
         private RectTransform TakeTableCard(CardInfo face, int seat)
         {
+            EnsureTableSlots();
             RectTransform taken = null;
-            if (TableCardShown && _tableSeat == seat && _tableColumn.Count == 1 &&
-                SameFace(_tableColumnFaces[0], face))
+            for (int i = 0; i < _tableSlots.Length; i++)
             {
-                taken = _tableColumn[0];
+                var slot = _tableSlots[i];
+                if (slot == null || !slot.Shown || slot.Seat != seat || slot.Column.Count != 1 ||
+                    slot.Faces.Count == 0 || !SameFace(slot.Faces[0], face)) continue;
+                taken = slot.Column[0];
                 taken.SetParent(transform, true);
+                ClearTableSlot(slot);
+                break;
             }
-            ClearTableCard();
             if (taken != null) _tempCards.Add(taken.gameObject);
             return taken;
         }
@@ -1605,22 +1947,21 @@ namespace ChangPai.Game
             var room = step.Room;
             int epoch = _actionEpoch;
 
-            string announce = step.Face != null ? "翻牌 " + CardText(step.Face) : "摸牌";
-            RecordAction(room, step.Seat, announce);
-            ShowSeatSoundText(room, step.Seat, announce);
+            // 摸/翻出的牌用大牌模型摆在摸牌者的出牌位，中间盖「摸」徽标；不再播文字提示。
             GameAudio.PlayDraw();
 
-            // 新的一手开始：上一手留在桌面上的牌到此收走，换成这次摸到的牌。
             var faces = new List<CardInfo> { step.Face };
             var cards = ShowTableColumn(room, step.Seat, faces, true);
             if (cards.Count == 0) yield break;
-            int view = _tableView;
+            var slot = SlotForSeat(room, step.Seat);
+            if (slot == null) yield break;
+            int view = slot.View;
             var drawn = cards[0].GetComponentInParent<CardView>();
             drawn.SetFaceUp(step.Face != null);
             Vector3 from = DrawOrigin;
-            yield return StartCoroutine(FlyTableColumnIn(cards, from, 0.3f, TableCardFlySeconds, epoch));
-            if (_actionEpoch != epoch || !TableCardShown) yield break;
-            PresentTableBadge("摸", DrawBadgeColor, true);
+            yield return StartCoroutine(FlyTableColumnIn(slot, cards, from, 0.3f, TableCardFlySeconds, epoch));
+            if (_actionEpoch != epoch || !slot.Shown) yield break;
+            PresentTableBadge(slot, "摸", DrawBadgeColor, true);
             PlaceCountdown(view);
 
             yield return StartCoroutine(WaitHold(drawPresentSeconds, epoch));
@@ -1628,10 +1969,11 @@ namespace ChangPai.Game
 
             if (step.Face != null || cards[0] == null) yield break;
 
-            // 进手的牌：牌背飞进摸牌者的手牌区后消失。
+            // 进手的牌：牌背飞进摸牌者的手牌区后消失（竖长牌的下半镜像、徽标和描边先收掉）。
+            SetTableBadgeVisible(slot, false);
             var handRoot = HandTargetOf(room, step.Seat);
             Vector3 to = handRoot != null ? HandCardPoint(handRoot) : from;
-            float scale = TableCardScale;
+            float scale = cards[0] != null ? cards[0].localScale.x : TableCardScale;
             var flight = new List<Flight>
             {
                 new Flight
@@ -1645,40 +1987,43 @@ namespace ChangPai.Game
             };
             yield return StartCoroutine(RunFlights(flight, TableCardFlySeconds, epoch));
             if (_actionEpoch != epoch) yield break;
-            ClearTableCard();
+            ClearTableSlot(slot);
             PlaceCountdown(view);
         }
 
         /// <summary>
-        /// 打出的牌落到 seat 的出牌位：同一座位上一张打出的牌还在时叠成一列（一次打出多张），
-        /// 否则先收走桌面上的旧牌。牌从手牌飞过来（拖牌出牌时牌已经在出牌区，直接落定），
+        /// 打出的牌落到 seat 的出牌位：每个座位只保留最近一次打出的牌，先收走该出牌位的旧牌再摆本次
+        /// （一次打出多张时叠成一列）。牌从手牌飞过来（拖牌出牌时牌已经在出牌区，直接落定），
         /// 到位后盖「打」徽标 + 蓝色描边。
         /// </summary>
         private IEnumerator PresentDiscardColumn(RoomState room, int seat, IList<CardInfo> faces, bool isFlip,
             bool fromCenter, bool instant, int epoch)
         {
             if (faces == null || faces.Count == 0 || cardPrefab == null) yield break;
+            var slot = SlotForSeat(room, seat);
+            if (slot == null) yield break;
 
-            bool stack = TableCardShown && !_tableIsDraw && _tableSeat == seat;
-            if (!stack) ShowTableColumn(room, seat, new List<CardInfo>(), false);
+            ShowTableColumn(room, seat, new List<CardInfo>(), false);
+            slot = SlotForSeat(room, seat);
+            if (slot == null) yield break;
 
-            var added = AppendTableCards(faces);
-            LayoutTableColumn();
-            SetTableBadgeVisible(false);
+            var added = AppendTableCards(slot, faces);
+            LayoutTableColumn(slot);
+            SetTableBadgeVisible(slot, false);
 
             if (!instant)
             {
                 var handRoot = HandTargetOf(room, seat);
                 Vector3 from = fromCenter
-                    ? PlayPosition(_tableView)
-                    : handRoot != null ? HandCardPoint(handRoot) : _tableCard.position;
-                yield return StartCoroutine(FlyTableColumnIn(added, from, 1f, discardFlySeconds, epoch));
-                if (_actionEpoch != epoch || !TableCardShown) yield break;
+                    ? PlayPosition(slot.View)
+                    : handRoot != null ? HandCardPoint(handRoot) : slot.Root.position;
+                yield return StartCoroutine(FlyTableColumnIn(slot, added, from, 1f, discardFlySeconds, epoch));
+                if (_actionEpoch != epoch || !slot.Shown) yield break;
             }
 
-            LayoutTableColumn();
-            PresentTableBadge(isFlip ? "过" : "打", DiscardBadgeColor, false);
-            PlaceCountdown(_tableView);
+            LayoutTableColumn(slot);
+            PresentTableBadge(slot, isFlip ? "过" : "打", DiscardBadgeColor, false);
+            PlaceCountdown(slot.View);
         }
 
         private IEnumerator RunDiscardStep(ActionStep step)
@@ -1691,16 +2036,16 @@ namespace ChangPai.Game
             if (ChangPaiCard.TryFrom(step.Card, out var model))
                 voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
 
-            string announce = (step.IsFlip ? "翻牌过 " : "打出 ") + CardText(step.Card);
-            RecordAction(room, step.Seat, announce);
-
-            bool reuse = TableCardShown && _tableIsDraw && _tableSeat == step.Seat &&
-                          _tableColumnFaces.Count > 0 && SameFace(_tableColumnFaces[0], step.Card);
+            // 谁打出什么牌直接用出牌位的大牌展示（中间盖「打」徽标），不再播文字提示。
+            var slot = SlotForSeat(room, step.Seat);
+            bool reuse = slot != null && slot.Shown && slot.IsDraw && slot.Seat == step.Seat &&
+                          slot.Faces.Count > 0 && SameFace(slot.Faces[0], step.Card);
             if (reuse)
             {
                 // 刚摸/翻出来的这张牌接着被打出去（或翻牌自动过）：牌留在原位，只把徽标换成「打」。
-                _tableIsDraw = false;
-                PresentTableBadge(step.IsFlip ? "过" : "打", DiscardBadgeColor, false);
+                slot.IsDraw = false;
+                LayoutTableColumn(slot);
+                PresentTableBadge(slot, step.IsFlip ? "过" : "打", DiscardBadgeColor, false);
             }
             else
             {
@@ -1709,7 +2054,6 @@ namespace ChangPai.Game
                 if (_actionEpoch != epoch) yield break;
             }
 
-            ShowSeatSoundText(room, step.Seat, announce);
             GameAudio.PlayDiscard(voice);
 
             // 牌留在桌面：等报牌播完再走下一步；被碰/吃/招走时由紧接着的副露步骤取走。
@@ -1898,19 +2242,11 @@ namespace ChangPai.Game
             if (first != null && ChangPaiCard.TryFrom(first, out var model))
                 voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
 
-            var names = new List<string>();
-            for (int i = 0; i < cmd.Cards.Count; i++)
-            {
-                if (cmd.Cards[i] != null) names.Add(CardText(cmd.Cards[i]));
-            }
-            string announce = "打出 " + string.Join(" ", names);
-            RecordAction(room, seat, announce);
-
+            // 谁打出什么牌直接用出牌位的大牌展示（中间盖「打」徽标），不再播文字提示。
             // 拖牌出牌时 HandView 已经把牌送到出牌区：直接在出牌位落定；点「打牌」按钮出牌才补一段从手牌飞过来的动画。
             yield return StartCoroutine(PresentDiscardColumn(room, seat, cmd.Cards, false, false, cmd.HandAlreadyRemoved, epoch));
             if (_actionEpoch != epoch || version != _selfDiscardVersion) yield break;
 
-            ShowSeatSoundText(room, seat, announce);
             GameAudio.PlayDiscard(voice);
 
             for (int i = 0; i < cmd.Cards.Count; i++)
@@ -2062,18 +2398,20 @@ namespace ChangPai.Game
 
             if (roomInfoText != null)
             {
-                string competition = string.IsNullOrEmpty(room.CompetitionId) ? string.Empty : $" · 比赛 {room.CompetitionId}";
-                // 匹配房不展示房间号和局数，只有创建房间（含训练房）展示
+                string competition = string.IsNullOrEmpty(room.CompetitionId) ? string.Empty : $"  比赛 {room.CompetitionId}";
+                // 匹配房没有房间号，显示底分；创建房间（含训练房）按效果图显示局数与比赛编号
                 roomInfoText.text = room.Matchmaking
                     ? $"底分 {room.BaseScore}{competition}"
-                    : $"房间 {room.RoomId} · 底分 {room.BaseScore} · 第 {room.RoundIndex}/{room.TotalRounds} 局{competition}";
+                    : $"局数{room.RoundIndex}/{room.TotalRounds}  比赛编号: {room.RoomId}{competition}";
             }
             if (potText != null)
-                potText.text = room.WallRemain > 0 ? $"余牌 {room.WallRemain}" : string.Empty;
+                potText.text = room.WallRemain > 0 ? room.WallRemain.ToString() : string.Empty;
 
             // 服务端 players 含全部玩家；显示位固定以自己为 0 号（最下方），其他人按座位顺序环绕。
             int selfSeat = FindSelfSeat(room);
             bool hasActiveSeat = room.State == 2 && (room.Phase == "playing" || room.Phase == "claiming");
+            int potLeftScore = 0;
+            int potRightScore = 0;
             for (int view = 0; view < seatViews.Length; view++)
             {
                 if (seatViews[view] == null) continue;
@@ -2083,12 +2421,16 @@ namespace ChangPai.Game
                     seatViews[view].Bind(seat);
                     // 当前操作玩家头像显示呼吸框
                     seatViews[view].SetCurrent(hasActiveSeat && seat.Seat == room.CurrentSeat);
+                    if (view == 1) potLeftScore = seat.Score;
+                    else if (view == 2) potRightScore = seat.Score;
                 }
                 else
                 {
                     seatViews[view].SetEmpty();
                 }
             }
+            if (_txtPotLeft != null) _txtPotLeft.text = potLeftScore.ToString();
+            if (_txtPotRight != null) _txtPotRight.text = potRightScore.ToString();
 
             RefreshProfileText(room);
 
@@ -2553,9 +2895,9 @@ namespace ChangPai.Game
         }
 
         private const float PlayAreaCardMaxSpacing = 36f;
-        /// <summary>min 档牌面原始宽高（32×39），显示时 1:1 不缩放。</summary>
+        /// <summary>min 档牌面显示宽高（按新图 50×60 的比例换算：宽固定 32，高 38.4）。</summary>
         private const float MinCardWidth = 32f;
-        private const float MinCardHeight = 39f;
+        private const float MinCardHeight = 38.4f;
         /// <summary>min 档牌面的高宽比，按它反推牌节点高度，图片不会被拉伸。</summary>
         private const float MinCardAspect = MinCardHeight / MinCardWidth;
 
@@ -2819,25 +3161,18 @@ namespace ChangPai.Game
                 if (view != null) view.ShowStatic(null);
         }
 
-        /// <summary>渲染中间最后出牌/翻牌。</summary>
         /// <summary>
-        /// 实时牌桌的桌面牌：动作队列已经把「谁摸/打了哪张牌」摆在出牌位，这里保持不动；
-        /// 桌面为空且还有牌等着别人响应时（进桌/重连），按快照把它补摆在原主人的出牌位。
+        /// 实时牌桌的桌面牌：动作队列已经把「谁摸/打了哪张牌」摆在各自出牌位并各自保留，这里保持不动；
+        /// 该座位出牌位为空且还有牌等着别人响应时（进桌/重连），按快照把它补摆在原主人的出牌位。
         /// </summary>
         private void RenderTableCard(RoomState room)
         {
             if (lastDiscardText != null) lastDiscardText.text = string.Empty;
+            EnsureTableSlots();
 
             if (room.State != 2 || room.Phase == "finished")
             {
-                if (TableCardShown) ClearTableCard();
-                else PlaceCountdown(-1);
-                return;
-            }
-
-            if (TableCardShown)
-            {
-                // 倒计时固定在正中，不随桌面牌移动。
+                ClearTableCard();
                 PlaceCountdown(-1);
                 return;
             }
@@ -2846,14 +3181,18 @@ namespace ChangPai.Game
             bool waiting = cards != null && cards.Count > 0 && (room.Phase == "claiming" || room.DrawAckRequired);
             if (waiting && cardPrefab != null)
             {
+                var last = cards[cards.Count - 1];
                 int seat = room.LastDiscardSeat >= 0 ? room.LastDiscardSeat : room.CurrentSeat;
-                ShowTableColumn(room, seat, new List<CardInfo> { cards[cards.Count - 1] }, room.LastCardIsDraw);
-                bool isDraw = room.LastCardIsDraw;
-                PresentTableBadge(isDraw ? "摸" : "打", isDraw ? DrawBadgeColor : DiscardBadgeColor, false);
-                PlaceCountdown(-1);
-                return;
+                var slot = SlotForSeat(room, seat);
+                if (slot != null && !slot.Shown)
+                {
+                    ShowTableColumn(room, seat, new List<CardInfo> { last }, room.LastCardIsDraw);
+                    PresentTableBadge(slot, room.LastCardIsDraw ? "摸" : "打",
+                        room.LastCardIsDraw ? DrawBadgeColor : DiscardBadgeColor, false);
+                }
             }
 
+            // 倒计时固定在正中，不随桌面牌移动。
             PlaceCountdown(-1);
         }
 
@@ -3190,15 +3529,17 @@ namespace ChangPai.Game
                 // 排到 UI 弹窗层之前，避免准备按钮盖在规则/退出等弹窗上面
                 var uiRoot = transform.Find("UI");
                 if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
-                rect.anchoredPosition = inviteButton != null ? new Vector2(175f, -180f) : new Vector2(0f, -180f);
+                rect.anchoredPosition = inviteButton != null ? new Vector2(-209.6f, PrepButtonY()) : new Vector2(0f, PrepButtonY());
             }
 
+            GameArt.Apply(readyButton.GetComponent<Image>(), "ReadyButton");
             _readyButtonText = readyButton.GetComponentInChildren<Text>(true);
             if (_readyButtonText != null)
             {
                 _readyButtonText.text = "准备";
-                _readyButtonText.fontSize = 40;
+                _readyButtonText.fontSize = 38;
                 _readyButtonText.fontStyle = FontStyle.Bold;
+                _readyButtonText.color = new Color32(0x7A, 0x2E, 0x18, 0xFF);
             }
 
             readyButton.gameObject.SetActive(false);
@@ -3248,7 +3589,15 @@ namespace ChangPai.Game
                 // 排到 UI 弹窗层之前，避免按钮盖在弹窗上面
                 var uiRoot = transform.Find("UI");
                 if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
-                rect.anchoredPosition = new Vector2(inviteButton != null ? -175f : -300f, -180f);
+                rect.anchoredPosition = new Vector2(inviteButton != null ? -330f : -420f, PrepButtonY());
+            }
+
+            var lastLabel = _lastSessionButton.GetComponentInChildren<Text>(true);
+            if (lastLabel != null)
+            {
+                lastLabel.fontSize = 26;
+                lastLabel.fontStyle = FontStyle.Bold;
+                lastLabel.color = new Color32(0xF2, 0xC7, 0x5C, 0xFF);
             }
 
             _lastSessionButton.gameObject.SetActive(false);
@@ -3347,6 +3696,14 @@ namespace ChangPai.Game
             TableReq.ChangeTable(OnActionFailed);
         }
 
+        /// <summary>底部准备按钮的中心 y：距画布底边约 422 画布单位（效果图位置）。</summary>
+        private float PrepButtonY()
+        {
+            var rootRect = transform as RectTransform;
+            float halfHeight = rootRect != null && rootRect.rect.height > 0f ? rootRect.rect.height * 0.5f : 1059.5f;
+            return -(halfHeight - 422f);
+        }
+
         /// <summary>邀请/准备/换桌/上场战绩同一条居中对齐；3 个及以上时统一缩小。</summary>
         private void LayoutPrepButtons()
         {
@@ -3359,23 +3716,45 @@ namespace ChangPai.Game
             int count = buttons.Count;
             if (count == 0) return;
 
-            float width, height, gap;
-            if (count <= 2)
+            // 效果图底部按钮：中心距底约 422 画布单位（按当前画布高度换算，横竖屏通用）。
+            float buttonY = PrepButtonY();
+
+            // 只有邀请 + 准备两个按钮时严格按效果图左右位置摆放。
+            if (count == 2 && inviteButton != null && readyButton != null
+                && buttons.Contains(inviteButton) && buttons.Contains(readyButton))
             {
-                width = 320f;
-                height = 110f;
-                gap = 30f;
+                var inviteRect = (RectTransform)inviteButton.transform;
+                inviteRect.sizeDelta = new Vector2(276.6f, 94.8f);
+                inviteRect.anchoredPosition = new Vector2(-209.6f, buttonY);
+                var readyRect = (RectTransform)readyButton.transform;
+                readyRect.sizeDelta = new Vector2(276.6f, 94.8f);
+                readyRect.anchoredPosition = new Vector2(170.5f, buttonY);
+                return;
+            }
+
+            float width, height, gap;
+            if (count == 1)
+            {
+                width = 276.6f;
+                height = 94.8f;
+                gap = 0f;
+            }
+            else if (count == 2)
+            {
+                width = 276.6f;
+                height = 94.8f;
+                gap = 40f;
             }
             else if (count == 3)
             {
-                width = 272f;
-                height = 94f;
+                width = 240f;
+                height = 86f;
                 gap = 18f;
             }
             else
             {
-                width = 240f;
-                height = 84f;
+                width = 210f;
+                height = 80f;
                 gap = 12f;
             }
 
@@ -3384,7 +3763,7 @@ namespace ChangPai.Game
             {
                 var rect = (RectTransform)buttons[i].transform;
                 rect.sizeDelta = new Vector2(width, height);
-                rect.anchoredPosition = new Vector2((i - (count - 1) * 0.5f) * step, -180f);
+                rect.anchoredPosition = new Vector2((i - (count - 1) * 0.5f) * step, buttonY);
             }
         }
 
@@ -4136,12 +4515,12 @@ namespace ChangPai.Game
                 return;
             }
 
-            // 操作按钮竖向排列；具体位置由预制件覆盖（横竖屏都贴屏幕最左侧）。
-            _actionBar.anchorMin = new Vector2(0f, 0.5f);
-            _actionBar.anchorMax = new Vector2(0f, 0.5f);
-            _actionBar.pivot = new Vector2(0f, 0.5f);
-            _actionBar.anchoredPosition = actionBarPosition;
-            _actionBar.sizeDelta = actionBarSize;
+            // 操作按钮以屏幕中心为基准排布（位置见 LayoutActionButtons，按效果图放在中右侧）。
+            _actionBar.anchorMin = new Vector2(0.5f, 0.5f);
+            _actionBar.anchorMax = new Vector2(0.5f, 0.5f);
+            _actionBar.pivot = new Vector2(0.5f, 0.5f);
+            _actionBar.anchoredPosition = Vector2.zero;
+            _actionBar.sizeDelta = Vector2.zero;
 
             _btnClaimHu = BindActionButton("_btnClaimHu", "胡", OnClaimHuClicked);
             _btnClaimPeng = BindActionButton("_btnClaimPeng", "碰", OnClaimPengClicked);
@@ -4151,6 +4530,21 @@ namespace ChangPai.Game
             _btnSelfWin = BindActionButton("_btnSelfWin", "自摸", OnSelfDrawWinClicked);
             _btnDiscardAction = BindActionButton("_btnDiscardAction", "打牌", OnDiscardActionClicked);
             _btnDeclareBao = BindActionButton("_btnDeclareBao", "爆牌", OnDeclareBaoClicked);
+
+            var recTag = _actionBar.Find("_imgBtnRecommend");
+            _btnRecommendTag = recTag != null ? recTag.GetComponent<Image>() : null;
+            if (_btnRecommendTag != null) _btnRecommendTag.gameObject.SetActive(false);
+
+            _chiPrompt = transform.Find("_trChiPrompt") as RectTransform;
+            if (_chiPrompt != null)
+            {
+                _chiPromptTitle = _chiPrompt.Find("_txtPromptTitle") != null
+                    ? _chiPrompt.Find("_txtPromptTitle").GetComponent<Text>() : null;
+                _chiPromptCards = _chiPrompt.Find("_trPromptCards") as RectTransform;
+                var promptTag = _chiPrompt.Find("_imgPromptRecommend");
+                _chiPromptRecommend = promptTag != null ? promptTag.gameObject : null;
+                _chiPrompt.gameObject.SetActive(false);
+            }
 
             _actionBar.gameObject.SetActive(false);
         }
@@ -4213,7 +4607,11 @@ namespace ChangPai.Game
 
             bool visible = claimActing || declaring || myTurn;
             _actionBar.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (!visible)
+            {
+                if (_chiPrompt != null) _chiPrompt.gameObject.SetActive(false);
+                return;
+            }
 
             SetButtonActive(_btnClaimHu, false);
             SetButtonActive(_btnClaimPeng, false);
@@ -4229,6 +4627,7 @@ namespace ChangPai.Game
             }
             _quadButtons.Clear();
             _activeActionButtons.Clear();
+            _recommendedActionButton = null;
 
             var rec = room.Recommendation;
             string recAction = rec != null ? rec.Action : string.Empty;
@@ -4273,7 +4672,75 @@ namespace ChangPai.Game
                     discardRecommended);
             }
 
+            RefreshChiPrompt(room, opts, rec, recAction, claimActing);
             LayoutActionButtons();
+        }
+
+        /// <summary>吃牌阶段的提示面板：吃牌标题 + 推荐标签 + 要吃的三张牌（效果图样式）。</summary>
+        private void RefreshChiPrompt(RoomState room, ClaimOptionsInfo opts, RecommendationInfo rec, string recAction, bool claimActing)
+        {
+            if (_chiPrompt == null) return;
+
+            bool show = claimActing && opts != null && opts.CanChi;
+            if (_chiPrompt.gameObject.activeSelf != show) _chiPrompt.gameObject.SetActive(show);
+            if (!show) return;
+
+            bool recommended = recAction == "claim_chi";
+            if (_chiPromptRecommend != null && _chiPromptRecommend.activeSelf != recommended)
+                _chiPromptRecommend.SetActive(recommended);
+            if (_chiPromptTitle != null) _chiPromptTitle.text = "吃\n牌";
+            ShowChiPromptCards(room, opts, rec, recommended);
+        }
+
+        private void ShowChiPromptCards(RoomState room, ClaimOptionsInfo opts, RecommendationInfo rec, bool recommended)
+        {
+            if (_chiPromptCards == null || cardPrefab == null) return;
+            for (int i = _chiPromptCards.childCount - 1; i >= 0; i--)
+                Destroy(_chiPromptCards.GetChild(i).gameObject);
+
+            var faces = new List<CardInfo>();
+            if (recommended && rec != null && rec.Cards.Count > 0)
+            {
+                for (int i = 0; i < rec.Cards.Count && faces.Count < 3; i++)
+                    if (rec.Cards[i] != null) faces.Add(rec.Cards[i]);
+            }
+            if (faces.Count == 0 && opts != null && opts.ChiOptions.Count > 0 && opts.ChiOptions[0] != null)
+            {
+                if (opts.ChiOptions[0].First != null) faces.Add(opts.ChiOptions[0].First);
+                if (opts.ChiOptions[0].Second != null) faces.Add(opts.ChiOptions[0].Second);
+            }
+            if (faces.Count == 2)
+            {
+                var last = LastDiscardCard(room);
+                if (last != null) faces.Add(last);
+            }
+            if (faces.Count == 0) return;
+
+            float prefabW = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x);
+            float prefabH = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.y);
+            const float tileW = 52f;
+            const float cardsHeight = 148f;
+            float scale = tileW / prefabW;
+            float tileH = prefabH * scale;
+            float step = faces.Count > 1 ? Mathf.Max(0f, (cardsHeight - tileH) / (faces.Count - 1)) : 0f;
+            float top = (faces.Count - 1) * step * 0.5f;
+
+            for (int i = 0; i < faces.Count; i++)
+            {
+                var clone = Instantiate(cardPrefab, _chiPromptCards);
+                clone.name = "_promptCard" + i;
+                clone.SetFaceSize(CardView.FaceSize.Min);
+                clone.Bind(faces[i]);
+                clone.SetFaceUp(true);
+                DisableInteraction(clone);
+                var rect = clone.Rect;
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(prefabW, prefabH);
+                rect.localScale = Vector3.one * scale;
+                rect.anchoredPosition = new Vector2(0f, top - i * step);
+            }
         }
 
         /// <summary>把当前可提/垅的牌各做成一个按钮（声明阶段与行牌阶段共用）。</summary>
@@ -4296,34 +4763,51 @@ namespace ChangPai.Game
 
             button.gameObject.SetActive(true);
             _activeActionButtons.Add(button);
+            if (recommended) _recommendedActionButton = button;
 
             var text = button.GetComponentInChildren<Text>();
             if (text != null)
             {
-                text.text = recommended ? label + " ·荐" : label;
-                text.color = recommended ? new Color32(0x3A, 0x2E, 0x10, 0xFF) : ActionTextColor;
+                text.text = label;
+                bool passive = button == _btnActionPass || button == _btnDeclareBao;
+                text.color = passive ? PassGlyphColor : ActionGlyphColor;
             }
 
             var image = button.GetComponent<Image>();
-            if (image != null) image.color = recommended ? ActionAccentColor : ActionButtonColor;
+            if (image != null) image.color = Color.white;
         }
 
         private void LayoutActionButtons()
         {
             int count = _activeActionButtons.Count;
-            if (count == 0) return;
+            if (count == 0)
+            {
+                if (_btnRecommendTag != null) _btnRecommendTag.gameObject.SetActive(false);
+                return;
+            }
 
-            const float gap = 10f;
-            const float width = 150f;
-            const float height = 76f;
-            float total = count * height + (count - 1) * gap;
-            float top = total * 0.5f - height * 0.5f;
-
+            float total = (count - 1) * ActionButtonPitch;
             for (int i = 0; i < count; i++)
             {
                 var rect = (RectTransform)_activeActionButtons[i].transform;
-                rect.sizeDelta = new Vector2(width, height);
-                rect.anchoredPosition = new Vector2(0f, top - i * (height + gap));
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(ActionButtonSize, ActionButtonSize);
+                rect.anchoredPosition = new Vector2(ActionCenterX - total * 0.5f + i * ActionButtonPitch, ActionCenterY);
+            }
+
+            // 推荐按钮上方挂「推荐」红签（效果图里在吃按钮右上方）。
+            if (_btnRecommendTag != null)
+            {
+                bool show = _recommendedActionButton != null && _activeActionButtons.Contains(_recommendedActionButton);
+                _btnRecommendTag.gameObject.SetActive(show);
+                if (show)
+                {
+                    var buttonRect = (RectTransform)_recommendedActionButton.transform;
+                    _btnRecommendTag.rectTransform.anchoredPosition =
+                        buttonRect.anchoredPosition + new Vector2(45.2f, 56.6f);
+                }
             }
         }
 
@@ -4331,6 +4815,7 @@ namespace ChangPai.Game
         private void HideActionBarUntilNextState()
         {
             if (_actionBar != null) _actionBar.gameObject.SetActive(false);
+            if (_chiPrompt != null) _chiPrompt.gameObject.SetActive(false);
         }
 
         private static void SetButtonActive(Button button, bool active)
@@ -4522,7 +5007,7 @@ namespace ChangPai.Game
         {
             if (uiManager == null) return;
             var room = TableManager.Room;
-            uiManager.Show<RulesPanel>(room != null ? room.RulesText : null);
+            uiManager.Show<RulesPanel>(room);
         }
 
         /// <summary>点击「距离」：用房内下发的经纬度本地计算并弹出三名玩家的距离示意图。</summary>
@@ -5249,10 +5734,11 @@ namespace ChangPai.Game
         private void ApplyReplayTableCard(RoomState room)
         {
             if (lastDiscardText != null) lastDiscardText.text = string.Empty;
+            EnsureTableSlots();
 
             if (room.State != 2 || room.Phase == "finished")
             {
-                if (TableCardShown) ClearTableCard();
+                ClearTableCard();
                 return;
             }
 
@@ -5260,19 +5746,22 @@ namespace ChangPai.Game
             bool waiting = cards != null && cards.Count > 0 && (room.Phase == "claiming" || room.DrawAckRequired);
             if (!waiting || cardPrefab == null)
             {
-                if (TableCardShown) ClearTableCard();
+                ClearTableCard();
                 return;
             }
 
             var last = cards[cards.Count - 1];
             int seat = room.LastDiscardSeat >= 0 ? room.LastDiscardSeat : room.CurrentSeat;
-            bool same = TableCardShown && _tableSeat == seat && _tableColumnFaces.Count == 1 &&
-                        SameFace(_tableColumnFaces[0], last) && _tableIsDraw == room.LastCardIsDraw;
+            var slot = SlotForSeat(room, seat);
+            if (slot == null) return;
+            bool same = slot.Shown && slot.Seat == seat && slot.Faces.Count == 1 &&
+                        SameFace(slot.Faces[0], last) && slot.IsDraw == room.LastCardIsDraw;
             if (!same)
             {
+                ClearTableCard();
                 ShowTableColumn(room, seat, new List<CardInfo> { last }, room.LastCardIsDraw);
-                bool isDraw = room.LastCardIsDraw;
-                PresentTableBadge(isDraw ? "摸" : "打", isDraw ? DrawBadgeColor : DiscardBadgeColor, false);
+                PresentTableBadge(slot, room.LastCardIsDraw ? "摸" : "打",
+                    room.LastCardIsDraw ? DrawBadgeColor : DiscardBadgeColor, false);
             }
             PlaceCountdown(-1);
         }

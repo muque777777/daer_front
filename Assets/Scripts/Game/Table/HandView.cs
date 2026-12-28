@@ -1350,5 +1350,15 @@ namespace ChangPai.Game
             Vector3 world = playLine.TransformPoint(playLine.rect.center);
             return Root.InverseTransformPoint(world);
         }
+
+        /// <summary>出牌线中心的世界坐标：拖拽出牌时牌停在这里，桌面出牌位大牌从这里起飞。</summary>
+        public Vector3 PlayLineWorldPoint
+        {
+            get
+            {
+                if (playLine == null) return transform.position;
+                return playLine.TransformPoint(playLine.rect.center);
+            }
+        }
     }
 }

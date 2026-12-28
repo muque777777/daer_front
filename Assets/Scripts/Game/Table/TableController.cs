@@ -192,15 +192,22 @@ namespace ChangPai.Game
         private Text _chiPromptTitle;
         private RectTransform _chiPromptCards;
         private GameObject _chiPromptRecommend;
+        // 吃牌多选：面板里每个吃法占一列（两张小牌），点选后按「吃」直接按选中吃法吃。
+        private int _chiOptionIndex = -1;
+        private string _chiOptionKey = string.Empty;
+        private bool _chiOptionPicked;
+        private const float ChiPromptSingleWidth = 156.6f;
+        private const float ChiPromptOptionPitch = 58f;
+        private const float ChiPromptLeft = 78.3f;
         private static readonly Color ActionTextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
         private static readonly Color ActionButtonColor = new Color32(0x1F, 0x6F, 0x5B, 0xFF);
         private static readonly Color ActionAccentColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
         private static readonly Color ActionGlyphColor = new Color(0.45f, 0.88f, 0.77f, 1f);
         private static readonly Color PassGlyphColor = new Color(0.86f, 0.87f, 0.86f, 1f);
-        private const float ActionButtonSize = 96f;
-        private const float ActionButtonPitch = 170f;
-        private const float ActionCenterX = 182.6f;
-        private const float ActionCenterY = -128f;
+        private const float ActionButtonSize = 102f;
+        private const float ActionButtonPitch = 150f;
+        private const float ActionCenterX = 199f;
+        private const float ActionCenterY = -123f;
         private const float TallDiscardWidth = 93f;
 
         private Text _exitButtonText;
@@ -1260,6 +1267,9 @@ namespace ChangPai.Game
 
         /// <summary>桌面牌宽（画布像素）：Mid 档牌面按这个宽度显示。</summary>
         private const float TableCardWidth = 112f;
+        /// <summary>竖长桌面大牌（摸/打单张）宽（画布像素）：Max 档竖长双牌面，按效果图 95.7 宽显示。</summary>
+        private const float TableMaxCardWidth = 95.7f;
+        private const float TableMaxCardAspect = 330f / 114f;
         /// <summary>桌面牌徽标尺寸（画布像素）：竖长单张牌按效果图放大到 62，多张叠列保持 48。</summary>
         private const float TallBadgeSize = 62f;
         private const float NormalBadgeSize = 48f;
@@ -1302,6 +1312,8 @@ namespace ChangPai.Game
             public int View = -1;
             /// <summary>true 表示桌面上的牌是摸/翻出来的（徽标「摸」），false 表示打出的牌（徽标「打」）。</summary>
             public bool IsDraw;
+            /// <summary>单张竖长牌用 Max 档双牌面图（效果图里的摸/打大牌）。</summary>
+            public bool MaxFace;
             public bool Shown => Root != null && Root.gameObject.activeSelf;
         }
 
@@ -1344,6 +1356,7 @@ namespace ChangPai.Game
             if (slot == null) return;
             slot.Seat = -1;
             slot.IsDraw = false;
+            slot.MaxFace = false;
             slot.Column.Clear();
             slot.Faces.Clear();
             if (slot.GlowRoutine != null)
@@ -1565,13 +1578,13 @@ namespace ChangPai.Game
             slot.Root.position = PlayPosition(slot.View);
             slot.Root.gameObject.SetActive(true);
             SetTableBadgeVisible(slot, false);
-            var cards = AppendTableCards(slot, faces);
+            var cards = AppendTableCards(slot, faces, faces != null && faces.Count == 1);
             LayoutTableColumn(slot);
             return cards;
         }
 
-        /// <summary>把 faces 追加到桌面牌列的末尾（最下面），返回新加进来的牌。</summary>
-        private List<RectTransform> AppendTableCards(TableSlot slot, IList<CardInfo> faces)
+        /// <summary>把 faces 追加到桌面牌列的末尾（最下面），返回新加进来的牌。单张竖长牌用 Max 档双牌面图。</summary>
+        private List<RectTransform> AppendTableCards(TableSlot slot, IList<CardInfo> faces, bool maxFace = false)
         {
             var added = new List<RectTransform>();
             if (slot == null || slot.Root == null || faces == null || cardPrefab == null) return added;
@@ -1579,15 +1592,18 @@ namespace ChangPai.Game
             {
                 var clone = Instantiate(cardPrefab, slot.Root);
                 clone.name = "_tableCard" + slot.Column.Count;
-                clone.SetFaceSize(CardView.FaceSize.Mid);
+                clone.SetFaceSize(maxFace ? CardView.FaceSize.Max : CardView.FaceSize.Mid);
                 clone.Bind(faces[i]);
                 clone.SetFaceUp(true);
                 DisableInteraction(clone);
                 var rect = clone.Rect;
+                float prefabW = Mathf.Max(1f, rect.sizeDelta.x);
+                rect.sizeDelta = new Vector2(prefabW, prefabW * clone.FaceAspect);
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchorMin = new Vector2(0.5f, 0.5f);
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.localRotation = Quaternion.identity;
+                if (maxFace) slot.MaxFace = true;
                 slot.Column.Add(rect);
                 slot.Faces.Add(faces[i]);
                 added.Add(rect);
@@ -1602,7 +1618,25 @@ namespace ChangPai.Game
             float cardH = TableCardHeight;
             bool tall = slot.Column.Count == 1;
 
-            if (tall)
+            if (tall && slot.MaxFace)
+            {
+                // 效果图样式：单张 Max 档竖长双牌面图（上下各一个牌面），中间盖「打/摸」徽标。
+                float prefabW = cardPrefab != null ? Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x) : TableCardWidth;
+                float tallH = TableMaxCardWidth * TableMaxCardAspect;
+                var top = slot.Column[0];
+                if (top != null)
+                {
+                    top.anchoredPosition = Vector2.zero;
+                    top.localScale = Vector3.one * (TableMaxCardWidth / prefabW);
+                    top.localEulerAngles = Vector3.zero;
+                }
+                if (slot.Mirror != null) slot.Mirror.gameObject.SetActive(false);
+                if (slot.Outline != null)
+                    slot.Outline.rectTransform.sizeDelta = new Vector2(TableMaxCardWidth + 14f, tallH + 14f);
+                if (slot.Glow != null)
+                    slot.Glow.rectTransform.sizeDelta = new Vector2(TableMaxCardWidth + 64f, tallH + 64f);
+            }
+            else if (tall)
             {
                 // 效果图样式：上下各一张牌面（下面倒转 180°）+ 中间「打/摸」徽标，整张牌竖长约 2 倍牌高。
                 float prefabW = cardPrefab != null ? Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x) : TableCardWidth;
@@ -1676,7 +1710,8 @@ namespace ChangPai.Game
             SetTableBadgeVisible(slot, true);
 
             bool tall = slot.Column.Count == 1;
-            if (slot.Mirror != null) slot.Mirror.gameObject.SetActive(tall);
+            // Max 档竖长牌自带上下两个牌面，不再叠镜像牌。
+            if (slot.Mirror != null) slot.Mirror.gameObject.SetActive(tall && !slot.MaxFace);
             if (slot.Outline != null) slot.Outline.color = color;
 
             float badgeSize = tall ? TallBadgeSize : NormalBadgeSize;
@@ -1804,7 +1839,9 @@ namespace ChangPai.Game
         {
             if (slot == null || slot.Root == null) yield break;
             var flights = new List<Flight>();
-            float baseScale = TableCardScale;
+            float prefabW = cardPrefab != null ? Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x) : TableCardWidth;
+            // 单张竖长牌用 Max 档宽度，飞行途中和落位后大小一致。
+            float baseScale = slot.MaxFace ? TableMaxCardWidth / prefabW : TableCardScale;
             for (int i = 0; i < cards.Count; i++)
             {
                 var rect = cards[i];
@@ -1837,6 +1874,16 @@ namespace ChangPai.Game
                     slot.Faces.Count == 0 || !SameFace(slot.Faces[0], face)) continue;
                 taken = slot.Column[0];
                 taken.SetParent(transform, true);
+                // 出牌位上的大牌是 Max 竖长双牌面，副露列用 Mid 档叠牌：取走时换回 Mid 比例再飞。
+                var takenView = taken.GetComponent<CardView>();
+                if (takenView != null && takenView.Data != null)
+                {
+                    takenView.SetFaceSize(CardView.FaceSize.Mid);
+                    takenView.Bind(takenView.Data);
+                    float takenW = Mathf.Max(1f, taken.sizeDelta.x);
+                    taken.sizeDelta = new Vector2(takenW, takenW * takenView.FaceAspect);
+                    taken.localRotation = Quaternion.identity;
+                }
                 ClearTableSlot(slot);
                 break;
             }
@@ -1862,11 +1909,8 @@ namespace ChangPai.Game
         private float ComputeMeldFit(RectTransform root, bool fromRight, int columnsCount, int maxRows)
         {
             if (root == null || columnsCount <= 0) return 1f;
-            float prefabW = cardPrefab != null ? Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x) : 1f;
-            float prefabH = cardPrefab != null ? Mathf.Max(1f, cardPrefab.Rect.sizeDelta.y) : 1f;
-            float meldCardH = MeldCardWidth * prefabH / prefabW;
             float needW = (columnsCount - 1) * MeldColumnStep + MeldCardWidth;
-            float needH = maxRows > 1 ? meldCardH + (maxRows - 1) * MeldRowStep : meldCardH;
+            float needH = maxRows > 1 ? MeldCardHeight + (maxRows - 1) * MeldRowStep : MeldCardHeight;
             float availW = root.rect.width;
             float availH = root.rect.height;
             var canvas = root.GetComponentInParent<Canvas>();
@@ -1932,13 +1976,13 @@ namespace ChangPai.Game
             var root = meldRoots != null && view >= 0 && view < meldRoots.Length ? meldRoots[view] : null;
             if (root == null) return PlayPosition(view);
             float cardW = MeldCardWidth * fit;
-            float cardH = MeldCardWidth * TableCardHeight / TableCardWidth * fit;
+            float cardH = MeldCardHeight * fit;
             float height = cardH + (rows - 1) * MeldRowStep * fit;
-            float top = root.TransformPoint(new Vector3(0f, root.rect.yMax, 0f)).y;
+            float bottom = root.TransformPoint(new Vector3(0f, root.rect.yMin, 0f)).y;
             float x = fromRight
                 ? root.TransformPoint(new Vector3(root.rect.xMax - 8f - column * MeldColumnStep * fit - cardW * 0.5f, 0f, 0f)).x
                 : root.TransformPoint(new Vector3(root.rect.xMin + column * MeldColumnStep * fit + cardW * 0.5f, 0f, 0f)).x;
-            return new Vector3(x, top - height * 0.5f, 0f);
+            return new Vector3(x, bottom + height * 0.5f, 0f);
         }
 
         private IEnumerator RunDrawStep(ActionStep step)
@@ -1997,7 +2041,7 @@ namespace ChangPai.Game
         /// 到位后盖「打」徽标 + 蓝色描边。
         /// </summary>
         private IEnumerator PresentDiscardColumn(RoomState room, int seat, IList<CardInfo> faces, bool isFlip,
-            bool fromCenter, bool instant, int epoch)
+            bool fromCenter, bool instant, int epoch, Vector3? fromOverride = null)
         {
             if (faces == null || faces.Count == 0 || cardPrefab == null) yield break;
             var slot = SlotForSeat(room, seat);
@@ -2007,16 +2051,16 @@ namespace ChangPai.Game
             slot = SlotForSeat(room, seat);
             if (slot == null) yield break;
 
-            var added = AppendTableCards(slot, faces);
+            var added = AppendTableCards(slot, faces, faces.Count == 1);
             LayoutTableColumn(slot);
             SetTableBadgeVisible(slot, false);
 
             if (!instant)
             {
                 var handRoot = HandTargetOf(room, seat);
-                Vector3 from = fromCenter
+                Vector3 from = fromOverride ?? (fromCenter
                     ? PlayPosition(slot.View)
-                    : handRoot != null ? HandCardPoint(handRoot) : slot.Root.position;
+                    : handRoot != null ? HandCardPoint(handRoot) : slot.Root.position);
                 yield return StartCoroutine(FlyTableColumnIn(slot, added, from, 1f, discardFlySeconds, epoch));
                 if (_actionEpoch != epoch || !slot.Shown) yield break;
             }
@@ -2152,7 +2196,7 @@ namespace ChangPai.Game
             var meldRoot = meldRoots != null && view >= 0 && view < meldRoots.Length ? meldRoots[view] : null;
             bool fromRight = MeldFromRight(meldRoot);
             float fit = ComputeMeldFitAll(room, FindSelfSeat(room));
-            float meldCardH = MeldCardWidth * cardH / TableCardWidth * fit;
+            float meldCardH = MeldCardHeight * fit;
             float meldH = meldCardH + (rows - 1) * MeldRowStep * fit;
             Vector3 target = MeldColumnCenter(view, column, rows, fromRight, fit);
             flights.Clear();
@@ -2243,8 +2287,27 @@ namespace ChangPai.Game
                 voice = model.Case == ChangPaiCase.Large ? 10 + (int)model.Rank : (int)model.Rank;
 
             // 谁打出什么牌直接用出牌位的大牌展示（中间盖「打」徽标），不再播文字提示。
-            // 拖牌出牌时 HandView 已经把牌送到出牌区：直接在出牌位落定；点「打牌」按钮出牌才补一段从手牌飞过来的动画。
-            yield return StartCoroutine(PresentDiscardColumn(room, seat, cmd.Cards, false, false, cmd.HandAlreadyRemoved, epoch));
+            // 刚摸/翻出来的这张牌接着被打出去：牌留在原位，只把徽标换成「打」。
+            var slot = SlotForSeat(room, seat);
+            bool reuse = cmd.Cards.Count == 1 && cmd.Cards[0] != null && slot != null && slot.Shown &&
+                         slot.IsDraw && slot.Seat == seat && slot.Faces.Count == 1 &&
+                         SameFace(slot.Faces[0], cmd.Cards[0]);
+            if (reuse)
+            {
+                slot.IsDraw = false;
+                LayoutTableColumn(slot);
+                PresentTableBadge(slot, "打", DiscardBadgeColor, false);
+            }
+            // 拖牌出牌时牌已停在出牌线上：从出牌线飞到出牌位大牌；点「打牌」按钮出牌则从手牌区飞过来。
+            else if (cmd.HandAlreadyRemoved && handView != null)
+            {
+                yield return StartCoroutine(PresentDiscardColumn(room, seat, cmd.Cards, false, false, false, epoch,
+                    handView.PlayLineWorldPoint));
+            }
+            else
+            {
+                yield return StartCoroutine(PresentDiscardColumn(room, seat, cmd.Cards, false, false, false, epoch));
+            }
             if (_actionEpoch != epoch || version != _selfDiscardVersion) yield break;
 
             GameAudio.PlayDiscard(voice);
@@ -2470,6 +2533,7 @@ namespace ChangPai.Game
             RenderMelds(room);
             RenderRevealedHands(room);
             RenderLastDiscard(room);
+            RenderRivers(room);
             UpdateAudioStateDiff(room);
 
             RefreshStateText(room);
@@ -2908,12 +2972,178 @@ namespace ChangPai.Game
             ClearCards(playAreaRoots);
         }
 
-        /// <summary>副露牌宽：比桌面牌小，靠边摆成一列列的竖列。</summary>
-        private const float MeldCardWidth = 56f;
+        // ============================== 牌河（Min 小牌横排 + 打/翻小签） ==============================
+        // 效果图位置：左右两家的牌河在各自头像下方靠屏幕边缘横排，自己的牌河在自己副露区上方靠左；
+        // 牌用 Min 档小牌，每张牌底部压「打 / 翻」小签。每个座位最新那张牌由出牌位的大牌展示，牌河只铺更早的。
+        private const float RiverTileWidth = 41.8f;
+        private const float RiverTileHeight = 50.2f;
+        private const float RiverPitch = 45.5f;
+        private const float RiverRowStep = 54.2f;
+        private const int RiverPerRow = 4;
+        private const float RiverTagWidth = 41.8f;
+        private const float RiverTagHeight = 17.4f;
+        private const float RiverTagLift = 5.2f;
+        /// <summary>牌河块底边相对副露区上沿的偏移（画布像素）：效果图里牌河紧贴在副露区上方。</summary>
+        private const float RiverAboveMeld = 4f;
+
+        private RectTransform _riverRoot;
+        private Sprite _riverTagDiscard;
+        private Sprite _riverTagFlip;
+
+        /// <summary>牌河容器：运行时创建，压在牌桌背景之上、出牌位大牌和副露之下。</summary>
+        private RectTransform RiverRoot
+        {
+            get
+            {
+                if (_riverRoot != null) return _riverRoot;
+                var go = new GameObject("_trRivers", typeof(RectTransform));
+                go.transform.SetParent(transform, false);
+                _riverRoot = (RectTransform)go.transform;
+                _riverRoot.anchorMin = new Vector2(0.5f, 0.5f);
+                _riverRoot.anchorMax = new Vector2(0.5f, 0.5f);
+                _riverRoot.pivot = new Vector2(0.5f, 0.5f);
+                _riverRoot.anchoredPosition = Vector2.zero;
+                _riverRoot.sizeDelta = Vector2.zero;
+                var anchor = transform.Find("_tableCard");
+                if (anchor == null && meldRoots != null && meldRoots.Length > 0 && meldRoots[0] != null) anchor = meldRoots[0];
+                if (anchor != null) _riverRoot.SetSiblingIndex(anchor.GetSiblingIndex());
+                return _riverRoot;
+            }
+        }
+
+        /// <summary>牌河块底边（右家为右下角）在本面板坐标系里的位置：贴着该座位副露区的上沿、靠屏幕边。</summary>
+        private Vector2 RiverAnchor(int view, bool fromRight)
+        {
+            var mroot = meldRoots != null && view >= 0 && view < meldRoots.Length ? meldRoots[view] : null;
+            if (mroot == null) return new Vector2(fromRight ? 457.1f : -457.1f, 542.9f);
+            float rx = fromRight ? mroot.rect.xMax : mroot.rect.xMin;
+            float ry = mroot.rect.yMax;
+            var local = transform.InverseTransformPoint(mroot.TransformPoint(new Vector3(rx, ry, 0f)));
+            return new Vector2(local.x, local.y - RiverAboveMeld);
+        }
+
+        /// <summary>按快照把三个座位的牌河铺成横排小牌（带打/翻小签）。</summary>
+        private void RenderRivers(RoomState room)
+        {
+            var root = RiverRoot;
+            if (root == null) return;
+            for (int i = root.childCount - 1; i >= 0; i--)
+                Destroy(root.GetChild(i).gameObject);
+
+            if (room == null || room.State != 2 || cardPrefab == null) return;
+            EnsureTableSlots();
+
+            int selfSeat = FindSelfSeat(room);
+            int viewCount = playAreaRoots != null && playAreaRoots.Length > 0 ? playAreaRoots.Length : 3;
+            var map = room.GetPlayedSeatMap();
+
+            // 按出牌顺序收集每个座位的牌河（牌 Id + 是否翻牌）。
+            var rows = new List<int>[viewCount];
+            for (int v = 0; v < viewCount; v++) rows[v] = new List<int>();
+            if (map != null)
+            {
+                foreach (var id in room.TableCards)
+                {
+                    if (id <= 0 || !map.TryGetValue(id, out int seat) || seat < 0) continue;
+                    int view = SeatToViewIndex(seat, selfSeat, viewCount);
+                    if (view < 0 || view >= viewCount) continue;
+                    rows[view].Add(id);
+                }
+            }
+
+            if (_riverTagDiscard == null) _riverTagDiscard = GameArt.Load("DiscardTagSmall");
+            if (_riverTagFlip == null) _riverTagFlip = GameArt.Load("FlipTagSmall");
+
+            float prefabW = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x);
+            float scale = RiverTileWidth / prefabW;
+
+            for (int view = 0; view < viewCount; view++)
+            {
+                var list = rows[view];
+                if (list.Count == 0) continue;
+
+                // 出牌位大牌正在展示的那张（该座位最新一张）不重复铺进牌河。
+                if (view < _tableSlots.Length)
+                {
+                    var slot = _tableSlots[view];
+                    if (slot != null && slot.Shown && slot.Faces.Count == 1 && slot.Faces[0] != null)
+                    {
+                        var shown = slot.Faces[0];
+                        int lastId = list[list.Count - 1];
+                        var lastInfo = ChangPaiCard.GetById(lastId);
+                        bool sameId = shown.Id > 0 && shown.Id == lastId;
+                        bool sameFace = lastInfo != null && lastInfo.Rank == shown.Rank &&
+                                        (lastInfo.Suit == 1 ? 1 : 0) == (shown.Suit == 1 ? 1 : 0);
+                        if (sameId || sameFace) list.RemoveAt(list.Count - 1);
+                    }
+                }
+                if (list.Count == 0) continue;
+
+                bool fromRight = view == 2;
+                Vector2 anchor = RiverAnchor(view, fromRight);
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    int id = list[i];
+                    var info = ChangPaiCard.GetById(id);
+                    if (info == null || info.Rank < 1 || info.Rank > 10) continue;
+                    var card = new CardInfo { Id = id, Rank = info.Rank, Suit = info.Suit == 1 ? 1 : 0 };
+                    bool isFlip = room.TableCardFlips != null && room.TableCardFlips.TryGetValue(id, out bool f) && f;
+
+                    var clone = Instantiate(cardPrefab, root);
+                    clone.name = $"River_{view}_{i}";
+                    clone.SetFaceSize(CardView.FaceSize.Min);
+                    clone.Bind(card);
+                    clone.SetFaceUp(true);
+                    DisableInteraction(clone);
+                    var rect = clone.Rect;
+                    rect.sizeDelta = new Vector2(prefabW, prefabW * clone.FaceAspect);
+                    rect.anchorMin = new Vector2(0.5f, 0.5f);
+                    rect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    rect.localRotation = Quaternion.identity;
+                    rect.localScale = Vector3.one * scale;
+
+                    int col = i % RiverPerRow;
+                    int rowIndex = i / RiverPerRow;
+                    float x = fromRight
+                        ? anchor.x - col * RiverPitch - RiverTileWidth * 0.5f
+                        : anchor.x + col * RiverPitch + RiverTileWidth * 0.5f;
+                    float y = anchor.y + rowIndex * RiverRowStep + RiverTileHeight * 0.5f;
+                    rect.anchoredPosition = new Vector2(x, y);
+
+                    // 牌底压「打 / 翻」小签（效果图样式）。
+                    var tagSprite = isFlip ? _riverTagFlip : _riverTagDiscard;
+                    if (tagSprite == null) continue;
+                    var tagGo = new GameObject("RiverTag", typeof(RectTransform), typeof(Image));
+                    tagGo.transform.SetParent(rect, false);
+                    var tagRect = (RectTransform)tagGo.transform;
+                    tagRect.anchorMin = new Vector2(0.5f, 0f);
+                    tagRect.anchorMax = new Vector2(0.5f, 0f);
+                    tagRect.pivot = new Vector2(0.5f, 0.5f);
+                    float inv = 1f / Mathf.Max(0.01f, scale);
+                    tagRect.sizeDelta = new Vector2(RiverTagWidth * inv, RiverTagHeight * inv);
+                    tagRect.anchoredPosition = new Vector2(0f, RiverTagLift * inv);
+                    var tagImg = tagGo.GetComponent<Image>();
+                    tagImg.sprite = tagSprite;
+                    tagImg.color = Color.white;
+                    tagImg.preserveAspect = false;
+                    tagImg.raycastTarget = false;
+                }
+            }
+        }
+
+        /// <summary>副露牌宽（画布像素）：效果图里副露用 Min 档小牌，宽 41.8（牌面 50×60）。</summary>
+        private const float MeldCardWidth = 41.8f;
+        /// <summary>副露牌高：按 Min 档 50×60 的比例。</summary>
+        private const float MeldCardHeight = MeldCardWidth * 1.2f;
         /// <summary>同一副露内上下两张的间距：露出约七成牌高，保证每张牌的大字都看得清。</summary>
-        private const float MeldRowStep = 62f;
-        /// <summary>多个副露之间的横向间距。</summary>
-        private const float MeldColumnStep = 60f;
+        private const float MeldRowStep = 36.9f;
+        /// <summary>多个副露之间的横向间距（效果图测量）。</summary>
+        private const float MeldColumnStep = 46.5f;
+        /// <summary>副露列底部金色圆箭头徽标：直径与距列底的高度（画布像素，效果图测量）。</summary>
+        private const float MeldBadgeSize = 24.4f;
+        private const float MeldBadgeLift = 13.5f;
 
         /// <summary>牌面角标配色：出牌/翻牌/副露类型/来源。</summary>
         private static readonly Color DiscardCornerColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
@@ -2981,28 +3211,23 @@ namespace ChangPai.Game
                 if (columns.Count > shown && !_meldRevealPending[view])
                     StartCoroutine(RevealMeldRoutine(room, view, shown, columns.Count));
 
-                // 从副露区左上角起排：列向右、行向下（副露区位置由预制件决定）。
-                float startX = 0f;
-
-                // 靠屏幕右边的座位（副露区在画面右半）改成贴着副露区右上角从右往左排，避免排到屏幕右边被裁掉。
+                // 靠屏幕右边的座位（副露区在画面右半）改成贴着副露区右下角从右往左排，避免排到屏幕右边被裁掉。
                 bool fromRight = MeldFromRight(root);
 
                 // 副露牌大小：三个座位统一用同一套大小（放不下时统一缩小），避免各座位大小不一。
                 float prefabW = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x);
-                float prefabH = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.y);
-                float meldCardH = MeldCardWidth * prefabH / prefabW;
                 float fit = sharedFit;
+                float meldScale = MeldCardWidth / prefabW * fit;
+                var badgeSprite = GameArt.Load("MeldArrowBadge");
 
                 for (int column = 0; column < shown; column++)
                 {
                     var meld = columns[column];
                     // 垅是暗四张：只亮最上面那张，其余盖牌背。
                     bool concealed = meld.Kind == (int)Api.MeldKind.MeldLong;
-                    // 来源牌固定放在该副露最后一张（服务端组装约定）：碰/吃/招才能标出来源。
-                    int sourceIndex = meld.FromSeat >= 0 ? meld.Cards.Count - 1 : -1;
-                    float meldScale = MeldCardWidth / prefabW * fit;
+                    int rows = meld.Cards.Count;
 
-                    for (int row = 0; row < meld.Cards.Count; row++)
+                    for (int row = 0; row < rows; row++)
                     {
                         var clone = Instantiate(cardPrefab, root);
                         clone.name = $"Meld_{view}_{column}_{row}";
@@ -3010,30 +3235,42 @@ namespace ChangPai.Game
                         var rect = clone.Rect;
                         float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
 
-                        clone.SetFaceSize(CardView.FaceSize.Mid);
+                        clone.SetFaceSize(CardView.FaceSize.Min);
                         clone.Bind(meld.Cards[row]);
                         DisableInteraction(clone);
+                        // Min 档牌面比例和预制件默认（Mid）不同，按牌面比例改高度，图片不被拉伸。
+                        rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * clone.FaceAspect);
 
+                        // 列底贴着副露区下沿、自下而上叠：row 0 在最上面，最后一张在列底。
                         float anchorX = fromRight ? 1f : 0f;
-                        rect.anchorMin = new Vector2(anchorX, 1f);
-                        rect.anchorMax = new Vector2(anchorX, 1f);
-                        rect.pivot = new Vector2(anchorX, 1f);
+                        rect.anchorMin = new Vector2(anchorX, 0f);
+                        rect.anchorMax = new Vector2(anchorX, 0f);
+                        rect.pivot = new Vector2(anchorX, 0f);
                         float dir = fromRight ? -1f : 1f;
                         float offsetX = fromRight ? 8f : 0f; // 从右往左排时右边留一点边距，不贴屏幕边
-                        rect.anchoredPosition = new Vector2(-offsetX + dir * (startX + column * MeldColumnStep * fit), -row * MeldRowStep * fit);
-                        rect.localScale = Vector3.one * (MeldCardWidth / prefabWidth * fit);
+                        rect.anchoredPosition = new Vector2(-offsetX + dir * (column * MeldColumnStep * fit), (rows - 1 - row) * MeldRowStep * fit);
+                        rect.localScale = Vector3.one * meldScale;
 
                         if (concealed && row > 0) clone.SetFaceUp(false);
 
-                        // 角标：第一张标副露类型（碰/吃/招/垅/坎/比），来源牌标「源 / 翻」。
-                        if (row == 0)
+                        // 列底那张牌压一枚金色圆箭头徽标（效果图样式）：左半屏朝左、右半屏朝右。
+                        if (row == rows - 1 && badgeSprite != null)
                         {
-                            clone.SetCorner(MeldKindLabel(meld), MeldCornerColor, meldScale);
-                        }
-                        else if (row == sourceIndex)
-                        {
-                            bool selfFlip = meld.FromSeat == seatInfo.Seat;
-                            clone.SetCorner(selfFlip ? "翻" : "源", SourceCornerColor, meldScale);
+                            var badgeGo = new GameObject("MeldBadge", typeof(RectTransform), typeof(Image));
+                            badgeGo.transform.SetParent(rect, false);
+                            var badgeRect = (RectTransform)badgeGo.transform;
+                            badgeRect.anchorMin = new Vector2(0.5f, 0f);
+                            badgeRect.anchorMax = new Vector2(0.5f, 0f);
+                            badgeRect.pivot = new Vector2(0.5f, 0.5f);
+                            float inv = 1f / Mathf.Max(0.01f, meldScale);
+                            badgeRect.sizeDelta = new Vector2(MeldBadgeSize * inv, MeldBadgeSize * inv);
+                            badgeRect.anchoredPosition = new Vector2(0f, MeldBadgeLift * inv);
+                            badgeRect.localScale = new Vector3(fromRight ? 1f : -1f, 1f, 1f);
+                            var badgeImg = badgeGo.GetComponent<Image>();
+                            badgeImg.sprite = badgeSprite;
+                            badgeImg.color = Color.white;
+                            badgeImg.preserveAspect = true;
+                            badgeImg.raycastTarget = false;
                         }
                     }
                 }
@@ -4533,7 +4770,14 @@ namespace ChangPai.Game
 
             var recTag = _actionBar.Find("_imgBtnRecommend");
             _btnRecommendTag = recTag != null ? recTag.GetComponent<Image>() : null;
-            if (_btnRecommendTag != null) _btnRecommendTag.gameObject.SetActive(false);
+            if (_btnRecommendTag != null)
+            {
+                // 推荐签用美术图（带「推荐」字的红气泡），隐藏占位文字。
+                GameArt.Apply(_btnRecommendTag, "RecommendBubbleSmall", true);
+                var recLabel = recTag.Find("_txtBtnRecommend");
+                if (recLabel != null) recLabel.gameObject.SetActive(false);
+                _btnRecommendTag.gameObject.SetActive(false);
+            }
 
             _chiPrompt = transform.Find("_trChiPrompt") as RectTransform;
             if (_chiPrompt != null)
@@ -4543,6 +4787,27 @@ namespace ChangPai.Game
                 _chiPromptCards = _chiPrompt.Find("_trPromptCards") as RectTransform;
                 var promptTag = _chiPrompt.Find("_imgPromptRecommend");
                 _chiPromptRecommend = promptTag != null ? promptTag.gameObject : null;
+                if (promptTag != null) GameArt.Apply(promptTag.GetComponent<Image>(), "RecommendBubble", true);
+                // 吃牌标题用竖排金字美术图（效果图样式），找不到图时退回文字。
+                if (_chiPromptTitle != null)
+                {
+                    var titleArt = GameArt.Load("ChiPromptTitle");
+                    if (titleArt != null)
+                    {
+                        var artGo = new GameObject("Art", typeof(RectTransform), typeof(Image));
+                        artGo.transform.SetParent(_chiPromptTitle.transform, false);
+                        var artRect = (RectTransform)artGo.transform;
+                        artRect.anchorMin = new Vector2(0.5f, 0.5f);
+                        artRect.anchorMax = new Vector2(0.5f, 0.5f);
+                        artRect.pivot = new Vector2(0.5f, 0.5f);
+                        artRect.anchoredPosition = Vector2.zero;
+                        artRect.sizeDelta = new Vector2(42f, 89f);
+                        var artImg = artGo.GetComponent<Image>();
+                        artImg.sprite = titleArt;
+                        artImg.preserveAspect = true;
+                        artImg.raycastTarget = false;
+                    }
+                }
                 _chiPrompt.gameObject.SetActive(false);
             }
 
@@ -4637,7 +4902,14 @@ namespace ChangPai.Game
                 if (opts != null && opts.CanHu) ShowAction(_btnClaimHu, "胡", recAction == "claim_hu");
                 if (opts != null && opts.CanPeng) ShowAction(_btnClaimPeng, "碰", recAction == "claim_peng");
                 if (opts != null && opts.CanZhao) ShowAction(_btnClaimZhao, "招", recAction == "claim_zhao");
-                if (opts != null && opts.CanChi) ShowAction(_btnClaimChi, "吃", recAction == "claim_chi");
+                if (opts != null && opts.CanChi)
+                {
+                    // 选中了哪种吃法：选中的正好是推荐吃法时「吃」按钮才带推荐签。
+                    int chiIndex = EnsureChiSelection(room, opts, recAction);
+                    bool chiRecommended = recAction == "claim_chi" && chiIndex >= 0 && chiIndex < opts.ChiOptions.Count &&
+                                          IsRecommendedChi(room, opts.ChiOptions[chiIndex]);
+                    ShowAction(_btnClaimChi, "吃", chiRecommended);
+                }
                 // 只有确实有可响应的牌（或有摸牌确认）时才给「过」
                 if (opts != null && !opts.MustClaim && (hasClaim || room.DrawAckRequired))
                     ShowAction(_btnActionPass, "过", recAction == "pass");
@@ -4676,7 +4948,62 @@ namespace ChangPai.Game
             LayoutActionButtons();
         }
 
-        /// <summary>吃牌阶段的提示面板：吃牌标题 + 推荐标签 + 要吃的三张牌（效果图样式）。</summary>
+        /// <summary>
+        /// 吃法选中下标：同一批吃法（同一张舍牌/同一推荐）保持玩家上次点选的吃法，
+        /// 吃法变化时默认选推荐吃法（没有推荐选第一个）。
+        /// </summary>
+        private int EnsureChiSelection(RoomState room, ClaimOptionsInfo opts, string recAction)
+        {
+            if (opts == null || opts.ChiOptions.Count == 0)
+            {
+                _chiOptionIndex = -1;
+                _chiOptionKey = string.Empty;
+                return -1;
+            }
+
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < opts.ChiOptions.Count; i++)
+            {
+                var o = opts.ChiOptions[i];
+                if (o == null) continue;
+                if (o.First != null) sb.Append(o.First.Id).Append(',');
+                if (o.Second != null) sb.Append(o.Second.Id).Append(',');
+                sb.Append(';');
+            }
+            string key = sb.ToString();
+            if (key != _chiOptionKey || _chiOptionIndex < 0 || _chiOptionIndex >= opts.ChiOptions.Count)
+            {
+                _chiOptionKey = key;
+                _chiOptionPicked = false;
+            }
+            // 玩家没点选过就跟着推荐走（推荐吃法后到时也会自动选上）。
+            if (!_chiOptionPicked)
+            {
+                _chiOptionIndex = 0;
+                if (recAction == "claim_chi")
+                {
+                    for (int i = 0; i < opts.ChiOptions.Count; i++)
+                    {
+                        if (IsRecommendedChi(room, opts.ChiOptions[i])) { _chiOptionIndex = i; break; }
+                    }
+                }
+            }
+            return _chiOptionIndex;
+        }
+
+        /// <summary>点吃牌面板里的某个吃法：只切换选中，点「吃」才真正吃。</summary>
+        private void OnChiOptionClicked(int index)
+        {
+            if (_chiOptionIndex == index) return;
+            var room = TableManager.Room;
+            var opts = room != null ? room.ClaimOptions : null;
+            if (room == null || opts == null || index < 0 || index >= opts.ChiOptions.Count) return;
+            _chiOptionIndex = index;
+            _chiOptionPicked = true;
+            RefreshActions(room);
+        }
+
+        /// <summary>吃牌阶段的提示面板：吃牌标题 + 每个吃法一列（两张手牌）+ 推荐签，选中的那列带金框。</summary>
         private void RefreshChiPrompt(RoomState room, ClaimOptionsInfo opts, RecommendationInfo rec, string recAction, bool claimActing)
         {
             if (_chiPrompt == null) return;
@@ -4685,61 +5012,119 @@ namespace ChangPai.Game
             if (_chiPrompt.gameObject.activeSelf != show) _chiPrompt.gameObject.SetActive(show);
             if (!show) return;
 
+            int selected = EnsureChiSelection(room, opts, recAction);
             bool recommended = recAction == "claim_chi";
-            if (_chiPromptRecommend != null && _chiPromptRecommend.activeSelf != recommended)
-                _chiPromptRecommend.SetActive(recommended);
-            if (_chiPromptTitle != null) _chiPromptTitle.text = "吃\n牌";
-            ShowChiPromptCards(room, opts, rec, recommended);
+            // 有「推荐-小」美术图时，推荐签挂到每个推荐吃法列上；没有图才退回面板上那颗旧推荐签。
+            bool perOptionTags = GameArt.Load("RecommendBubbleSmall") != null;
+            if (_chiPromptRecommend != null)
+            {
+                bool showOldTag = recommended && !perOptionTags;
+                if (_chiPromptRecommend.activeSelf != showOldTag) _chiPromptRecommend.SetActive(showOldTag);
+            }
+            if (_chiPromptTitle != null)
+                _chiPromptTitle.text = _chiPromptTitle.transform.Find("Art") != null ? string.Empty : "吃\n牌";
+            ShowChiPromptCards(room, opts, selected);
         }
 
-        private void ShowChiPromptCards(RoomState room, ClaimOptionsInfo opts, RecommendationInfo rec, bool recommended)
+        private void ShowChiPromptCards(RoomState room, ClaimOptionsInfo opts, int selected)
         {
             if (_chiPromptCards == null || cardPrefab == null) return;
             for (int i = _chiPromptCards.childCount - 1; i >= 0; i--)
                 Destroy(_chiPromptCards.GetChild(i).gameObject);
+            if (opts == null || opts.ChiOptions.Count == 0) return;
 
-            var faces = new List<CardInfo>();
-            if (recommended && rec != null && rec.Cards.Count > 0)
+            var options = opts.ChiOptions;
+            int count = options.Count;
+
+            // 面板按吃法个数横向加宽：吃牌标题留在左侧不动，吃法列往右排（视频里多种吃法并排展示）。
+            float panelW = ChiPromptSingleWidth + (count - 1) * ChiPromptOptionPitch;
+            if (_chiPrompt != null)
             {
-                for (int i = 0; i < rec.Cards.Count && faces.Count < 3; i++)
-                    if (rec.Cards[i] != null) faces.Add(rec.Cards[i]);
+                _chiPrompt.sizeDelta = new Vector2(panelW, _chiPrompt.sizeDelta.y);
+                _chiPrompt.anchoredPosition = new Vector2(ChiPromptLeft + panelW * 0.5f, _chiPrompt.anchoredPosition.y);
             }
-            if (faces.Count == 0 && opts != null && opts.ChiOptions.Count > 0 && opts.ChiOptions[0] != null)
+            if (_chiPromptTitle != null)
             {
-                if (opts.ChiOptions[0].First != null) faces.Add(opts.ChiOptions[0].First);
-                if (opts.ChiOptions[0].Second != null) faces.Add(opts.ChiOptions[0].Second);
+                var titleRect = (RectTransform)_chiPromptTitle.transform;
+                titleRect.anchoredPosition = new Vector2(-panelW * 0.5f + 40.3f, titleRect.anchoredPosition.y);
             }
-            if (faces.Count == 2)
-            {
-                var last = LastDiscardCard(room);
-                if (last != null) faces.Add(last);
-            }
-            if (faces.Count == 0) return;
 
             float prefabW = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x);
-            float prefabH = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.y);
             const float tileW = 52f;
             const float cardsHeight = 148f;
             float scale = tileW / prefabW;
-            float tileH = prefabH * scale;
-            float step = faces.Count > 1 ? Mathf.Max(0f, (cardsHeight - tileH) / (faces.Count - 1)) : 0f;
-            float top = (faces.Count - 1) * step * 0.5f;
+            float tileH = tileW * 1.2f;
+            float step = Mathf.Max(0f, cardsHeight - tileH);
+            var frameSprite = GameArt.Load("ChiOptionFrame");
+            var tagSprite = GameArt.Load("RecommendBubbleSmall");
 
-            for (int i = 0; i < faces.Count; i++)
+            for (int i = 0; i < count; i++)
             {
-                var clone = Instantiate(cardPrefab, _chiPromptCards);
-                clone.name = "_promptCard" + i;
-                clone.SetFaceSize(CardView.FaceSize.Min);
-                clone.Bind(faces[i]);
-                clone.SetFaceUp(true);
-                DisableInteraction(clone);
-                var rect = clone.Rect;
-                rect.anchorMin = new Vector2(0.5f, 0.5f);
-                rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(prefabW, prefabH);
-                rect.localScale = Vector3.one * scale;
-                rect.anchoredPosition = new Vector2(0f, top - i * step);
+                var option = options[i];
+                if (option == null) continue;
+                int index = i;
+                bool isSelected = i == selected;
+
+                // 每个吃法一列：整列可点，选中时显示金色圆角框。
+                var groupGo = new GameObject("_chiOption" + i, typeof(RectTransform), typeof(Image), typeof(Button));
+                groupGo.transform.SetParent(_chiPromptCards, false);
+                var groupRect = (RectTransform)groupGo.transform;
+                groupRect.anchorMin = new Vector2(0.5f, 0.5f);
+                groupRect.anchorMax = new Vector2(0.5f, 0.5f);
+                groupRect.pivot = new Vector2(0.5f, 0.5f);
+                groupRect.sizeDelta = new Vector2(ChiPromptOptionPitch, cardsHeight + 14f);
+                groupRect.anchoredPosition = new Vector2((i - (count - 1) * 0.5f) * ChiPromptOptionPitch, 0f);
+
+                var frameImg = groupGo.GetComponent<Image>();
+                frameImg.sprite = frameSprite;
+                frameImg.type = frameSprite != null ? Image.Type.Sliced : Image.Type.Simple;
+                frameImg.color = isSelected ? Color.white : new Color(1f, 1f, 1f, 0f);
+                frameImg.raycastTarget = true;
+
+                var btn = groupGo.GetComponent<Button>();
+                btn.targetGraphic = frameImg;
+                btn.transition = Selectable.Transition.None;
+                btn.onClick.AddListener(() => OnChiOptionClicked(index));
+
+                var faces = new List<CardInfo>();
+                if (option.First != null) faces.Add(option.First);
+                if (option.Second != null) faces.Add(option.Second);
+                float top = (faces.Count - 1) * step * 0.5f;
+                for (int c = 0; c < faces.Count; c++)
+                {
+                    var clone = Instantiate(cardPrefab, groupRect);
+                    clone.name = "_promptCard" + c;
+                    clone.SetFaceSize(CardView.FaceSize.Min);
+                    clone.Bind(faces[c]);
+                    clone.SetFaceUp(true);
+                    DisableInteraction(clone);
+                    var rect = clone.Rect;
+                    rect.anchorMin = new Vector2(0.5f, 0.5f);
+                    rect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    // Min 档牌面按 50×60 比例改高度，图片不被拉伸。
+                    rect.sizeDelta = new Vector2(prefabW, prefabW * clone.FaceAspect);
+                    rect.localScale = Vector3.one * scale;
+                    rect.anchoredPosition = new Vector2(0f, top - c * step);
+                }
+
+                // 推荐吃法：列顶挂「推荐」小签（效果图样式）。
+                if (tagSprite != null && IsRecommendedChi(room, option))
+                {
+                    var tagGo = new GameObject("Tag", typeof(RectTransform), typeof(Image));
+                    tagGo.transform.SetParent(groupRect, false);
+                    var tagRect = (RectTransform)tagGo.transform;
+                    tagRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    tagRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    tagRect.pivot = new Vector2(0.5f, 0.5f);
+                    tagRect.sizeDelta = new Vector2(56f, 26f);
+                    tagRect.anchoredPosition = new Vector2(0f, cardsHeight * 0.5f + 16f);
+                    var tagImg = tagGo.GetComponent<Image>();
+                    tagImg.sprite = tagSprite;
+                    tagImg.preserveAspect = true;
+                    tagImg.raycastTarget = false;
+                    tagImg.color = Color.white;
+                }
             }
         }
 
@@ -4787,6 +5172,8 @@ namespace ChangPai.Game
             }
 
             float total = (count - 1) * ActionButtonPitch;
+            // 按钮多时整体左移，保证最后一个按钮不超出屏幕右边。
+            float startX = Mathf.Min(ActionCenterX - total * 0.5f, 470f - ActionButtonSize * 0.5f - total);
             for (int i = 0; i < count; i++)
             {
                 var rect = (RectTransform)_activeActionButtons[i].transform;
@@ -4794,7 +5181,10 @@ namespace ChangPai.Game
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.sizeDelta = new Vector2(ActionButtonSize, ActionButtonSize);
-                rect.anchoredPosition = new Vector2(ActionCenterX - total * 0.5f + i * ActionButtonPitch, ActionCenterY);
+                rect.anchoredPosition = new Vector2(startX + i * ActionButtonPitch, ActionCenterY);
+                // 推荐按钮比其它按钮大一圈（效果图里吃按钮带推荐时更大）。
+                float scale = _activeActionButtons[i] == _recommendedActionButton ? 1.14f : 1f;
+                rect.localScale = new Vector3(scale, scale, 1f);
             }
 
             // 推荐按钮上方挂「推荐」红签（效果图里在吃按钮右上方）。
@@ -4915,7 +5305,7 @@ namespace ChangPai.Game
             ShowInvalidOperation("请拖拽牌过线出牌");
         }
 
-        /// <summary>点「吃」：单个吃法直接执行；多个吃法先让玩家选择，再按需选择比牌列。</summary>
+        /// <summary>点「吃」：直接按吃牌面板里点选的吃法吃（多种吃法在面板里点选），再按需选择比牌列。</summary>
         private void OnClaimChiClicked()
         {
             var room = TableManager.Room;
@@ -4926,34 +5316,11 @@ namespace ChangPai.Game
                 return;
             }
 
-            if (opts.ChiOptions.Count == 1 || uiManager == null)
-            {
-                ChooseChi(room, opts.ChiOptions[0]);
-                return;
-            }
-
-            var args = new ActionChoicePanel.Args
-            {
-                Title = "选择吃法",
-                Subtitle = "请选择要用手牌中哪两张与桌面牌组成吃",
-            };
-            for (int i = 0; i < opts.ChiOptions.Count; i++)
-            {
-                var option = opts.ChiOptions[i];
-                args.Items.Add(new ActionChoicePanel.Item
-                {
-                    Label = $"吃法 {i + 1}：{CardText(option.First)} {CardText(option.Second)}",
-                    Detail = option.CompareOptions.Count > 0 ? "可比牌（同面三张）" : "普通吃",
-                    Recommended = IsRecommendedChi(room, option),
-                });
-            }
-
-            var options = opts.ChiOptions;
-            args.OnPick = index =>
-            {
-                if (index >= 0 && index < options.Count) ChooseChi(room, options[index]);
-            };
-            uiManager.Show<ActionChoicePanel>(args);
+            var rec = room.Recommendation;
+            string recAction = rec != null ? rec.Action : string.Empty;
+            int index = EnsureChiSelection(room, opts, recAction);
+            if (index < 0 || index >= opts.ChiOptions.Count) index = 0;
+            ChooseChi(room, opts.ChiOptions[index]);
         }
 
         private void ChooseChi(RoomState room, ChiOptionInfo option)
@@ -5720,6 +6087,7 @@ namespace ChangPai.Game
             RenderMelds(room);
             RenderRevealedHands(room);
             ApplyReplayTableCard(room);
+            RenderRivers(room);
             RefreshStateText(room);
 
             // 胡牌帧和牌局内一样在赢家位置播一次胡牌特效。

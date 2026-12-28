@@ -171,6 +171,20 @@ namespace ChangPai.Game
             faceSize = size;
         }
 
+        /// <summary>当前档位牌面的高宽比：Min=50×60、Max=114×330（竖长双牌面）、Mid=110×162。</summary>
+        public float FaceAspect
+        {
+            get
+            {
+                switch (faceSize)
+                {
+                    case FaceSize.Min: return 60f / 50f;
+                    case FaceSize.Max: return 330f / 114f;
+                    default: return 162f / 110f;
+                }
+            }
+        }
+
         public void SetFaceUp(bool faceUp)
         {
             if (faceRoot != null) faceRoot.SetActive(faceUp);

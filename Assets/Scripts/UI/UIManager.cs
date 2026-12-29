@@ -71,6 +71,10 @@ namespace ChangPai.UI
             var panel = GetOrCreate(panelType);
             if (panel == null) return null;
 
+            // 面板层（牌桌预制件里的 UI 节点）可能被运行时追加到根节点的牌/特效盖住，每次打开都提到最上层。
+            if (panelRoot != null && panelRoot.parent != null)
+                panelRoot.parent.SetAsLastSibling();
+
             if (_openStack.Contains(panel))
             {
                 panel.transform.SetAsLastSibling();

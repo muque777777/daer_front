@@ -112,7 +112,7 @@ namespace ChangPai.EditorTools
         private static bool ApplySeat(GameObject root)
         {
             bool changed = false;
-            changed |= SetSprite(root.transform, "Bg", "SeatPanel", false, true);
+            changed |= SetSprite(root.transform, "Bg", "玩家信息底框");
             changed |= SetSprite(root.transform, "ActiveFrame", "AvatarFrame", true);
             changed |= SetSprite(root.transform, "Avatar", "DefaultAvatar");
             changed |= SetSprite(root.transform, "Coin", "ScoreIcon", true);
@@ -140,8 +140,8 @@ namespace ChangPai.EditorTools
             changed |= SetSprite(root.transform, "_btnSupport", "SupportIcon", true);
             changed |= SetSprite(root.transform, "_btnTable", "TableIcon", true);
             changed |= SetSprite(root.transform, "_btnExit", "ExitIcon", true);
-            changed |= SetSprite(root.transform, "_btnHint", "HintIcon", true);
-            changed |= SetSprite(root.transform, "_btnSort", "SortIcon", true);
+            changed |= SetSprite(root.transform, "_btnHint", "提示", true);
+            changed |= SetSprite(root.transform, "_btnSort", "理牌", true);
             changed |= SetSprite(root.transform, "_btnDistance", "DistanceIcon", true);
             changed |= SetSprite(root.transform, "_btnVote", "VoteIcon", true);
             changed |= SetSprite(root.transform, "_btnSwitch", "SwitchIcon", true);

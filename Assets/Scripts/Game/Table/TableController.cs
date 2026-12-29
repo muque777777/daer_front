@@ -75,14 +75,9 @@ namespace ChangPai.Game
         [SerializeField] private Text roomInfoText;
         [SerializeField] private Text potText;
         [SerializeField] private Text countdownText;
-        [SerializeField] private Text stateText;
         [SerializeField] private Text myScoreText;
         [SerializeField] private Text myHandCountText;
         [SerializeField] private Text lastDiscardText;
-
-        [Header("音效文字")]
-        [Tooltip("播音效时在座位旁显示的提示字：0=自己、1=下家（左）、2=上家（右）；常驻显示，直到该座位下一次动作或换局")]
-        [SerializeField] private Text[] seatSoundTexts = new Text[3];
 
         [Header("操作特效")]
         [Tooltip("三个座位的操作特效：0=自己、1=下家（左）、2=上家（右）")]
@@ -144,10 +139,6 @@ namespace ChangPai.Game
         private bool _actionRunning;
         private int _actionEpoch;
         private int _selfDiscardVersion;
-        private string _lastActionText = string.Empty;
-        // 每个座位各自保留最近几步操作（最多 SeatActionLogMax 条），座位旁浮字按人回看。
-        private const int SeatActionLogMax = 3;
-        private readonly Dictionary<int, List<string>> _seatActionLogs = new Dictionary<int, List<string>>();
         private readonly Dictionary<int, int> _prevMeldCounts = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _prevHandCounts = new Dictionary<int, int>();
         private readonly int[] _prevRiverCounts = new int[3 * 64];
@@ -196,19 +187,19 @@ namespace ChangPai.Game
         private int _chiOptionIndex = -1;
         private string _chiOptionKey = string.Empty;
         private bool _chiOptionPicked;
-        private const float ChiPromptSingleWidth = 156.6f;
+        private const float ChiPromptSingleWidth = 164.4f;
         private const float ChiPromptOptionPitch = 58f;
-        private const float ChiPromptLeft = 78.3f;
+        private const float ChiPromptLeft = 72.6f;
         private static readonly Color ActionTextColor = new Color32(0xF2, 0xF2, 0xE8, 0xFF);
         private static readonly Color ActionButtonColor = new Color32(0x1F, 0x6F, 0x5B, 0xFF);
         private static readonly Color ActionAccentColor = new Color32(0xD8, 0xB8, 0x65, 0xFF);
         private static readonly Color ActionGlyphColor = new Color(0.45f, 0.88f, 0.77f, 1f);
         private static readonly Color PassGlyphColor = new Color(0.86f, 0.87f, 0.86f, 1f);
-        private const float ActionButtonSize = 102f;
-        private const float ActionButtonPitch = 150f;
-        private const float ActionCenterX = 199f;
-        private const float ActionCenterY = -123f;
-        private const float TallDiscardWidth = 93f;
+        private const float ActionButtonSize = 111.3f;
+        private const float ActionButtonPitch = 168.3f;
+        private const float ActionCenterX = 191.6f;
+        private const float ActionCenterY = -140.9f;
+        private const float TallDiscardWidth = 93.2f;
 
         private Text _exitButtonText;
 
@@ -327,12 +318,20 @@ namespace ChangPai.Game
             // 中间信息文字（对齐方式沿用预制件：竖屏居中、横屏靠左）
             if (roomInfoText != null)
             {
-                roomInfoText.fontSize = 26;
-                roomInfoText.color = new Color32(0x10, 0x54, 0x47, 0xFF);
+                roomInfoText.fontSize = 38;
+                roomInfoText.color = new Color32(0x06, 0x36, 0x2D, 0xFF);
                 roomInfoText.fontStyle = FontStyle.Normal;
+                roomInfoText.rectTransform.sizeDelta = new Vector2(760f, 56f);
+                roomInfoText.text = string.Empty;
+            }
+            var antiGambling = transform.Find("_txtAntiGambling") as RectTransform;
+            if (antiGambling != null)
+            {
+                var antiText = antiGambling.GetComponent<Text>();
+                if (antiText != null) antiText.fontSize = 48;
+                antiGambling.sizeDelta = new Vector2(720f, 64f);
             }
             StyleText(potText, 40, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-            if (stateText != null) stateText.color = new Color(0.96f, 0.88f, 0.62f, 1f);
             if (lastDiscardText != null) lastDiscardText.color = new Color(0.72f, 0.80f, 0.76f, 1f);
 
             // 邀请 / 准备 / 换桌 / 上场战绩
@@ -357,8 +356,8 @@ namespace ChangPai.Game
             ApplyImage("_btnSupport", "SupportIcon");
             ApplyImage("_btnTable", "TableIcon");
             ApplyImage("_btnExit", "ExitIcon");
-            ApplyImage("_btnHint", "HintIcon");
-            ApplyImage("_btnSort", "SortIcon");
+            ApplyImage("_btnHint", "提示");
+            ApplyImage("_btnSort", "理牌");
             ApplyImage("_btnDistance", "DistanceIcon");
             ApplyImage("_btnVote", "VoteIcon");
             ApplyImage("_btnSwitch", "SwitchIcon");
@@ -649,9 +648,6 @@ namespace ChangPai.Game
                 _presentedDiscardIds.Clear();
                 _presentedDiscardCards.Clear();
                 _presentedDiscardSeat = -1;
-                _lastActionText = string.Empty;
-                _seatActionLogs.Clear();
-                HideSeatSoundTexts();
                 ResetMeldRevealState();
                 _initialDealBaselineDone = false;
                 CaptureActionBaseline(room);
@@ -1206,6 +1202,7 @@ namespace ChangPai.Game
             var fly = Instantiate(cardPrefab, transform);
             fly.name = "_discardFlightTemp";
             var rect = fly.Rect;
+            PlaceBeforeUiLayer(rect);
             float prefabWidth = Mathf.Max(1f, rect.sizeDelta.x);
             rect.sizeDelta = new Vector2(prefabWidth, prefabWidth * MinCardAspect);
             fly.SetFaceSize(CardView.FaceSize.Mid);
@@ -1268,7 +1265,7 @@ namespace ChangPai.Game
         /// <summary>桌面牌宽（画布像素）：Mid 档牌面按这个宽度显示。</summary>
         private const float TableCardWidth = 112f;
         /// <summary>竖长桌面大牌（摸/打单张）宽（画布像素）：Max 档竖长双牌面，按效果图 95.7 宽显示。</summary>
-        private const float TableMaxCardWidth = 95.7f;
+        private const float TableMaxCardWidth = 93.2f;
         private const float TableMaxCardAspect = 330f / 114f;
         /// <summary>桌面牌徽标尺寸（画布像素）：竖长单张牌按效果图放大到 62，多张叠列保持 48。</summary>
         private const float TallBadgeSize = 62f;
@@ -1388,6 +1385,19 @@ namespace ChangPai.Game
             _tempCards.Clear();
         }
 
+        /// <summary>
+        /// 把牌桌节点插到 UI 弹窗层之前（牌压在牌桌之上、结算等弹窗之下）。
+        /// Unity 的 SetSiblingIndex 传 UI 自己的索引会把节点排到 UI 后面，所以要取 UI 索引的前一位。
+        /// </summary>
+        private void PlaceBeforeUiLayer(RectTransform rect)
+        {
+            if (rect == null) return;
+            var uiRoot = transform.Find("UI");
+            if (uiRoot == null) return;
+            int index = uiRoot.GetSiblingIndex();
+            rect.SetSiblingIndex(index > 0 ? index - 1 : 0);
+        }
+
         /// <summary>按预制件里的 _tableCard 模板给三个出牌位各建一张桌面牌（第一张用原节点，另两张克隆）。</summary>
         private void EnsureTableSlots()
         {
@@ -1402,8 +1412,7 @@ namespace ChangPai.Game
             }
 
             // 排在弹窗层前面：牌压在牌桌之上、弹窗之下；特效图播放时再临时提到它上面。
-            var uiRoot = transform.Find("UI");
-            if (uiRoot != null) template.SetSiblingIndex(uiRoot.GetSiblingIndex());
+            PlaceBeforeUiLayer(template);
             int baseIndex = template.GetSiblingIndex();
 
             int count = playAreaRoots != null && playAreaRoots.Length > 0 ? playAreaRoots.Length : 3;
@@ -1785,6 +1794,7 @@ namespace ChangPai.Game
         {
             var clone = Instantiate(cardPrefab, transform);
             clone.name = "_tableFlightTemp";
+            PlaceBeforeUiLayer(clone.Rect);
             clone.SetFaceSize(CardView.FaceSize.Mid);
             clone.Bind(card);
             clone.SetFaceUp(true);
@@ -1874,6 +1884,7 @@ namespace ChangPai.Game
                     slot.Faces.Count == 0 || !SameFace(slot.Faces[0], face)) continue;
                 taken = slot.Column[0];
                 taken.SetParent(transform, true);
+                PlaceBeforeUiLayer(taken);
                 // 出牌位上的大牌是 Max 竖长双牌面，副露列用 Mid 档叠牌：取走时换回 Mid 比例再飞。
                 var takenView = taken.GetComponent<CardView>();
                 if (takenView != null && takenView.Data != null)
@@ -2231,10 +2242,6 @@ namespace ChangPai.Game
 
             _meldRevealPending[view] = true;
 
-            string announce = MeldAnnounce(room, ownerSeat, meld);
-            RecordAction(room, ownerSeat, announce);
-            ShowSeatSoundText(room, ownerSeat, announce);
-
             yield return StartCoroutine(PlayMeldClaim(room, ownerSeat, view, meld, step.MeldColumn, epoch));
             if (_actionEpoch != epoch) yield break;
 
@@ -2465,7 +2472,7 @@ namespace ChangPai.Game
                 // 匹配房没有房间号，显示底分；创建房间（含训练房）按效果图显示局数与比赛编号
                 roomInfoText.text = room.Matchmaking
                     ? $"底分 {room.BaseScore}{competition}"
-                    : $"局数{room.RoundIndex}/{room.TotalRounds}  比赛编号: {room.RoomId}{competition}";
+                    : $"局数{room.RoundIndex}/{room.TotalRounds} 比赛编号：{room.RoomId}{competition}";
             }
             if (potText != null)
                 potText.text = room.WallRemain > 0 ? room.WallRemain.ToString() : string.Empty;
@@ -2535,27 +2542,6 @@ namespace ChangPai.Game
             RenderLastDiscard(room);
             RenderRivers(room);
             UpdateAudioStateDiff(room);
-
-            RefreshStateText(room);
-        }
-
-        /// <summary>记录一步操作：更新最近动作文字并刷新中间状态区；该座位自己的历史记录由 ShowSeatSoundText 追加。</summary>
-        private void RecordAction(RoomState room, int seat, string announce)
-        {
-            if (room == null || string.IsNullOrEmpty(announce)) return;
-            _lastActionText = (SeatName(room, seat) + " " + announce).Trim();
-            RefreshStateText(room);
-        }
-
-        /// <summary>中间状态文字：最近一手操作 + 当前该做什么 + 推荐。</summary>
-        private void RefreshStateText(RoomState room)
-        {
-            if (stateText == null || room == null) return;
-
-            string state = AppendRecommendation(room, BuildStateText(room));
-            if (!string.IsNullOrEmpty(_lastActionText) && _gameStarted && room.State == 2)
-                state = "【" + _lastActionText + "】" + state;
-            stateText.text = state;
         }
 
         // ============================== 动作音效 ==============================
@@ -2616,45 +2602,6 @@ namespace ChangPai.Game
 
             bool entered = force || _audioPrevPhase != "playing" || _audioPrevCurrentSeat != room.CurrentSeat;
             if (entered) GameAudio.PlayTurn();
-        }
-
-        /// <summary>在座位旁显示该座位最近几步动作（每人各自保留最近 3 步）：常驻显示，直到换局。</summary>
-        private void ShowSeatSoundText(RoomState room, int seat, string text)
-        {
-            if (room == null || seat < 0 || string.IsNullOrEmpty(text)) return;
-            if (seatSoundTexts == null || seatSoundTexts.Length == 0) return;
-
-            int view = SeatToViewIndex(seat, FindSelfSeat(room), seatSoundTexts.Length);
-            if (view < 0 || view >= seatSoundTexts.Length) return;
-
-            var label = seatSoundTexts[view];
-            if (label == null) return;
-
-            if (!_seatActionLogs.TryGetValue(seat, out var log))
-            {
-                log = new List<string>();
-                _seatActionLogs[seat] = log;
-            }
-            log.Add(text);
-            while (log.Count > SeatActionLogMax) log.RemoveAt(0);
-
-            label.text = string.Join("\n", log);
-            label.gameObject.SetActive(true);
-        }
-
-        /// <summary>换房间/换局时清空浮字与各座位的动作记录，避免上一局的文字残留。</summary>
-        private void HideSeatSoundTexts()
-        {
-            _seatActionLogs.Clear();
-            if (seatSoundTexts == null) return;
-
-            for (int i = 0; i < seatSoundTexts.Length; i++)
-            {
-                var label = seatSoundTexts[i];
-                if (label == null) continue;
-                label.text = string.Empty;
-                label.gameObject.SetActive(false);
-            }
         }
 
         /// <summary>副露动作对应的特效贴图名。</summary>
@@ -2841,55 +2788,6 @@ namespace ChangPai.Game
                 lastDiscardText.rectTransform.anchoredPosition = lastDiscardTextPosition;
             if (lastDiscardRoot != null)
                 lastDiscardRoot.anchoredPosition = lastDiscardCardPosition;
-        }
-
-        private string BuildStateText(RoomState room)
-        {
-            if (room.State == 1) return "等待玩家准备";
-            if (room.State == 3) return "本局结束，等待准备下一局";
-            if (!_gameStarted) return "等待开局...";
-
-            string phase = room.Phase;
-            if (room.Declaring)
-            {
-                int selfSeat = FindSelfSeat(room);
-                var self = room.Seats.Find(s => s.Seat == selfSeat);
-                bool canRespond = room.SelfCanDeclareBao && (self == null || !self.DeclareResponded);
-                // dealer_bao：庄家首舍后补爆确认，只有庄家本人要表态。
-                if (phase == "dealer_bao")
-                    return canRespond ? "可以补爆：点「爆牌」，不爆点「过」" : "等待庄家确认补爆";
-                if (canRespond)
-                    return "可以爆牌：点「爆牌」，不爆点「过」";
-                return "等待其他玩家声明爆牌";
-            }
-
-            if (phase == "claiming")
-            {
-                var opts = room.ClaimOptions;
-                string face = PendingCardText(room);
-                if (opts != null && opts.MustClaim) return "必碰/必招" + face + "：请点「碰」或「招」";
-                if (opts != null && opts.Any) return "轮到你响应" + face + "：胡/碰/招/吃/过";
-                return "等待其他玩家响应" + face;
-            }
-            if (room.DrawAckRequired)
-            {
-                var opts = room.ClaimOptions;
-                string face = PendingCardText(room);
-                if (opts != null && opts.MustClaim) return "翻牌必碰" + face + "：请点「碰」或「招」，不能过";
-                if (opts != null && opts.Any) return "翻牌可操作" + face + "：胡/碰/招/吃/过";
-                return "翻牌后请选择操作" + face;
-            }
-            if (phase == "finished") return "本局结束";
-
-            return room.CurrentSeat == FindSelfSeat(room) ? "轮到你出牌" : "等待其他玩家出牌";
-        }
-
-        /// <summary>当前待响应的牌面（「大五」形式），用于状态提示里点明是哪张牌要操作。</summary>
-        private static string PendingCardText(RoomState room)
-        {
-            if (room == null || room.LastDiscard.Count == 0) return string.Empty;
-            string text = CardText(room.LastDiscard[room.LastDiscard.Count - 1]);
-            return string.IsNullOrEmpty(text) || text == "?" ? string.Empty : "「" + text + "」";
         }
 
         private static int CountSeatMelds(SeatInfo seat)
@@ -3138,9 +3036,9 @@ namespace ChangPai.Game
         /// <summary>副露牌高：按 Min 档 50×60 的比例。</summary>
         private const float MeldCardHeight = MeldCardWidth * 1.2f;
         /// <summary>同一副露内上下两张的间距：露出约七成牌高，保证每张牌的大字都看得清。</summary>
-        private const float MeldRowStep = 36.9f;
+        private const float MeldRowStep = 40.9f;
         /// <summary>多个副露之间的横向间距（效果图测量）。</summary>
-        private const float MeldColumnStep = 46.5f;
+        private const float MeldColumnStep = 47f;
         /// <summary>副露列底部金色圆箭头徽标：直径与距列底的高度（画布像素，效果图测量）。</summary>
         private const float MeldBadgeSize = 24.4f;
         private const float MeldBadgeLift = 13.5f;
@@ -3537,52 +3435,6 @@ namespace ChangPai.Game
         }
 
 
-        /// <summary>副露类型标签（与 H5 一致：吃牌整列无来源时显示「比」）。</summary>
-        private static string MeldKindLabel(MeldInfo meld)
-        {
-            if (meld == null) return string.Empty;
-            if (meld.Kind == (int)Api.MeldKind.MeldChi && meld.FromSeat < 0) return "比";
-
-            switch ((Api.MeldKind)meld.Kind)
-            {
-                case Api.MeldKind.MeldPeng: return "碰";
-                case Api.MeldKind.MeldKan: return "坎";
-                case Api.MeldKind.MeldZhao: return "招";
-                case Api.MeldKind.MeldLong: return "垅";
-                case Api.MeldKind.MeldChi: return "吃";
-                default: return "?";
-            }
-        }
-
-        /// <summary>副露来源描述：自己翻牌 / 下家张三 / 上家李四。</summary>
-        private static string MeldSourceLabel(RoomState room, int ownerSeat, int fromSeat)
-        {
-            if (fromSeat < 0) return string.Empty;
-            if (fromSeat == ownerSeat) return "自己翻牌";
-
-            var player = room != null ? room.Seats.Find(s => s.Seat == fromSeat) : null;
-            string name = player != null ? player.Nickname : string.Empty;
-            int selfSeat = room != null ? FindSelfSeat(room) : 0;
-            int view = SeatToViewIndex(fromSeat, selfSeat, 3);
-            string side = view == 1 ? "下家" : "上家";
-            return string.IsNullOrEmpty(name) ? side : side + name;
-        }
-
-        /// <summary>副露播报，例如「碰 ← 下家张三 的大五」；来源牌固定是该副露的最后一张。</summary>
-        private static string MeldAnnounce(RoomState room, int ownerSeat, MeldInfo meld)
-        {
-            if (meld == null) return string.Empty;
-
-            string label = MeldKindLabel(meld);
-            string card = meld.Cards.Count > 0 ? CardText(meld.Cards[meld.Cards.Count - 1]) : string.Empty;
-            string source = MeldSourceLabel(room, ownerSeat, meld.FromSeat);
-            if (string.IsNullOrEmpty(source))
-                return string.IsNullOrEmpty(card) ? label : label + " " + card;
-            return string.IsNullOrEmpty(card)
-                ? $"{label} ← {source}"
-                : $"{label} ← {source} 的{card}";
-        }
-
         /// <summary>牌河里同一张牌是否被标成了翻牌（系统自动过的翻牌）。</summary>
         private static bool RiverCardIsFlip(RoomState room, CardInfo card)
         {
@@ -3667,15 +3519,6 @@ namespace ChangPai.Game
                 handView.SetRecommendedCards(new[] { rec.Card });
             else
                 handView.SetRecommendedCards(null);
-        }
-
-        private static string AppendRecommendation(RoomState room, string text)
-        {
-            var rec = room != null ? room.Recommendation : null;
-            if (rec == null || string.IsNullOrEmpty(rec.Action)) return text;
-
-            string label = RecommendationLabel(rec);
-            return string.IsNullOrEmpty(label) ? text : text + " · 推荐：" + label;
         }
 
         private static string RecommendationLabel(RecommendationInfo rec)
@@ -3764,9 +3607,8 @@ namespace ChangPai.Game
             if (rect != null)
             {
                 // 排到 UI 弹窗层之前，避免准备按钮盖在规则/退出等弹窗上面
-                var uiRoot = transform.Find("UI");
-                if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
-                rect.anchoredPosition = inviteButton != null ? new Vector2(-209.6f, PrepButtonY()) : new Vector2(0f, PrepButtonY());
+                PlaceBeforeUiLayer(rect);
+                rect.anchoredPosition = inviteButton != null ? new Vector2(-210.5f, PrepButtonY()) : new Vector2(0f, PrepButtonY());
             }
 
             GameArt.Apply(readyButton.GetComponent<Image>(), "ReadyButton");
@@ -3824,8 +3666,7 @@ namespace ChangPai.Game
             if (rect != null)
             {
                 // 排到 UI 弹窗层之前，避免按钮盖在弹窗上面
-                var uiRoot = transform.Find("UI");
-                if (uiRoot != null) rect.SetSiblingIndex(uiRoot.GetSiblingIndex());
+                PlaceBeforeUiLayer(rect);
                 rect.anchoredPosition = new Vector2(inviteButton != null ? -330f : -420f, PrepButtonY());
             }
 
@@ -3938,7 +3779,7 @@ namespace ChangPai.Game
         {
             var rootRect = transform as RectTransform;
             float halfHeight = rootRect != null && rootRect.rect.height > 0f ? rootRect.rect.height * 0.5f : 1059.5f;
-            return -(halfHeight - 422f);
+            return -(halfHeight - 428.8f);
         }
 
         /// <summary>邀请/准备/换桌/上场战绩同一条居中对齐；3 个及以上时统一缩小。</summary>
@@ -3962,10 +3803,10 @@ namespace ChangPai.Game
             {
                 var inviteRect = (RectTransform)inviteButton.transform;
                 inviteRect.sizeDelta = new Vector2(276.6f, 94.8f);
-                inviteRect.anchoredPosition = new Vector2(-209.6f, buttonY);
+                inviteRect.anchoredPosition = new Vector2(-210.5f, buttonY);
                 var readyRect = (RectTransform)readyButton.transform;
                 readyRect.sizeDelta = new Vector2(276.6f, 94.8f);
-                readyRect.anchoredPosition = new Vector2(170.5f, buttonY);
+                readyRect.anchoredPosition = new Vector2(163.1f, buttonY);
                 return;
             }
 
@@ -4532,15 +4373,11 @@ namespace ChangPai.Game
                 if (string.Equals(result.WinType, "self_draw", StringComparison.Ordinal))
                 {
                     GameAudio.PlayZimo();
-                    ShowSeatSoundText(room, result.WinnerSeat, "自摸");
-                    RecordAction(room, result.WinnerSeat, "自摸");
                     PlaySeatEffect(room, result.WinnerSeat, "hu");
                 }
                 else
                 {
                     GameAudio.PlayHu();
-                    ShowSeatSoundText(room, result.WinnerSeat, "胡");
-                    RecordAction(room, result.WinnerSeat, "胡");
                     PlaySeatEffect(room, result.WinnerSeat, "hu");
                 }
             }
@@ -4713,13 +4550,6 @@ namespace ChangPai.Game
             TableReq.Pass(OnActionFailed);
             HideActionBarUntilNextState();
             GameAudio.PlayPass();
-            var passRoom = TableManager.Room;
-            if (passRoom != null)
-            {
-                int selfSeat = FindSelfSeat(passRoom);
-                ShowSeatSoundText(passRoom, selfSeat, "过");
-                RecordAction(passRoom, selfSeat, "过");
-            }
             AppBootstrap.ShowToast("已过牌");
         }
 
@@ -4773,7 +4603,8 @@ namespace ChangPai.Game
             if (_btnRecommendTag != null)
             {
                 // 推荐签用美术图（带「推荐」字的红气泡），隐藏占位文字。
-                GameArt.Apply(_btnRecommendTag, "RecommendBubbleSmall", true);
+                GameArt.Apply(_btnRecommendTag, "RecommendBubble", true);
+                _btnRecommendTag.rectTransform.sizeDelta = new Vector2(106.1f, 49.6f);
                 var recLabel = recTag.Find("_txtBtnRecommend");
                 if (recLabel != null) recLabel.gameObject.SetActive(false);
                 _btnRecommendTag.gameObject.SetActive(false);
@@ -4801,7 +4632,7 @@ namespace ChangPai.Game
                         artRect.anchorMax = new Vector2(0.5f, 0.5f);
                         artRect.pivot = new Vector2(0.5f, 0.5f);
                         artRect.anchoredPosition = Vector2.zero;
-                        artRect.sizeDelta = new Vector2(42f, 89f);
+                        artRect.sizeDelta = new Vector2(44.4f, 104.4f);
                         var artImg = artGo.GetComponent<Image>();
                         artImg.sprite = titleArt;
                         artImg.preserveAspect = true;
@@ -5046,12 +4877,12 @@ namespace ChangPai.Game
             if (_chiPromptTitle != null)
             {
                 var titleRect = (RectTransform)_chiPromptTitle.transform;
-                titleRect.anchoredPosition = new Vector2(-panelW * 0.5f + 40.3f, titleRect.anchoredPosition.y);
+                titleRect.anchoredPosition = new Vector2(-panelW * 0.5f + 57.8f, -9.1f);
             }
 
             float prefabW = Mathf.Max(1f, cardPrefab.Rect.sizeDelta.x);
-            const float tileW = 52f;
-            const float cardsHeight = 148f;
+            const float tileW = 43.5f;
+            const float cardsHeight = 145.3f;
             float scale = tileW / prefabW;
             float tileH = tileW * 1.2f;
             float step = Mathf.Max(0f, cardsHeight - tileH);
@@ -5196,7 +5027,7 @@ namespace ChangPai.Game
                 {
                     var buttonRect = (RectTransform)_recommendedActionButton.transform;
                     _btnRecommendTag.rectTransform.anchoredPosition =
-                        buttonRect.anchoredPosition + new Vector2(45.2f, 56.6f);
+                        buttonRect.anchoredPosition + new Vector2(21f, 58.3f);
                 }
             }
         }
@@ -5911,14 +5742,12 @@ namespace ChangPai.Game
             _actionEpoch++;
             _actionQueue.Clear();
             ClearTableCard();
-            HideSeatSoundTexts();
             ResetMeldRevealState();
 
             HideReplayControls();
             BuildSpecialCardDisplay();
 
             if (roomInfoText != null) roomInfoText.text = ReplaySession.Title;
-            if (stateText != null) stateText.text = string.Empty;
 
             ShowReplayFrame(0);
             _replayPlaying = true;
@@ -6088,7 +5917,6 @@ namespace ChangPai.Game
             RenderRevealedHands(room);
             ApplyReplayTableCard(room);
             RenderRivers(room);
-            RefreshStateText(room);
 
             // 胡牌帧和牌局内一样在赢家位置播一次胡牌特效。
             if (room.Phase == "finished" && _resultWinnerSeat >= 0 && !_replayHuEffectPlayed)

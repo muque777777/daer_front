@@ -79,7 +79,7 @@ namespace ChangPai.Game
 
             var bg = transform.Find("Bg");
             _bgImage = bg != null ? bg.GetComponent<Image>() : null;
-            GameArt.Apply(_bgImage, "SeatPanel", false, true);
+            GameArt.Apply(_bgImage, "玩家信息底框");
 
             var coin = transform.Find("Coin");
             _coinImage = coin != null ? coin.GetComponent<Image>() : null;
@@ -118,12 +118,12 @@ namespace ChangPai.Game
             if (!mirror) return;
 
             const float width = 344.4f;
-            Place("ActiveFrame", new Vector2(0, 1), new Vector2(0, 1), new Vector2(width - 7f - 101f, -7f), new Vector2(101f, 101f));
-            Place("Avatar", new Vector2(0, 1), new Vector2(0, 1), new Vector2(width - 9.5f - 96f, -9.5f), new Vector2(96f, 96f));
-            Place("Coin", new Vector2(0, 1), new Vector2(0, 1), new Vector2(32.2f, -16f), new Vector2(44f, 45f));
-            Place("Score", new Vector2(0, 1), new Vector2(0, 1), new Vector2(73.9f, -10f), new Vector2(180f, 50f), TextAnchor.MiddleLeft);
-            Place("Hu", new Vector2(0, 1), new Vector2(0, 1), new Vector2(32.2f, -61f), new Vector2(29f, 35f));
-            Place("Gold", new Vector2(0, 1), new Vector2(0, 1), new Vector2(73.9f, -58f), new Vector2(130f, 46f), TextAnchor.MiddleLeft);
+            Place("ActiveFrame", new Vector2(0, 1), new Vector2(0, 1), new Vector2(219f, -7f), new Vector2(101f, 101f));
+            Place("Avatar", new Vector2(0, 1), new Vector2(0, 1), new Vector2(221.5f, -9.5f), new Vector2(96f, 96f));
+            Place("Coin", new Vector2(0, 1), new Vector2(0, 1), new Vector2(15.7f, -27f), new Vector2(44f, 45f));
+            Place("Score", new Vector2(0, 1), new Vector2(0, 1), new Vector2(71.3f, -14.1f), new Vector2(180f, 50f), TextAnchor.MiddleLeft);
+            Place("Hu", new Vector2(0, 1), new Vector2(0, 1), new Vector2(20.9f, -71.7f), new Vector2(32f, 34f));
+            Place("Gold", new Vector2(0, 1), new Vector2(0, 1), new Vector2(71.3f, -66.6f), new Vector2(130f, 46f), TextAnchor.MiddleLeft);
             Place("Name", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-7f, 7f), new Vector2(150f, 28f), TextAnchor.MiddleRight);
             Place("Id", new Vector2(0, 0), new Vector2(0, 0), new Vector2(7f, 7f), new Vector2(190f, 26f), TextAnchor.MiddleLeft);
             Place("CardCount", new Vector2(0, 1), new Vector2(0, 1), new Vector2(6f, -6f), new Vector2(90f, 26f), TextAnchor.MiddleLeft);

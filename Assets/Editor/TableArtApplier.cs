@@ -112,49 +112,49 @@ namespace ChangPai.EditorTools
         private static bool ApplySeat(GameObject root)
         {
             bool changed = false;
-            changed |= SetSprite(root.transform, "Bg", "玩家信息底框");
-            changed |= SetSprite(root.transform, "ActiveFrame", "AvatarFrame", true);
-            changed |= SetSprite(root.transform, "Avatar", "DefaultAvatar");
-            changed |= SetSprite(root.transform, "Coin", "ScoreIcon", true);
-            changed |= SetSprite(root.transform, "Hu", "HuIcon", true);
+            changed |= SetSprite(root.transform, "Bg", "Deal/SeatPanelBg");
+            changed |= SetSprite(root.transform, "ActiveFrame", "Deal/AvatarFrame", true);
+            changed |= SetSprite(root.transform, "Avatar", "Opening/DefaultAvatar");
+            changed |= SetSprite(root.transform, "Coin", "Deal/ScoreIcon", true);
+            changed |= SetSprite(root.transform, "Hu", "Deal/HuIcon", true);
             return changed;
         }
 
         private static bool ApplyTable(GameObject root)
         {
             bool changed = false;
-            changed |= SetSprite(root.transform, "_imgBackground", "Background");
-            changed |= SetSprite(root.transform, "_imgDeck", "DeckIcon", true);
-            changed |= SetSprite(root.transform, "_imgPotLeft", "PotBadge", false, true);
-            changed |= SetSprite(root.transform, "_imgPotRight", "PotBadge", false, true);
+            changed |= SetSprite(root.transform, "_imgBackground", "Deal/Background");
+            changed |= SetSprite(root.transform, "_imgDeck", "Deal/DeckIcon", true);
+            changed |= SetSprite(root.transform, "_imgPotLeft", "Deal/PotBadge", false, true);
+            changed |= SetSprite(root.transform, "_imgPotRight", "Deal/PotBadge", false, true);
 
-            changed |= SetSprite(root.transform, "_btnInvite", "InviteButton");
-            changed |= SetSprite(root.transform, "_imgInviteWeChat", "WeChat", true);
-            changed |= SetSprite(root.transform, "_btnReady", "ReadyButton");
-            changed |= SetSprite(root.transform, "_btnChangeTable", "ReadyButton");
+            changed |= SetSprite(root.transform, "_btnInvite", "Opening/InviteButton");
+            changed |= SetSprite(root.transform, "_imgInviteWeChat", "Opening/WeChat", true);
+            changed |= SetSprite(root.transform, "_btnReady", "Opening/ReadyButton");
+            changed |= SetSprite(root.transform, "_btnChangeTable", "Opening/ReadyButton");
 
-            changed |= SetSprite(root.transform, "_btnSidebar", "SidebarTab", true);
-            changed |= SetSprite(root.transform, "_imgSidebarShade", "SidebarShade");
-            changed |= SetSprite(root.transform, "_btnRules", "RulesIcon", true);
-            changed |= SetSprite(root.transform, "_btnSettings", "SettingsIcon", true);
-            changed |= SetSprite(root.transform, "_btnSupport", "SupportIcon", true);
-            changed |= SetSprite(root.transform, "_btnTable", "TableIcon", true);
-            changed |= SetSprite(root.transform, "_btnExit", "ExitIcon", true);
-            changed |= SetSprite(root.transform, "_btnHint", "提示", true);
-            changed |= SetSprite(root.transform, "_btnSort", "理牌", true);
-            changed |= SetSprite(root.transform, "_btnDistance", "DistanceIcon", true);
-            changed |= SetSprite(root.transform, "_btnVote", "VoteIcon", true);
-            changed |= SetSprite(root.transform, "_btnSwitch", "SwitchIcon", true);
-            changed |= SetSprite(root.transform, "_btnHoldTalk", "VoiceIcon", true);
-            changed |= SetSprite(root.transform, "_btnVoice", "MessageIcon", true);
+            changed |= SetSprite(root.transform, "_btnSidebar", "Deal/BackTab", true);
+            changed |= SetSprite(root.transform, "_imgSidebarShade", "Sidebar/SidebarShade");
+            changed |= SetSprite(root.transform, "_btnRules", "Sidebar/RulesIcon", true);
+            changed |= SetSprite(root.transform, "_btnSettings", "Sidebar/SettingsIcon", true);
+            changed |= SetSprite(root.transform, "_btnSupport", "Sidebar/SupportIcon", true);
+            changed |= SetSprite(root.transform, "_btnTable", "Sidebar/TableIcon", true);
+            changed |= SetSprite(root.transform, "_btnExit", "Sidebar/ExitIcon", true);
+            changed |= SetSprite(root.transform, "_btnHint", "Deal/HintIcon", true);
+            changed |= SetSprite(root.transform, "_btnSort", "Deal/SortIcon", true);
+            changed |= SetSprite(root.transform, "_btnDistance", "Deal/DistanceIcon", true);
+            changed |= SetSprite(root.transform, "_btnVote", "Deal/VoteIcon", true);
+            changed |= SetSprite(root.transform, "_btnSwitch", "Deal/SwitchIcon", true);
+            changed |= SetSprite(root.transform, "_btnHoldTalk", "Deal/VoiceIcon", true);
+            changed |= SetSprite(root.transform, "_btnVoice", "Deal/MessageIcon", true);
             return changed;
         }
 
         private static bool ApplyRules(GameObject root)
         {
             bool changed = false;
-            changed |= SetSprite(root.transform, "Panel", "PanelBg");
-            changed |= SetSprite(root.transform, "CloseButton", "CloseIcon", true);
+            changed |= SetSprite(root.transform, "Panel", "Rules/PanelBg");
+            changed |= SetSprite(root.transform, "CloseButton", "Rules/CloseIcon", true);
             return changed;
         }
 

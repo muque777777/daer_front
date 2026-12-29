@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace ChangPai.UI
 {
     /// <summary>
-    /// 牌桌美术资源加载：统一从 Resources/Game 读取英文名贴图并赋给 Image。
-    /// 预制件里的 m_Sprite 都是空占位，运行时按名字赋图，避免依赖 meta guid。
+    /// 牌桌美术资源加载：按「分类/英文名」从 Resources/Game/&lt;分类&gt;/&lt;英文名&gt; 读取贴图并赋给 Image。
+    /// 分类目录与效果图一一对应：Sidebar/Deal/Chi/Replay/Opening/EffectText/Result/HuHint/Rules。
     /// </summary>
     public static class GameArt
     {

@@ -20,16 +20,27 @@ namespace ChangPai.Game
         [Tooltip("当前操作玩家的呼吸头像框；来自座椅预制件 ActiveFrame 节点")]
         [SerializeField] private Image activeFrame;
 
+        // 庄家徽标（Deal/DealerBadge）：效果图里压在座位面板左上角；预制件没有该节点时运行时创建。
+        private const float DealerBadgeSize = 86f;
+        private const float DealerBadgeCenterX = 99f;
+        private const float DealerBadgeCenterY = -10f;
+        // 镜像座位（右侧）的状态文字原本贴在面板左上角，有庄家徽标时顺移到徽标后面。
+        private const float MirrorStateX = 6f;
+        private const float MirrorStateAfterBadgeX = 148f;
+
         private static readonly Color FramePulse = new Color(1f, 0.84f, 0.33f, 0.6f);
         private static readonly Color GoldTextColor = new Color32(0xF2, 0xC7, 0x5C, 0xFF);
         private static readonly Color HuTextColor = new Color32(0xF0, 0xB0, 0x40, 0xFF);
         private bool _isCurrent;
         private bool _frameChecked;
         private bool _artApplied;
+        private bool _mirrored;
+        private bool _dealer;
         private Text _idText;
         private Image _coinImage;
         private Image _huImage;
         private Image _bgImage;
+        private Image _dealerBadge;
 
         /// <summary>当前是否轮到该座位操作（头像显示呼吸框）。</summary>
         public bool IsCurrent => _isCurrent;
@@ -38,6 +49,7 @@ namespace ChangPai.Game
         {
             ApplyArt();
             EnsureRefs();
+            EnsureDealerBadge();
         }
 
         protected virtual void OnEnable()
@@ -79,15 +91,15 @@ namespace ChangPai.Game
 
             var bg = transform.Find("Bg");
             _bgImage = bg != null ? bg.GetComponent<Image>() : null;
-            GameArt.Apply(_bgImage, "玩家信息底框");
+            GameArt.Apply(_bgImage, "Deal/SeatPanelBg");
 
             var coin = transform.Find("Coin");
             _coinImage = coin != null ? coin.GetComponent<Image>() : null;
-            GameArt.Apply(_coinImage, "ScoreIcon");
+            GameArt.Apply(_coinImage, "Deal/ScoreIcon");
 
             var hu = transform.Find("Hu");
             _huImage = hu != null ? hu.GetComponent<Image>() : null;
-            GameArt.Apply(_huImage, "HuIcon");
+            GameArt.Apply(_huImage, "Deal/HuIcon");
 
             if (activeFrame == null)
             {
@@ -96,7 +108,7 @@ namespace ChangPai.Game
             }
             if (activeFrame != null)
             {
-                GameArt.Apply(activeFrame, "AvatarFrame");
+                GameArt.Apply(activeFrame, "Deal/AvatarFrame");
                 activeFrame.color = Color.white;
             }
 
@@ -116,6 +128,7 @@ namespace ChangPai.Game
         public void SetMirror(bool mirror)
         {
             if (!mirror) return;
+            _mirrored = true;
 
             const float width = 344.4f;
             Place("ActiveFrame", new Vector2(0, 1), new Vector2(0, 1), new Vector2(219f, -7f), new Vector2(101f, 101f));
@@ -127,7 +140,54 @@ namespace ChangPai.Game
             Place("Name", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-7f, 7f), new Vector2(150f, 28f), TextAnchor.MiddleRight);
             Place("Id", new Vector2(0, 0), new Vector2(0, 0), new Vector2(7f, 7f), new Vector2(190f, 26f), TextAnchor.MiddleLeft);
             Place("CardCount", new Vector2(0, 1), new Vector2(0, 1), new Vector2(6f, -6f), new Vector2(90f, 26f), TextAnchor.MiddleLeft);
-            Place("State", new Vector2(0, 1), new Vector2(0, 1), new Vector2(6f, -30f), new Vector2(100f, 24f), TextAnchor.MiddleLeft);
+            Place("State", new Vector2(0, 1), new Vector2(0, 1), new Vector2(MirrorStateX, -30f), new Vector2(100f, 24f), TextAnchor.MiddleLeft);
+            ApplyStatePlacement();
+        }
+
+        /// <summary>庄家徽标：没有节点时按效果图位置在座位面板左上角创建（压在头像右上角）。</summary>
+        private void EnsureDealerBadge()
+        {
+            if (_dealerBadge == null)
+            {
+                var node = transform.Find("DealerBadge");
+                if (node != null) _dealerBadge = node.GetComponent<Image>();
+            }
+            if (_dealerBadge == null)
+            {
+                var go = new GameObject("DealerBadge", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(transform, false);
+                go.transform.SetAsLastSibling();
+                _dealerBadge = go.GetComponent<Image>();
+            }
+            if (_dealerBadge == null) return;
+
+            GameArt.Apply(_dealerBadge, "Deal/DealerBadge", true);
+            _dealerBadge.raycastTarget = false;
+            _dealerBadge.color = Color.white;
+            var rect = _dealerBadge.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(DealerBadgeCenterX, DealerBadgeCenterY);
+            rect.sizeDelta = new Vector2(DealerBadgeSize, DealerBadgeSize);
+            rect.localScale = Vector3.one;
+            _dealerBadge.gameObject.SetActive(_dealer);
+        }
+
+        /// <summary>镜像座位的状态文字原本贴在左上角：有庄家徽标时挪到徽标后面（徽标先、文字后）。</summary>
+        private void ApplyStatePlacement()
+        {
+            if (stateText == null || !_mirrored) return;
+            var rect = stateText.rectTransform;
+            rect.anchoredPosition = new Vector2(_dealer ? MirrorStateAfterBadgeX : MirrorStateX, rect.anchoredPosition.y);
+        }
+
+        private void SetDealer(bool dealer)
+        {
+            _dealer = dealer;
+            EnsureDealerBadge();
+            if (_dealerBadge != null) _dealerBadge.gameObject.SetActive(dealer);
+            ApplyStatePlacement();
         }
 
         private void Place(string nodeName, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, TextAnchor? align = null)
@@ -182,17 +242,19 @@ namespace ChangPai.Game
                 goldText.text = seat.Score.ToString();
                 goldText.color = HuTextColor;
             }
-            if (cardCountText != null) cardCountText.text = seat.CardCount > 0 ? $"{seat.CardCount} 张" : string.Empty;
+            // 剩余张数改在牌桌顶部的红色小牌上显示，头像框里的「X 张」删掉。
+            if (cardCountText != null) cardCountText.text = string.Empty;
+            // 庄家用徽标图片显示，文字标签里不再写「庄」。
+            SetDealer(seat.IsDealer);
             if (stateText != null)
             {
                 if (!seat.Online) stateText.text = "离线";
                 else if (seat.Out) stateText.text = "已胡";
                 else
                 {
-                    // 庄 / 爆牌 / 托管 / 已准备 可同时存在，用「·」拼接展示。
+                    // 爆牌 / 托管 / 已准备 可同时存在，用「·」拼接展示（排在庄家徽标后面）。
                     string tags = string.Empty;
-                    if (seat.IsDealer) tags = "庄";
-                    if (seat.Bao) tags = tags.Length == 0 ? "爆" : tags + "·爆";
+                    if (seat.Bao) tags = "爆";
                     // 已离开的玩家由服务端托管代打，标签只显示「已离开」，避免和「托管」重复。
                     if (seat.Trustee && !seat.Left) tags = tags.Length == 0 ? "托管" : tags + "·托管";
                     if (seat.Left) tags = tags.Length == 0 ? "已离开" : tags + "·已离开";
@@ -201,13 +263,13 @@ namespace ChangPai.Game
                 }
             }
             if (offlineMask != null) offlineMask.SetActive(!seat.Online);
-            SetActive(cardCountText != null ? cardCountText.gameObject : null, seat.CardCount > 0);
+            SetActive(cardCountText != null ? cardCountText.gameObject : null, false);
         }
 
         private void SetDefaultAvatar()
         {
             if (avatarImage == null) return;
-            var sprite = GameArt.Load("DefaultAvatar");
+            var sprite = GameArt.Load("Opening/DefaultAvatar");
             if (sprite == null) return;
             avatarImage.sprite = sprite;
             avatarImage.color = Color.white;
@@ -243,7 +305,7 @@ namespace ChangPai.Game
                 return;
             }
 
-            GameArt.Apply(activeFrame, "AvatarFrame");
+            GameArt.Apply(activeFrame, "Deal/AvatarFrame");
             activeFrame.color = _isCurrent ? FramePulse : Color.white;
             activeFrame.gameObject.SetActive(true);
         }
@@ -252,13 +314,18 @@ namespace ChangPai.Game
         {
             EnsureRefs();
             SetCurrent(false);
+            SetDealer(false);
             SetActive(infoRoot, true);
             if (nameText != null) nameText.text = tip;
             if (_idText != null) _idText.text = string.Empty;
             if (avatarImage != null) SetDefaultAvatar();
             if (goldText != null) goldText.text = string.Empty;
             if (scoreText != null) scoreText.text = string.Empty;
-            if (cardCountText != null) cardCountText.text = string.Empty;
+            if (cardCountText != null)
+            {
+                cardCountText.text = string.Empty;
+                cardCountText.gameObject.SetActive(false);
+            }
             if (stateText != null) stateText.text = string.Empty;
             if (offlineMask != null) offlineMask.SetActive(false);
         }

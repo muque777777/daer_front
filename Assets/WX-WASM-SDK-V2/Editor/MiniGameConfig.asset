@@ -17,7 +17,7 @@ MonoBehaviour:
     Appid: wx0648cfb6e15211bd
     CDN: 
     assetLoadType: 1
-    compressDataPackage: 0
+    compressDataPackage: 1
     VideoUrl: 
     relativeDST: wxbuild
     DST: E:\daer_front\wxbuild
@@ -68,7 +68,7 @@ MonoBehaviour:
     enableIOSPerformancePlus: 0
     enableiOSMetal: 0
     enableEmscriptenGLX: 0
-    brotliMT: 1
+    brotliMT: 0
     enableWasm2023: 0
     enableRenderThread: 0
   CompressTexture:

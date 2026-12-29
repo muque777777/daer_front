@@ -47,6 +47,7 @@ namespace ChangPai.Game
 
         private Text _cornerText;
         private Image _cornerTag;
+        private RectTransform _recommendMarker;
 
         private Vector2 _homePosition;
         private float _homeRotation;
@@ -92,6 +93,7 @@ namespace ChangPai.Game
             Data = card;
             Selected = false;
             _recommended = false;
+            if (_recommendMarker != null) _recommendMarker.gameObject.SetActive(false);
 
             if (card != null && ChangPaiCard.TryFrom(card, out var model))
             {
@@ -254,8 +256,8 @@ namespace ChangPai.Game
         {
             switch (text)
             {
-                case "打": return "DiscardTagSmall";
-                case "翻": return "FlipTagSmall";
+                case "打": return "Deal/DiscardTagSmall";
+                case "翻": return "Deal/FlipTagSmall";
                 default: return null;
             }
         }
@@ -317,11 +319,79 @@ namespace ChangPai.Game
         }
 
 
-        /// <summary>服务端推荐打的牌：绿色高亮（选中时以选中色优先）。</summary>
+        /// <summary>服务端推荐打的牌：牌面右上角挂绿色向下箭头 + 金币标记（视频 29 秒手牌样式）。</summary>
         public void SetRecommended(bool recommended)
         {
             if (_recommended == recommended) return;
             _recommended = recommended;
+            RefreshRecommendMarker();
+        }
+
+        private void RefreshRecommendMarker()
+        {
+            if (!_recommended)
+            {
+                if (_recommendMarker != null) _recommendMarker.gameObject.SetActive(false);
+                return;
+            }
+
+            EnsureRecommendMarker();
+            if (_recommendMarker == null) return;
+            _recommendMarker.gameObject.SetActive(true);
+            _recommendMarker.SetAsLastSibling();
+        }
+
+        /// <summary>
+        /// 推荐出牌标记：挂在牌右上角，箭头朝下指向金币。
+        /// 尺寸按 Card 预制件坐标系（128×188.5）换算，随牌整体缩放；只占牌面顶部可见区域，叠排时不被下面的牌盖住。
+        /// </summary>
+        private void EnsureRecommendMarker()
+        {
+            if (_recommendMarker != null) return;
+
+            var rootGo = new GameObject("RecommendMarker", typeof(RectTransform));
+            rootGo.layer = gameObject.layer;
+            _recommendMarker = (RectTransform)rootGo.transform;
+            _recommendMarker.SetParent(transform, false);
+            _recommendMarker.anchorMin = new Vector2(1f, 1f);
+            _recommendMarker.anchorMax = new Vector2(1f, 1f);
+            _recommendMarker.pivot = new Vector2(1f, 1f);
+            _recommendMarker.anchoredPosition = Vector2.zero;
+            _recommendMarker.sizeDelta = Vector2.zero;
+
+            var arrowSprite = GameArt.Load("Deal/ArrowRight");
+            if (arrowSprite != null)
+            {
+                var arrow = CreateMarkerImage("Arrow", arrowSprite, new Vector2(-26.7f, -24.1f),
+                    new Vector2(37.4f, 37.4f), new Color(0.22f, 0.95f, 0.25f, 1f));
+                arrow.localRotation = Quaternion.Euler(0f, 0f, -90f);
+            }
+
+            var coinSprite = GameArt.Load("Deal/ScoreIcon");
+            if (coinSprite != null)
+            {
+                CreateMarkerImage("Coin", coinSprite, new Vector2(-32.1f, -74.9f),
+                    new Vector2(42.8f, 44.1f), new Color(1f, 0.84f, 0.35f, 1f));
+            }
+        }
+
+        private RectTransform CreateMarkerImage(string nodeName, Sprite sprite, Vector2 position, Vector2 size, Color color)
+        {
+            var go = new GameObject(nodeName, typeof(RectTransform), typeof(Image));
+            go.layer = gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(_recommendMarker, false);
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            var image = go.GetComponent<Image>();
+            image.sprite = sprite;
+            image.color = color;
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            return rect;
         }
 
 

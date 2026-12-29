@@ -4,13 +4,13 @@ using UnityEngine.UI;
 namespace ChangPai.Game
 {
     /// <summary>
-    /// 回放控制条：只有播放、暂停、退出三个按钮（右下角）。
+    /// 回放控制条：底部操作底框上排 退出 / 播放(播放与暂停切换) / 快进 三个按钮。
     /// 界面完全由 Assets/Prefabs/UI/Panel_ReplayHud.prefab 提供，脚本只做绑定与状态刷新。
     /// </summary>
     public sealed class ReplayHudPanel : UIPanel
     {
         private Button _playButton;
-        private Button _pauseButton;
+        private Button _fastForwardButton;
         private Button _exitButton;
         private TableController _table;
 
@@ -19,11 +19,11 @@ namespace ChangPai.Game
             base.Awake();
 
             _playButton = this.FindComponent<Button>("_btnPlay");
-            _pauseButton = this.FindComponent<Button>("_btnPause");
+            _fastForwardButton = this.FindComponent<Button>("_btnFastForward");
             _exitButton = this.FindComponent<Button>("_btnExit");
 
             if (_playButton != null) _playButton.onClick.AddListener(OnPlayClicked);
-            if (_pauseButton != null) _pauseButton.onClick.AddListener(OnPauseClicked);
+            if (_fastForwardButton != null) _fastForwardButton.onClick.AddListener(OnFastForwardClicked);
             if (_exitButton != null) _exitButton.onClick.AddListener(OnExitClicked);
         }
 
@@ -45,14 +45,15 @@ namespace ChangPai.Game
         private void OnPlayClicked()
         {
             if (_table == null) return;
-            _table.ReplayResume();
+            if (_table.ReplayPlaying) _table.ReplayPause();
+            else _table.ReplayResume();
             Refresh(_table.ReplayPlaying);
         }
 
-        private void OnPauseClicked()
+        private void OnFastForwardClicked()
         {
             if (_table == null) return;
-            _table.ReplayPause();
+            _table.ReplayFastForward();
             Refresh(_table.ReplayPlaying);
         }
 
@@ -62,12 +63,12 @@ namespace ChangPai.Game
             _table.ReplayExit();
         }
 
-        /// <summary>播放中播放键不可点，暂停时暂停键不可点，播完两个都不可点。</summary>
+        /// <summary>播到最后一帧后播放与快进都不可点。</summary>
         private void Refresh(bool playing)
         {
             bool atEnd = _table != null && _table.ReplayAtEnd;
-            if (_playButton != null) _playButton.interactable = !playing && !atEnd;
-            if (_pauseButton != null) _pauseButton.interactable = playing;
+            if (_playButton != null) _playButton.interactable = !atEnd;
+            if (_fastForwardButton != null) _fastForwardButton.interactable = !atEnd;
         }
     }
 }

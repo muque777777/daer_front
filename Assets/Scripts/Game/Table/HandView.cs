@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using ChangPai.Proto;
+using ChangPai.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Serialization;
@@ -82,6 +83,8 @@ namespace ChangPai.Game
 
         private readonly Dictionary<CardView, int> _cardSlot = new Dictionary<CardView, int>();
         private readonly HashSet<CardView> _dragging = new HashSet<CardView>();
+        // 拖拽出牌后停在出牌线上的牌：桌面出牌位接管时立刻收掉，避免和新牌重叠。
+        private readonly List<CardView> _playedDragCards = new List<CardView>();
 
         // 理牌轮换状态：同一手牌内容只生成一次方案，每次点击切到下一套摆放。
         private List<HandArrangement> _arrangements;
@@ -109,7 +112,13 @@ namespace ChangPai.Game
         {
             if (handRoot == null) handRoot = transform as RectTransform;
             if (playHint != null) playHint.SetActive(false);
-            if (_playLineImage != null) _playLineImage.gameObject.SetActive(false);
+            var lineImg = PlayLineImage;
+            if (lineImg != null)
+            {
+                GameArt.Apply(lineImg, "Deal/PlayLineDashed");
+                lineImg.preserveAspect = false;
+                lineImg.gameObject.SetActive(false);
+            }
             _huLabelsEnabled = interactive;
         }
 
@@ -1071,16 +1080,29 @@ namespace ChangPai.Game
             if (view != null) Destroy(view.gameObject);
         }
 
+        /// <summary>桌面出牌位接管了拖出的牌后，立刻收掉拖拽留在出牌线上的那张牌。</summary>
+        public void ReleasePlayedDragCards()
+        {
+            for (int i = 0; i < _playedDragCards.Count; i++)
+            {
+                var card = _playedDragCards[i];
+                if (card != null) Destroy(card.gameObject);
+            }
+            _playedDragCards.Clear();
+        }
+
         private IEnumerator PlayByDrag(List<CardView> group)
         {
             if (group == null || group.Count == 0) yield break;
 
             var infos = new List<CardInfo>(group.Count);
+            _playedDragCards.Clear();
             foreach (var card in group)
             {
                 if (card == null) continue;
                 RemoveCardFromSlots(card);
                 _views.Remove(card);
+                _playedDragCards.Add(card);
                 if (card.Data != null) infos.Add(card.Data);
             }
 
@@ -1103,9 +1125,7 @@ namespace ChangPai.Game
             yield return new WaitForSeconds(0.25f);
             PlayRequested?.Invoke(infos);
             yield return new WaitForSeconds(0.55f);
-
-            foreach (var card in group)
-                if (card != null) Destroy(card.gameObject);
+            ReleasePlayedDragCards();
         }
 
         private void RemoveCardFromSlots(CardView card)
@@ -1327,18 +1347,55 @@ namespace ChangPai.Game
         private Image _playLineImage;
         // 只有轮到自己出牌时才允许拖过基准线出牌；其他时候拖动只用于整理手牌。
         private bool _dragPlayEnabled;
+        // 推荐出牌面板显示期间，提示常驻显示（视频 29 秒样式），不因拖拽结束而隐藏。
+        private bool _playHintPersistent;
+        private bool _playHintDragging;
 
         public void SetDragPlayEnabled(bool enabled)
         {
             _dragPlayEnabled = enabled;
             if (!enabled)
             {
-                if (playHint != null) playHint.SetActive(false);
-                if (_playLineImage != null)
+                _playHintPersistent = false;
+                _playHintDragging = false;
+                ApplyPlayHintVisual();
+            }
+        }
+
+        /// <summary>推荐出牌期间常驻显示「拖动过线出牌」提示（只在允许拖拽出牌时生效）。</summary>
+        public void SetPlayHintPersistent(bool on)
+        {
+            _playHintPersistent = on;
+            ApplyPlayHintVisual();
+        }
+
+        /// <summary>
+        /// 提示显隐：拖拽时显示完整提示（高亮出牌区 + 虚线 + 文字）；
+        /// 推荐出牌期间常驻时只显示文字，不显示出牌区高亮和虚线（与视频一致）。
+        /// </summary>
+        private void ApplyPlayHintVisual()
+        {
+            bool dragging = _playHintDragging;
+            bool showHint = _dragPlayEnabled && (dragging || _playHintPersistent);
+            if (playHint != null)
+            {
+                if (playHint.activeSelf != showHint) playHint.SetActive(showHint);
+                var zone = playHint.transform.Find("_imgPlayZone");
+                if (zone != null && zone.gameObject.activeSelf != dragging) zone.gameObject.SetActive(dragging);
+            }
+            if (dragging)
+            {
+                var img = PlayLineImage;
+                if (img != null)
                 {
-                    _playLineImage.color = LineNormalColor;
-                    _playLineImage.gameObject.SetActive(false);
+                    img.color = LineNormalColor;
+                    img.gameObject.SetActive(true);
                 }
+            }
+            else if (_playLineImage != null)
+            {
+                _playLineImage.color = LineNormalColor;
+                _playLineImage.gameObject.SetActive(false);
             }
         }
         private Image PlayLineImage
@@ -1368,21 +1425,8 @@ namespace ChangPai.Game
 
         private void ShowPlayHint(bool show)
         {
-            if (playHint != null) playHint.SetActive(show);
-            if (show)
-            {
-                var img = PlayLineImage;
-                if (img != null)
-                {
-                    img.color = LineNormalColor;
-                    img.gameObject.SetActive(true);
-                }
-            }
-            else if (_playLineImage != null)
-            {
-                _playLineImage.color = LineNormalColor;
-                _playLineImage.gameObject.SetActive(false);
-            }
+            _playHintDragging = show;
+            ApplyPlayHintVisual();
         }
 
         private Vector2 DeckLocalPosition()

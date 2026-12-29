@@ -16,8 +16,8 @@ MonoBehaviour:
     projectName: 
     Appid: 
     CDN: 
-    assetLoadType: 0
-    compressDataPackage: 0
+    assetLoadType: 1
+    compressDataPackage: 1
     VideoUrl: 
     DST: 
     StreamCDN: 

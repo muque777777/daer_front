@@ -22,8 +22,9 @@ namespace ChangPai.Net
         public static void LoginWithWechat(string code, string nickname, string avatarUrl)
         {
             bool wechat = !string.IsNullOrEmpty(code);
-            PendingNickname = wechat ? SanitizeNickname(nickname) : string.Empty;
-            PendingAvatarUrl = wechat ? TrimAvatarUrl(avatarUrl) : string.Empty;
+            // 未走微信 code 登录时（UseWechatLogin=false）也可能已经从 wx.getUserInfo 拿到昵称/头像，不能丢。
+            PendingNickname = SanitizeNickname(nickname);
+            PendingAvatarUrl = TrimAvatarUrl(avatarUrl);
 
             var request = new Api.WechatLoginRequest
             {

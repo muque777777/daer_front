@@ -29,17 +29,33 @@ namespace ChangPai.Net
     public sealed class NetworkManager : MonoBehaviour
     {
         // ==================== 服务器地址（后期只改这几行） ====================
-        /// <summary>PC / 编辑器：Meta HTTP 服务地址。</summary>
-        public const string PcApiUrl = "http://192.168.0.13:18080";
+        /// <summary>可选的服务器环境；新增服务器时在这里加一项，并在 ServerEndpoints 里补上对应地址。</summary>
+        public enum ServerEnv
+        {
+            Local, // 局域网本地服
+            Test,  // 线上测试服
+        }
 
-        /// <summary>PC / 编辑器：Gateway WebSocket 地址。</summary>
-        public const string PcWsUrl = "ws://192.168.0.13:18081/ws";
+        /// <summary>当前使用的服务器环境：改这一行即可切换。</summary>
+        public const ServerEnv CurrentServer = ServerEnv.Local;
 
-        /// <summary>微信小游戏：Meta HTTP 服务地址（必须是完整可达地址）。</summary>
-        public const string MiniGameApiUrl = "http://192.168.0.13:18080";
+        private struct ServerEndpoint
+        {
+            public readonly string ApiUrl;
+            public readonly string WsUrl;
 
-        /// <summary>微信小游戏：Gateway WebSocket 地址。</summary>
-        public const string MiniGameWsUrl = "ws://192.168.0.13:18081/ws";
+            public ServerEndpoint(string apiUrl, string wsUrl)
+            {
+                ApiUrl = apiUrl;
+                WsUrl = wsUrl;
+            }
+        }
+
+        private static readonly Dictionary<ServerEnv, ServerEndpoint> ServerEndpoints = new Dictionary<ServerEnv, ServerEndpoint>
+        {
+            { ServerEnv.Local, new ServerEndpoint("http://192.168.0.13:18080", "ws://192.168.0.13:18081/ws") },
+            { ServerEnv.Test, new ServerEndpoint("https://api-test.daer-ysf.com", "wss://ws-test.daer-ysf.com/ws") },
+        };
 
         /// <summary>
         /// 小程序是否使用微信登录（wx code 换 openid）。
@@ -61,23 +77,11 @@ namespace ChangPai.Net
         public ConnectionState State { get; private set; } = ConnectionState.Disconnected;
         public bool IsConnected => State == ConnectionState.Connected;
 
-        /// <summary>当前平台使用的 Meta 服务地址。</summary>
-        public string ServerUrl => IsMiniGameRuntime ? MiniGameApiUrl : PcApiUrl;
+        /// <summary>当前服务器环境的 Meta 服务地址（PC 与微信小游戏共用）。</summary>
+        public string ServerUrl => ServerEndpoints[CurrentServer].ApiUrl;
 
-        /// <summary>当前平台使用的 WebSocket 地址。</summary>
-        public string WsUrl => IsMiniGameRuntime ? MiniGameWsUrl : PcWsUrl;
-
-        private static bool IsMiniGameRuntime
-        {
-            get
-            {
-#if (UNITY_WEBGL || WEIXINMINIGAME) && !UNITY_EDITOR
-                return true;
-#else
-                return false;
-#endif
-            }
-        }
+        /// <summary>当前服务器环境的 WebSocket 地址。</summary>
+        public string WsUrl => ServerEndpoints[CurrentServer].WsUrl;
 
         public long LastReceiveSeq => _lastSeq;
         public int ReconnectAttempt { get; private set; }
@@ -1381,7 +1385,9 @@ namespace ChangPai.Net
 
                     if (nickname.Length > 32) nickname = nickname.Substring(0, 32);
 
-                    if (profile.NeedProfile || nickname != profile.Nickname)
+                    bool avatarChanged = !string.IsNullOrEmpty(_loginRequest.AvatarUrl)
+                        && _loginRequest.AvatarUrl != profile.AvatarUrl;
+                    if (profile.NeedProfile || nickname != profile.Nickname || avatarChanged)
                     {
                         var update = new UpdateProfileRequest { Nickname = nickname };
                         if (!string.IsNullOrEmpty(_loginRequest.AvatarUrl))

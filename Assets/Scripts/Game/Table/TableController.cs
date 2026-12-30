@@ -329,7 +329,22 @@ namespace ChangPai.Game
                 if (antiText != null) antiText.fontSize = 48;
                 antiGambling.sizeDelta = new Vector2(720f, 64f);
             }
-            StyleText(potText, 40, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // 剩余牌数：按效果图直接叠加显示在顶部牌堆图标正中；预制件里 _txtPot 挂在已隐藏的 _imgRoomBar 下，这里移到根节点避免被连带隐藏。
+            if (potText != null)
+            {
+                var potRect = potText.rectTransform;
+                if (potRect.parent != transform) potRect.SetParent(transform, false);
+                var deck = transform.Find("_imgDeck") as RectTransform;
+                Vector2 deckPos = deck != null ? deck.anchoredPosition : new Vector2(0f, 814f);
+                potRect.anchorMin = potRect.anchorMax = new Vector2(0.5f, 0.5f);
+                potRect.pivot = new Vector2(0.5f, 0.5f);
+                potRect.anchoredPosition = deckPos;
+                potRect.sizeDelta = new Vector2(120f, 60f);
+                if (deck != null) potRect.SetSiblingIndex(deck.GetSiblingIndex() + 1);
+                else potRect.SetAsLastSibling();
+                potText.gameObject.SetActive(true);
+                StyleText(potText, 36, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
             if (lastDiscardText != null) lastDiscardText.color = new Color(0.72f, 0.80f, 0.76f, 1f);
 
             // 邀请 / 准备 / 换桌

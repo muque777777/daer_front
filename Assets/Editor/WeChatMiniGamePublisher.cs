@@ -28,6 +28,12 @@ namespace ChangPai.EditorTools
             OpenInDevTools(projectDir);
         }
 
+        /// <summary>只执行导出构建，不打开开发者工具（供命令行/自动化验证使用）。</summary>
+        public static void BuildOnly()
+        {
+            if (!BuildInternal(false) && Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
         /// <summary>
         /// 外部自动化入口：创建 Temp/wxbuild.flag 即可让编辑器执行一次一键构建，
         /// 结果写入 Temp/wxbuild.result（SUCCEED / FAILED）。

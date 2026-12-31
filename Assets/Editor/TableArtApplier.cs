@@ -138,6 +138,7 @@ namespace ChangPai.EditorTools
             changed |= SetSprite(root.transform, "_btnRules", "Sidebar/RulesIcon", true);
             changed |= SetSprite(root.transform, "_btnSettings", "Sidebar/SettingsIcon", true);
             changed |= SetSprite(root.transform, "_btnSupport", "Sidebar/SupportIcon", true);
+            changed |= SetSprite(root.transform, "_btnRecord", "Sidebar/RecordIcon", true);
             changed |= SetSprite(root.transform, "_btnTable", "Sidebar/TableIcon", true);
             changed |= SetSprite(root.transform, "_btnExit", "Sidebar/ExitIcon", true);
             changed |= SetSprite(root.transform, "_btnHint", "Deal/HintIcon", true);

@@ -15,9 +15,9 @@ namespace ChangPai.Game
         /// <summary>弹窗内容；不传时按「退出房间」处理。</summary>
         public sealed class Args
         {
-            public string Title = "退出房间";
+            public string Title = "温馨提示";
             public string Message = "确定要退出当前房间吗？";
-            public string ConfirmLabel = "确定退出";
+            public string ConfirmLabel = "确定";
             public Action OnConfirm;
         }
 
@@ -51,8 +51,10 @@ namespace ChangPai.Game
             if (_messageText != null)
             {
                 _messageText.text = data.Message;
-                _messageText.fontSize = 26;
-                _messageText.alignment = TextAnchor.UpperCenter;
+                _messageText.alignment = TextAnchor.MiddleCenter;
+                _messageText.resizeTextForBestFit = true;
+                _messageText.resizeTextMinSize = 20;
+                _messageText.resizeTextMaxSize = 34;
             }
             if (_confirmText != null) _confirmText.text = data.ConfirmLabel;
         }

@@ -109,6 +109,10 @@ namespace ChangPai.Game
                 {
                     Room.MyCards.Clear();
                     Room.TableCards.Clear();
+                    Room.TableCardFlips.Clear();
+                    Room.LastDiscard.Clear();
+                    Room.LastDiscardSeat = -1;
+                    Room.LastCardIsDraw = false;
                     Room.ClearPlayed();
                 }
 

@@ -6,70 +6,137 @@ using UnityEngine.UI;
 
 namespace ChangPai.Game
 {
-    /// <summary>设置弹窗：音效/音乐开关（持久化并即时生效）、退出登录。控件运行时按层级查找。</summary>
+    /// <summary>
+    /// 设置弹窗：音效/音乐音量滑块、语音性别切换、离开房间与查看规则。
+    /// 控件路径与 Panel_Settings 预制件层级对应。
+    /// </summary>
     public sealed class SettingsPanel : UIPanel
     {
-        private Button _musicButton;
-        private Text _musicLabel;
-        private Button _soundButton;
-        private Text _soundLabel;
+        private const float GenderKnobMaleX = 26.95f;
+        private const float GenderKnobTravel = 71.33f;
+        private const float GenderLabelOffset = 26.96f;
 
+        private UISliderDrag _soundSlider;
+        private UISliderDrag _musicSlider;
+        private Button _genderButton;
+        private Image _genderBg;
+        private RectTransform _genderKnob;
+        private Text _genderLabel;
+
+        /// <summary>离开房间；未指定时回退到 Logout（大厅设置）。</summary>
+        public Action LeaveRoom;
+
+        /// <summary>查看规则；未指定时直接打开 RulesPanel。</summary>
+        public Action ViewRules;
+
+        /// <summary>兼容大厅旧入口：离开房间的回退动作。</summary>
         public Action Logout;
 
         protected override void Awake()
         {
             base.Awake();
 
-            _musicButton = this.FindComponent<Button>("Panel/Content/_btnMusicToggle");
-            _musicLabel = _musicButton != null ? _musicButton.FindButtonLabel() : null;
-            if (_musicButton != null)
+            _soundSlider = this.FindComponent<UISliderDrag>("Panel/Content/_soundSlider");
+            _musicSlider = this.FindComponent<UISliderDrag>("Panel/Content/_musicSlider");
+            if (_soundSlider != null)
             {
-                _musicButton.onClick.AddListener(() =>
+                _soundSlider.ValueChanged += value =>
                 {
-                    GameAudio.SetMusicOn(!GameAudio.MusicOn);
-                    RefreshLabels();
-                });
+                    GameAudio.SetSoundVolume(value);
+                };
+            }
+            if (_musicSlider != null)
+            {
+                _musicSlider.ValueChanged += value =>
+                {
+                    GameAudio.SetMusicVolume(value);
+                };
             }
 
-            _soundButton = this.FindComponent<Button>("Panel/Content/_btnSoundToggle");
-            _soundLabel = _soundButton != null ? _soundButton.FindButtonLabel() : null;
-            if (_soundButton != null)
-            {
-                _soundButton.onClick.AddListener(() =>
-                {
-                    GameAudio.SetSoundOn(!GameAudio.SoundOn);
-                    RefreshLabels();
-                });
-            }
+            _genderButton = this.FindComponent<Button>("Panel/Content/_btnGender");
+            _genderBg = this.FindComponent<Image>("Panel/Content/_btnGender/_imgGenderBg");
+            _genderKnob = this.FindComponent<RectTransform>("Panel/Content/_btnGender/_imgGenderKnob");
+            _genderLabel = this.FindComponent<Text>("Panel/Content/_btnGender/_txtGender");
+            if (_genderButton != null) _genderButton.onClick.AddListener(OnGenderClicked);
 
-            var logoutButton = this.FindComponent<Button>("Panel/Content/_btnLogout");
-            if (logoutButton != null)
-            {
-                logoutButton.onClick.AddListener(() =>
-                {
-                    Close();
-                    Logout?.Invoke();
-                });
-            }
+            var leaveButton = this.FindComponent<Button>("Panel/Content/_btnLeave");
+            if (leaveButton != null) leaveButton.onClick.AddListener(OnLeaveClicked);
 
-            var versionText = this.FindComponent<Text>("Panel/Content/_txtVersion");
-            if (versionText != null) versionText.text = "版本 v1.0.0 (Demo)";
+            var rulesButton = this.FindComponent<Button>("Panel/Content/_btnRules");
+            if (rulesButton != null) rulesButton.onClick.AddListener(OnRulesClicked);
         }
 
         protected override void OnOpen(object args)
         {
-            // 兜底：确保开关状态已从本地读取。
+            // 兜底：确保设置已从本地读取。
             GameAudio.Init();
-            RefreshLabels();
+            if (_soundSlider != null) _soundSlider.SetValueWithoutNotify(GameAudio.SoundVolume);
+            if (_musicSlider != null) _musicSlider.SetValueWithoutNotify(GameAudio.MusicVolume);
+            RefreshGender();
 
             // 打开面板本身由点击触发，此时再尝试一次背景音乐（规避首次自动播放被拦截）。
             if (GameAudio.MusicOn) GameAudio.PlayMusic();
         }
 
-        private void RefreshLabels()
+        private void OnGenderClicked()
         {
-            if (_musicLabel != null) _musicLabel.text = GameAudio.MusicOn ? "音乐：开" : "音乐：关";
-            if (_soundLabel != null) _soundLabel.text = GameAudio.SoundOn ? "音效：开" : "音效：关";
+            GameAudio.SetVoiceGender(GameAudio.VoiceGender == 1 ? 0 : 1);
+            RefreshGender();
+        }
+
+        private void RefreshGender()
+        {
+            bool female = GameAudio.VoiceGender == 1;
+            if (_genderBg != null)
+            {
+                var sprite = GameArt.Load(female ? "Popups/SettingsGenderFemale" : "Popups/SettingsGenderMale");
+                if (sprite != null)
+                {
+                    _genderBg.sprite = sprite;
+                    _genderBg.color = Color.white;
+                }
+            }
+            if (_genderKnob != null)
+            {
+                _genderKnob.anchoredPosition = new Vector2(
+                    GenderKnobMaleX + (female ? GenderKnobTravel : 0f), 0f);
+            }
+            if (_genderLabel != null)
+            {
+                _genderLabel.text = female ? "女" : "男";
+                _genderLabel.rectTransform.anchoredPosition = new Vector2(
+                    female ? -GenderLabelOffset : GenderLabelOffset, 0f);
+            }
+        }
+
+        private void OnLeaveClicked()
+        {
+            Close();
+            if (LeaveRoom != null)
+            {
+                var action = LeaveRoom;
+                action();
+                return;
+            }
+            if (Logout != null)
+            {
+                var action = Logout;
+                action();
+                return;
+            }
+            AppBootstrap.ShowToast("当前不在房间中");
+        }
+
+        private void OnRulesClicked()
+        {
+            Close();
+            if (ViewRules != null)
+            {
+                var action = ViewRules;
+                action();
+                return;
+            }
+            if (UIManager.Instance != null) UIManager.Instance.Show<RulesPanel>();
         }
     }
 }

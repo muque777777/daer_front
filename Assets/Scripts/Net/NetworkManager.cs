@@ -37,7 +37,7 @@ namespace ChangPai.Net
         }
 
         /// <summary>当前使用的服务器环境：改这一行即可切换。</summary>
-        public const ServerEnv CurrentServer = ServerEnv.Local;
+        public const ServerEnv CurrentServer = ServerEnv.Test;
 
         private struct ServerEndpoint
         {
@@ -54,7 +54,7 @@ namespace ChangPai.Net
         private static readonly Dictionary<ServerEnv, ServerEndpoint> ServerEndpoints = new Dictionary<ServerEnv, ServerEndpoint>
         {
             { ServerEnv.Local, new ServerEndpoint("http://192.168.0.13:18080", "ws://192.168.0.13:18081/ws") },
-            { ServerEnv.Test, new ServerEndpoint("https://api-test.daer-ysf.com", "wss://ws-test.daer-ysf.com/ws") },
+            { ServerEnv.Test, new ServerEndpoint("http://1.14.46.196:18080", "ws://1.14.46.196:18081/ws") },
         };
 
         /// <summary>

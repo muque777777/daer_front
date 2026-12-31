@@ -19,6 +19,8 @@ namespace ChangPai.Core
         private bool _musicPausedByPause;
         private bool _bindingClickSounds;
 
+        internal static bool Exists => s_instance != null;
+
         internal static GameAudioHost Instance
         {
             get
@@ -53,7 +55,7 @@ namespace ChangPai.Core
         internal void PlaySfx(string resourcePath)
         {
             var clip = Load(resourcePath);
-            if (clip != null) _sfxSource.PlayOneShot(clip);
+            if (clip != null) _sfxSource.PlayOneShot(clip, GameAudio.SoundVolume);
         }
 
         /// <summary>延迟播放一次性音效，用于洗牌→发牌、胡牌→结算等需要错开的场景。</summary>
@@ -101,7 +103,13 @@ namespace ChangPai.Core
             if (clip == null) return;
 
             if (_musicSource.clip != clip) _musicSource.clip = clip;
+            _musicSource.volume = GameAudio.MusicVolume;
             if (!_musicSource.isPlaying) _musicSource.Play();
+        }
+
+        internal void SetMusicVolume(float volume)
+        {
+            if (_musicSource != null) _musicSource.volume = Mathf.Clamp01(volume);
         }
 
         internal void PauseMusic()

@@ -87,6 +87,12 @@ namespace ChangPai.Game
             StopMove();
         }
 
+        /// <summary>仅改绑同牌面的牌数据（用于服务端快照复用同面牌 Id 时保持现有视图不重建）。</summary>
+        public void RebindData(CardInfo card)
+        {
+            Data = card;
+        }
+
         /// <summary>绑定牌数据并刷新牌面。</summary>
         public void Bind(CardInfo card)
         {

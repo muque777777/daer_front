@@ -3,17 +3,20 @@ using UnityEngine;
 namespace ChangPai.Core
 {
     /// <summary>
-    /// 全局音效/背景音乐：开关状态保存在 PlayerPrefs，音频放在 Resources/Audio 下，
+    /// 全局音效/背景音乐：音量、语音性别保存在 PlayerPrefs，音频放在 Resources/Audio 下，
     /// 由 GameAudioHost 用 AudioSource 播放（编辑器与微信小游戏通用）。
-    /// 素材命名规则：_M 男声、_W 女声；暂未接入性别，统一用男声。
+    /// 素材命名规则：_M 男声、_W 女声，按设置里的性别切换。
     /// </summary>
     public static class GameAudio
     {
         private const string SoundPrefKey = "audio.sound.on";
         private const string MusicPrefKey = "audio.music.on";
+        private const string SoundVolumePrefKey = "audio.sound.volume";
+        private const string MusicVolumePrefKey = "audio.music.volume";
+        private const string VoiceGenderPrefKey = "audio.voice.gender";
 
-        /// <summary>语音性别后缀（暂固定男声，后续接入性别后换成 _W）。</summary>
-        private const string Voice = "_M";
+        /// <summary>语音性别后缀：0 男声 _M，1 女声 _W。</summary>
+        private static string Voice => VoiceGender == 1 ? "_W" : "_M";
 
         /// <summary>音效目录前缀。</summary>
         private const string Effect = "Audio/effect/";
@@ -28,15 +31,15 @@ namespace ChangPai.Core
         private const string DiscardClip = Effect + "Audio_OutCard";
         /// <summary>报牌语音前缀：1~10 小一~小十，11~20 大一~大十。</summary>
         private const string CardVoicePrefix = Effect + "Audio_Card_Single_";
-        private const string PengClip = Effect + "Audio_Peng" + Voice;
-        private const string ChiClip = Effect + "Audio_Eat" + Voice;
-        private const string ZhaoClip = Effect + "Audio_Pao" + Voice;
-        private const string LongClip = Effect + "Audio_Ti" + Voice;
-        private const string HuClip = Effect + "Audio_Hu" + Voice;
-        private const string BaoClip = Effect + "Audio_bao" + Voice;
+        private const string PengClipPrefix = Effect + "Audio_Peng";
+        private const string ChiClipPrefix = Effect + "Audio_Eat";
+        private const string ZhaoClipPrefix = Effect + "Audio_Pao";
+        private const string LongClipPrefix = Effect + "Audio_Ti";
+        private const string HuClipPrefix = Effect + "Audio_Hu";
+        private const string BaoClipPrefix = Effect + "Audio_bao";
         private const string BaoFxClip = Effect + "Bomb";
         private const string HuangZhuangClip = Effect + "Audio_HuangZhuang";
-        private const string PassClip = Effect + "Audio_Pass" + Voice;
+        private const string PassClipPrefix = Effect + "Audio_Pass";
 
         // 界面/结算音效。
         private const string ClickClip = Effect + "Audio_Button";
@@ -48,20 +51,32 @@ namespace ChangPai.Core
 
         private static bool s_initialized;
 
-        /// <summary>音效开关。</summary>
-        public static bool SoundOn { get; private set; } = true;
+        /// <summary>音效音量（0~1），0 视为关闭。</summary>
+        public static float SoundVolume { get; private set; } = 1f;
 
-        /// <summary>音乐开关。</summary>
-        public static bool MusicOn { get; private set; } = true;
+        /// <summary>音乐音量（0~1），0 视为关闭。</summary>
+        public static float MusicVolume { get; private set; } = 1f;
 
-        /// <summary>读取本地开关并尝试播放背景音乐；AppBootstrap 启动时调用一次。</summary>
+        /// <summary>语音性别：0 男声，1 女声。</summary>
+        public static int VoiceGender { get; private set; }
+
+        /// <summary>音效开关（兼容旧逻辑，按音量是否大于 0 判断）。</summary>
+        public static bool SoundOn => SoundVolume > 0.001f;
+
+        /// <summary>音乐开关（兼容旧逻辑，按音量是否大于 0 判断）。</summary>
+        public static bool MusicOn => MusicVolume > 0.001f;
+
+        /// <summary>读取本地设置并尝试播放背景音乐；AppBootstrap 启动时调用一次。</summary>
         public static void Init()
         {
             if (s_initialized) return;
             s_initialized = true;
 
-            SoundOn = PlayerPrefs.GetInt(SoundPrefKey, 1) != 0;
-            MusicOn = PlayerPrefs.GetInt(MusicPrefKey, 1) != 0;
+            float defaultSound = PlayerPrefs.GetInt(SoundPrefKey, 1) != 0 ? 1f : 0f;
+            float defaultMusic = PlayerPrefs.GetInt(MusicPrefKey, 1) != 0 ? 1f : 0f;
+            SoundVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SoundVolumePrefKey, defaultSound));
+            MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumePrefKey, defaultMusic));
+            VoiceGender = Mathf.Clamp(PlayerPrefs.GetInt(VoiceGenderPrefKey, 0), 0, 1);
             if (MusicOn) PlayMusic();
 
             // 给场景内所有按钮补上统一点击音效（含之后动态生成的面板按钮）。
@@ -70,19 +85,48 @@ namespace ChangPai.Core
 
         public static void SetSoundOn(bool on)
         {
-            SoundOn = on;
-            PlayerPrefs.SetInt(SoundPrefKey, on ? 1 : 0);
-            PlayerPrefs.Save();
+            SetSoundVolume(on ? 1f : 0f);
         }
 
         public static void SetMusicOn(bool on)
         {
-            MusicOn = on;
-            PlayerPrefs.SetInt(MusicPrefKey, on ? 1 : 0);
+            SetMusicVolume(on ? 1f : 0f);
+        }
+
+        /// <summary>设置音效音量（0~1），即时生效并保存。</summary>
+        public static void SetSoundVolume(float volume)
+        {
+            SoundVolume = Mathf.Clamp01(volume);
+            PlayerPrefs.SetFloat(SoundVolumePrefKey, SoundVolume);
+            PlayerPrefs.SetInt(SoundPrefKey, SoundOn ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>设置音乐音量（0~1），即时生效并保存。</summary>
+        public static void SetMusicVolume(float volume)
+        {
+            MusicVolume = Mathf.Clamp01(volume);
+            PlayerPrefs.SetFloat(MusicVolumePrefKey, MusicVolume);
+            PlayerPrefs.SetInt(MusicPrefKey, MusicOn ? 1 : 0);
             PlayerPrefs.Save();
 
-            if (on) PlayMusic();
-            else PauseMusic();
+            if (MusicOn)
+            {
+                if (GameAudioHost.Exists) GameAudioHost.Instance.SetMusicVolume(MusicVolume);
+                PlayMusic();
+            }
+            else
+            {
+                PauseMusic();
+            }
+        }
+
+        /// <summary>设置语音性别：0 男声，1 女声。</summary>
+        public static void SetVoiceGender(int gender)
+        {
+            VoiceGender = Mathf.Clamp(gender, 0, 1);
+            PlayerPrefs.SetInt(VoiceGenderPrefKey, VoiceGender);
+            PlayerPrefs.Save();
         }
 
         /// <summary>开局：先播「开始」语音，随后发牌音效（每局开始时播放一次）。</summary>
@@ -98,10 +142,10 @@ namespace ChangPai.Core
             PlaySfx(DealClip);
         }
 
-        /// <summary>摸牌音效。</summary>
+        /// <summary>摸牌音效（不再复用出牌的 Audio_OutCard）。</summary>
         public static void PlayDraw()
         {
-            PlaySfx(DiscardClip);
+            PlaySfx(DealClip);
         }
 
         /// <summary>
@@ -125,37 +169,37 @@ namespace ChangPai.Core
         /// <summary>碰牌语音。</summary>
         public static void PlayPeng()
         {
-            PlaySfx(PengClip);
+            PlaySfx(PengClipPrefix + Voice);
         }
 
         /// <summary>吃牌语音。</summary>
         public static void PlayChi()
         {
-            PlaySfx(ChiClip);
+            PlaySfx(ChiClipPrefix + Voice);
         }
 
         /// <summary>招/垅语音：concealed=true 是垅（暗四张），否则是招（明四张）。</summary>
         public static void PlayGang(bool concealed = false)
         {
-            PlaySfx(concealed ? LongClip : ZhaoClip);
+            PlaySfx((concealed ? LongClipPrefix : ZhaoClipPrefix) + Voice);
         }
 
         /// <summary>胡牌语音。</summary>
         public static void PlayHu()
         {
-            PlaySfx(HuClip);
+            PlaySfx(HuClipPrefix + Voice);
         }
 
         /// <summary>自摸语音（暂无单独的「自摸」素材，沿用胡牌语音）。</summary>
         public static void PlayZimo()
         {
-            PlaySfx(HuClip);
+            PlaySfx(HuClipPrefix + Voice);
         }
 
         /// <summary>爆牌：人声「爆」+ 爆炸音效。</summary>
         public static void PlayBao(float delay = 0f)
         {
-            PlaySfx(BaoClip, delay);
+            PlaySfx(BaoClipPrefix + Voice, delay);
             PlaySfx(BaoFxClip, delay + 0.35f);
         }
 
@@ -174,7 +218,7 @@ namespace ChangPai.Core
         /// <summary>「过」语音。</summary>
         public static void PlayPass()
         {
-            PlaySfx(PassClip);
+            PlaySfx(PassClipPrefix + Voice);
         }
 
         /// <summary>轮到自己时提示音（暂无专用素材，用界面音效代替）。</summary>
@@ -241,7 +285,7 @@ namespace ChangPai.Core
 
         public static void PauseMusic()
         {
-            GameAudioHost.Instance.PauseMusic();
+            if (GameAudioHost.Exists) GameAudioHost.Instance.PauseMusic();
         }
     }
 }

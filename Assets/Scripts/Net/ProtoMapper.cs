@@ -259,7 +259,31 @@ namespace ChangPai.Net
             if (target.Pot <= 0) target.Pot = (long)src.BaseScore * 5;
             target.RulesText = BuildRulesText(src.Rules);
 
+            // 新一局开始：上一局的行牌/牌河/桌面牌/结算状态全部作废，等本局 GameState 快照重新填充。
+            target.Phase = string.Empty;
+            target.WallRemain = 0;
+            target.CurrentSeat = -1;
+            target.DealerSeat = -1;
+            target.LastDiscardSeat = -1;
+            target.LastCardIsDraw = false;
+            target.LastDiscard.Clear();
+            target.TableCards.Clear();
+            target.TableCardFlips.Clear();
+            target.MyCards.Clear();
+            target.Declaring = false;
+            target.SelfCanDeclareBao = false;
+            target.SelfCanSpecialWin = false;
+            target.DeclareDeadlineMs = 0;
+            target.DeadlineAtMs = 0;
+            target.DrawAckRequired = false;
+            target.ClaimOptions = new ClaimOptionsInfo();
+            target.Recommendation = null;
+            target.SelfQuadCards.Clear();
+            target.ResultSeq = 0;
+
             ApplyPlayers(src.Players, target);
+            // 上一局的手牌数量不能带进新一局，否则新局发牌快照会被误判成每个座位各摸了一张。
+            foreach (var seat in target.Seats) seat.CardCount = 0;
             for (int i = 0; i < src.TotalDeltas.Count && i < target.Seats.Count; i++)
             {
                 var seat = target.Seats.Find(s => s.Seat == i);

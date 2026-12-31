@@ -49,6 +49,8 @@ namespace ChangPai.Game
 
         private readonly SeatRow[] _rows = new SeatRow[3];
 
+        private Image _imgBg;
+        private Image _huxiBg;
         private Text _emptyText;
         private Text _hintText;
         private Text _txtHuShu;
@@ -82,6 +84,8 @@ namespace ChangPai.Game
             hit.color = new Color(0f, 0f, 0f, 0f);
             hit.raycastTarget = true;
 
+            _imgBg = this.FindComponent<Image>(CallsPath + "_imgBg");
+            _huxiBg = this.FindComponent<Image>(CallsPath + "_trHuxi");
             _emptyText = this.FindComponent<Text>(CallsPath + "_txtEmpty");
             _hintText = this.FindComponent<Text>(CallsPath + "_txtHint");
             _txtHuShu = this.FindComponent<Text>(CallsPath + "_trHuxi/TxtHuShu");
@@ -307,9 +311,12 @@ namespace ChangPai.Game
 
             if (_result == null)
             {
+                ApplyTheme(false);
                 if (_emptyText != null) _emptyText.gameObject.SetActive(true);
                 return;
             }
+
+            ApplyTheme(IsSelfLose(_result));
 
             var seats = TableManager.Room != null ? TableManager.Room.Seats : null;
             int count = Mathf.Max(_result.Deltas.Count, _result.TotalDeltas.Count);
@@ -397,6 +404,36 @@ namespace ChangPai.Game
                 _txtMing.gameObject.SetActive(true);
             }
             if (_hintText != null) _hintText.gameObject.SetActive(true);
+        }
+
+        /// <summary>根据自己本局得失分切换橙色（赢）或蓝色（输）结算主题。</summary>
+        private void ApplyTheme(bool lose)
+        {
+            if (_imgBg != null)
+                GameArt.Apply(_imgBg, lose ? "Result/LoseResultBg" : "Result/ResultBg");
+            if (_huxiBg != null)
+                GameArt.Apply(_huxiBg, lose ? "Result/LoseResultHuxiBg" : "Result/ResultHuxiBg");
+        }
+
+        private static bool IsSelfLose(Api.GameResult result)
+        {
+            if (result == null || result.Deltas == null) return false;
+            long myId = PlayerData.Info != null ? PlayerData.Info.PlayerId : 0;
+            if (myId == 0) return false;
+
+            var room = TableManager.Room;
+            if (room == null || room.Seats == null) return false;
+            int selfSeat = -1;
+            foreach (var seat in room.Seats)
+            {
+                if (seat.PlayerId == myId)
+                {
+                    selfSeat = seat.Seat;
+                    break;
+                }
+            }
+            if (selfSeat < 0 || selfSeat >= result.Deltas.Count) return false;
+            return result.Deltas[selfSeat] < 0;
         }
 
         /// <summary>胡牌座位优先；黄庄/流局时取本局得分最高的正分座位；否则不高亮。</summary>

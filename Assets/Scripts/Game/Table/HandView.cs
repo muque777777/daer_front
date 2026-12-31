@@ -183,12 +183,37 @@ namespace ChangPai.Game
             var incoming = new Dictionary<int, CardInfo>();
             foreach (var info in cards) if (info != null) incoming[info.Id] = info;
 
+            // 当前视图里没有对应 Id 的新快照牌，可用来改绑同牌面的旧视图。
+            var matchedIncomingIds = new HashSet<int>();
+            foreach (var view in _views)
+            {
+                if (view != null && view.Data != null && incoming.ContainsKey(view.Data.Id))
+                    matchedIncomingIds.Add(view.Data.Id);
+            }
+            var unmatchedIncoming = new List<CardInfo>();
+            foreach (var info in cards)
+            {
+                if (info != null && !matchedIncomingIds.Contains(info.Id)) unmatchedIncoming.Add(info);
+            }
+
             // 移除过期的 CardView
             bool removedAny = false;
             for (int i = _views.Count - 1; i >= 0; i--)
             {
                 var view = _views[i];
                 if (view != null && view.Data != null && incoming.ContainsKey(view.Data.Id)) continue;
+                // 出牌后服务端可能把同牌面剩余牌的 Id 复用成刚打出的那张牌：直接改绑现有视图，
+                // 避免手里剩下的同牌面牌先消失、再从牌桌/牌堆飞回手上。
+                if (view != null && view.Data != null)
+                {
+                    int match = unmatchedIncoming.FindIndex(c => c.Rank == view.Data.Rank && c.Suit == view.Data.Suit);
+                    if (match >= 0)
+                    {
+                        view.RebindData(unmatchedIncoming[match]);
+                        unmatchedIncoming.RemoveAt(match);
+                        continue;
+                    }
+                }
                 _views.RemoveAt(i);
                 removedAny = true;
                 if (view != null) Destroy(view.gameObject);
@@ -253,8 +278,6 @@ namespace ChangPai.Game
         private void StartDealIfCreated(List<CardView> created)
         {
             if (created == null || created.Count == 0) return;
-            var probe = created[0];
-            Debug.Log($"[Hand] created={created.Count} firstSize={probe.Rect.sizeDelta} baseScale={probe.BaseScale:0.000} pos={probe.Rect.anchoredPosition} rootScale={Root.localScale} rootRect={Root.rect}");
             StartCoroutine(DealRoutine(created));
         }
 
